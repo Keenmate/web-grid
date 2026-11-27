@@ -170,7 +170,7 @@ editorOptions (EditorOptions<T>)
       iconMember, subtitleMember, disabledMember, groupMember,
       getValueCallback, getDisplayValueCallback, getSearchValueCallback,
       getIconCallback, getSubtitleCallback, getIsDisabledCallback,
-      getGroupCallback, renderOptionCallback, onSelect,
+      getGroupCallback, renderOptionCallback, selectCallback,
       isEmptyAllowed, labels ({ 'messages.noOptions', 'messages.noMatchingOptions', 'messages.searching', 'ariaLabels.searching', 'labels.emptyOption' }),
       dropdownMinWidth, placeholder
     Autocomplete-specific:
@@ -473,7 +473,7 @@ Here is a dropdown column example with editorOptions:
         isEmptyAllowed: true,
         placeholder: 'Search departments...',
         dropdownMinWidth: '250px',
-        onSelect: ({ option, row }) => {
+        selectCallback: ({ option, row }) => {
           console.log('Selected:', option.label, 'for row', row.id)
         }
       },

@@ -275,8 +275,8 @@ The grid follows the shared Keenmate interaction model (web-components-core `/ac
 //   column-selection-change, data-request, filter-change,
 //   column-resize, column-reorder, row-expand, row-collapse, expanded-change, row-lock-change, cell-paste
 
-// EditorOptions notification
-onSelect(ctx)                           // "option was selected"
+// EditorOptions hook (a *Callback, not an event twin)
+selectCallback(ctx)                     // editorOptions — "option was picked" (before the value is saved)
 
 // Action items (toolbar / context menu / shortcuts)
 onClick(detail)                         // "item was activated" — same detail as the `action` event

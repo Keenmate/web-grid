@@ -97,7 +97,7 @@ export type EditorOptions<T = unknown> = {
 	renderOptionCallback?: (ctx: OptionRenderContext<T>) => RenderResult  // the option's HTML (string) / node; null = the built-in option, false = none
 
 	// An option was picked (select / combobox / autocomplete)
-	onSelect?: (ctx: OptionSelectContext<T>) => void
+	selectCallback?: (ctx: OptionSelectContext<T>) => void
 
 	// Other shared options
 	isEmptyAllowed?: boolean  // select / combobox / autocomplete: an empty first item (labels['labels.emptyOption'], "—") that sets the value to null (default false)

@@ -82,6 +82,7 @@
 			{ value: 'Eve Davis', label: 'Eve Davis', email: 'eve@example.com' }
 		]
 
+		window.__picks = []
 		const grid = document.getElementById('grid')
 		grid.items = seed()
 		grid.columns = [
@@ -98,7 +99,11 @@
 					iconMember: 'flag',
 					subtitleMember: 'region',
 					disabledMember: 'disabled',
-					searchMember: 'name'
+					searchMember: 'name',
+					// e2e: records every pick (the cell ctx + option) — selectCallback spec
+					selectCallback: (ctx) => {
+						window.__picks.push({ code: ctx.option.code, rowIndex: ctx.rowIndex, field: ctx.field, rowId: ctx.row.id })
+					}
 				}
 			},
 			{

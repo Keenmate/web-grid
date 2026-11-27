@@ -166,9 +166,9 @@ function executeDropdownSelect(ctx: ExecutorContext, action: DropdownSelectActio
 	const value = getOptionValue(option, opts)
 	const row = ctx[GRID_ENGINE].displayItems[rowIndex]
 
-	// Notify editorOptions.onSelect
-	if (opts.onSelect && row && column) {
-		opts.onSelect(Object.assign(ctx[GRID_ENGINE].cellCtx(row, rowIndex, column, colIndex), { option }))
+	// Notify editorOptions.selectCallback
+	if (opts.selectCallback && row && column) {
+		opts.selectCallback(Object.assign(ctx[GRID_ENGINE].cellCtx(row, rowIndex, column, colIndex), { option }))
 	}
 
 	ctx.dropdown.setJustSelected(true)

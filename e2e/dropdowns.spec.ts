@@ -67,6 +67,18 @@ test.describe('select editor with custom member mapping (country)', () => {
 		await expect(cell(page, 0, COL.country)).toContainText('France')
 	})
 
+	test('editorOptions.selectCallback gets the cell ctx + the picked option', async ({ page }) => {
+		await gotoDropdowns(page)
+		await openEditor(page, 0, COL.country)
+
+		await dropdownOptions(page).filter({ hasText: 'France' }).click({ force: true })
+
+		await expect(cell(page, 0, COL.country)).toContainText('France')
+		expect(await page.evaluate(() => (window as any).__picks)).toEqual([
+			{ code: 'FR', rowIndex: 0, field: 'country', rowId: 1 }
+		])
+	})
+
 	test('keyboard ArrowDown + Enter selects the next option', async ({ page }) => {
 		await gotoDropdowns(page)
 

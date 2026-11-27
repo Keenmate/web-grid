@@ -724,7 +724,7 @@ Used by `select`, `combobox`, and `autocomplete`.
 | Option | Type | Description |
 |---|---|---|
 | `renderOptionCallback` | `(ctx: { option, optionIndex, isFocused, isSelected, isOptionDisabled }) => RenderResult` | Custom HTML per option; `null` = the built-in option |
-| `onSelect` | `(ctx: { option, row, rowIndex, column, field, … }) => void` | Notification when an option is selected |
+| `selectCallback` | `(ctx: { option, row, rowIndex, column, field, … }) => void` | Called when an option is picked (before the value is saved) |
 | `isEmptyAllowed` | `boolean` | An empty first item (`labels.emptyOption`, "—") that sets the value to `null` (default `false`) |
 | `labels` | `{ 'messages.noOptions'?, 'messages.noMatchingOptions'?, 'messages.searching'?, 'ariaLabels.searching'?, 'labels.emptyOption'? }` | This column's dropdown texts, per key over the grid `labels` |
 | `dropdownMinWidth` | `string` | Minimum dropdown width (e.g. `'300px'`) |
