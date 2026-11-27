@@ -23,22 +23,33 @@ interface ReorderState {
 	currentDropIndex: number
 }
 
-// Drags in progress anywhere (the click that ends one must not sort)
-let activeDrags = 0
-// Flag to track if a drag was just completed (to block click-to-sort)
-let dragJustCompleted = false
+/** Per-grid drag flags (the click that ends a drag must not sort; two grids keep their own). */
+interface ReorderFlags {
+	isDragging: boolean
+	/** A drag was just completed (blocks the click-to-sort that ends it). */
+	isJustCompleted: boolean
+}
+const reorderFlags = new WeakMap<ShadowRoot, ReorderFlags>()
+
+function flagsOf<T>(ctx: GridHost<T>): ReorderFlags {
+	let flags = reorderFlags.get(ctx.shadow)
+	if (!flags) reorderFlags.set(ctx.shadow, flags = { isDragging: false, isJustCompleted: false })
+	return flags
+}
 
 /**
- * Check if reorder is currently active or was just completed.
+ * Check if this grid's reorder is currently active or was just completed.
  * This is used to block click-to-sort after a drag operation.
- * The dragJustCompleted flag is reset after being checked.
+ * The just-completed flag is reset after being checked.
  */
-export function isReordering(): boolean {
-	if (dragJustCompleted) {
-		dragJustCompleted = false
+export function isReordering<T>(ctx: GridHost<T>): boolean {
+	const flags = reorderFlags.get(ctx.shadow)
+	if (!flags) return false
+	if (flags.isJustCompleted) {
+		flags.isJustCompleted = false
 		return true
 	}
-	return activeDrags > 0
+	return flags.isDragging
 }
 
 /** The header a press on `target` would drag, or `null` (frozen, not reorderable, a resize handle, …). */
@@ -60,7 +71,7 @@ function reorderableHeader<T>(ctx: GridHost<T>, target: Element | undefined, eve
 /** Drag-to-reorder for one grid; attach in connect(), `destroy()` in disconnect(). */
 export function createColumnReorder<T>(ctx: GridHost<T>, host: HTMLElement): PointerDrag {
 	let state: ReorderState | null = null
-	let isActive = false
+	const flags = flagsOf(ctx)
 
 	const cleanup = (): void => {
 		if (!state) return
@@ -69,8 +80,7 @@ export function createColumnReorder<T>(ctx: GridHost<T>, host: HTMLElement): Poi
 		ctx.shadow.querySelector('.wg')?.classList.remove('wg--reordering')
 		state.headerCell.classList.remove('wg__header--dragging')
 		state = null
-		if (isActive) activeDrags = Math.max(0, activeDrags - 1)
-		isActive = false
+		flags.isDragging = false
 	}
 
 	const placeGhost = (x: number, y: number): void => {
@@ -90,8 +100,7 @@ export function createColumnReorder<T>(ctx: GridHost<T>, host: HTMLElement): Poi
 		},
 		beforeStartCallback: ({ x, y }) => {
 			if (!state) return false
-			isActive = true
-			activeDrags++
+			flags.isDragging = true
 			ctx.shadow.querySelector('.wg')?.classList.add('wg--reordering')
 			state.headerCell.classList.add('wg__header--dragging')
 			// Ghost in a core layer outside the grid (no overflow clips it; the hit test sees through it)
@@ -132,9 +141,9 @@ export function createColumnReorder<T>(ctx: GridHost<T>, host: HTMLElement): Poi
 				if (ctx[GRID_ENGINE].shouldPersistColumnOrder) ctx[GRID_ENGINE].savePersistedState()
 			}
 			// Block the click that ends the drag from sorting (cleared after this frame)
-			dragJustCompleted = true
+			flags.isJustCompleted = true
 			requestAnimationFrame(() => {
-				dragJustCompleted = false
+				flags.isJustCompleted = false
 			})
 		},
 		cancelCallback: () => cleanup()

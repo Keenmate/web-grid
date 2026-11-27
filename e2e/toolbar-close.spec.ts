@@ -371,7 +371,8 @@ test.describe('toolbar close paths — click mode with an edit (#gc)', () => {
 		await expect(gridLocator(page, 'gc').locator('.wg__dropdown')).toHaveCount(0)
 		await expect(gridLocator(page, 'gc').locator('.wg__cell--editing')).toHaveCount(0)
 		await expect(cell(page, 'gc', 2, 2)).toHaveText(/Open/)
-		expect((await snap(page, 'gc')).row).toBe(4)
+		// the toolbar opens after the click's focus settles (a frame later): poll, don't sample once
+		await expect.poll(async () => (await snap(page, 'gc')).row).toBe(4)
 	})
 })
 

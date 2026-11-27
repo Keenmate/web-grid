@@ -7,9 +7,14 @@
 import type { GridHost } from '../grid-context.js'
 import { GRID_ENGINE } from '../grid-context.js'
 
-// Store references to border elements for cleanup
-let rowBorders: HTMLElement[] = []
-let columnBorders: HTMLElement[] = []
+// The border elements of each grid, keyed by its shadow root (executors get a Proxy of the host)
+interface BorderState { rowBorders: HTMLElement[]; columnBorders: HTMLElement[] }
+const borderStates = new WeakMap<ShadowRoot, BorderState>()
+function bordersOf<T>(ctx: GridHost<T>): BorderState {
+	let state = borderStates.get(ctx.shadow)
+	if (!state) borderStates.set(ctx.shadow, state = { rowBorders: [], columnBorders: [] })
+	return state
+}
 
 /**
  * Find contiguous segments from a sorted array of indices.
@@ -69,7 +74,7 @@ function createBorderElement(
  */
 export function createRowSelectionBorders<T>(ctx: GridHost<T>): void {
 	// Remove existing borders first
-	removeRowSelectionBorders()
+	removeRowSelectionBorders(ctx)
 
 	const selectedRowIndices = ctx[GRID_ENGINE].selectedRowIndices
 	if (selectedRowIndices.length === 0) return
@@ -109,7 +114,7 @@ export function createRowSelectionBorders<T>(ctx: GridHost<T>): void {
 		const height = lastRect.bottom - firstRect.top
 
 		const border = createBorderElement(container, left, top, width, height, 'wg__row-selection-border')
-		rowBorders.push(border)
+		bordersOf(ctx).rowBorders.push(border)
 	}
 }
 
@@ -119,7 +124,7 @@ export function createRowSelectionBorders<T>(ctx: GridHost<T>): void {
  */
 export function createColumnSelectionBorders<T>(ctx: GridHost<T>): void {
 	// Remove existing borders first
-	removeColumnSelectionBorders()
+	removeColumnSelectionBorders(ctx)
 
 	const selectedColumns = ctx[GRID_ENGINE].selectedColumnPositions  // visual positions
 	if (selectedColumns.length === 0) return
@@ -176,7 +181,7 @@ export function createColumnSelectionBorders<T>(ctx: GridHost<T>): void {
 		const height = lastCellRect.bottom - firstHeaderRect.top
 
 		const border = createBorderElement(container, left, top, width, height, 'wg__column-selection-border')
-		columnBorders.push(border)
+		bordersOf(ctx).columnBorders.push(border)
 	}
 }
 
@@ -185,6 +190,7 @@ export function createColumnSelectionBorders<T>(ctx: GridHost<T>): void {
  */
 export function updateSelectionBorders<T>(ctx: GridHost<T>): void {
 	// Only update if there are existing borders
+	const { rowBorders, columnBorders } = bordersOf(ctx)
 	if (rowBorders.length > 0) {
 		createRowSelectionBorders(ctx)
 	}
@@ -196,29 +202,31 @@ export function updateSelectionBorders<T>(ctx: GridHost<T>): void {
 /**
  * Remove all row selection borders
  */
-export function removeRowSelectionBorders(): void {
-	for (const border of rowBorders) {
+export function removeRowSelectionBorders<T>(ctx: GridHost<T>): void {
+	const state = bordersOf(ctx)
+	for (const border of state.rowBorders) {
 		border.remove()
 	}
-	rowBorders = []
+	state.rowBorders = []
 }
 
 /**
  * Remove all column selection borders
  */
-export function removeColumnSelectionBorders(): void {
-	for (const border of columnBorders) {
+export function removeColumnSelectionBorders<T>(ctx: GridHost<T>): void {
+	const state = bordersOf(ctx)
+	for (const border of state.columnBorders) {
 		border.remove()
 	}
-	columnBorders = []
+	state.columnBorders = []
 }
 
 /**
  * Remove all selection borders (both row and column)
  */
-export function removeAllSelectionBorders(): void {
-	removeRowSelectionBorders()
-	removeColumnSelectionBorders()
+export function removeAllSelectionBorders<T>(ctx: GridHost<T>): void {
+	removeRowSelectionBorders(ctx)
+	removeColumnSelectionBorders(ctx)
 }
 
 export { clearAllSelections } from './clear-all.js'

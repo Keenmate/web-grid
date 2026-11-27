@@ -161,7 +161,7 @@ export function handleHeaderColumnSelectClick<T>(ctx: GridHost<T>, e: Event): vo
 	if (target.closest('.wg__resize-handle')) return
 	if (target.closest('.wg__sort-indicator')) return
 	// Skip if reordering was just performed (prevents accidental selection on drop)
-	if (isReordering()) return
+	if (isReordering(ctx)) return
 	// Skip if column reorder is disabled (mousedown handler handles column selection)
 	if (!ctx[GRID_ENGINE].isColumnReorderAllowed) return
 
@@ -177,7 +177,7 @@ export function handleHeaderColumnSelectClick<T>(ctx: GridHost<T>, e: Event): vo
 		if (pos === -1) return
 
 		// Remove any existing cell range border (column selection doesn't use border)
-		removeRangeBorder()
+		removeRangeBorder(ctx)
 
 		// Ctrl = toggle individual column, Shift = range, plain = replace
 		if (mouseEvent.ctrlKey || mouseEvent.metaKey) {

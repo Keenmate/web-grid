@@ -36,7 +36,7 @@ export function handleTableFocus<T>(ctx: GridHost<T>, e: Event): void {
 		updateFillHandle(ctx)
 		// Only fire focus-change for keyboard-triggered focus (Tab, arrows).
 		// For mouse interactions, defer to click handler so focus-change fires on mouseup, not mousedown.
-		if (!ctx.isMouseDown && !isCellSelectionPending() && !isCellSelecting()) {
+		if (!ctx.isMouseDown && !isCellSelectionPending(ctx) && !isCellSelecting(ctx)) {
 			const prevFocusedRow = ctx[GRID_ENGINE].focusedRowIndex
 			ctx[GRID_ENGINE].setFocusedRow(rowIndex)
 			ctx.updateRowFocusVisual(prevFocusedRow, rowIndex)

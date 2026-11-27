@@ -1458,7 +1458,7 @@ export class GridElement<T = unknown> extends BlissElement<GridEventMap<T>, Grid
 		// Cleanup inline shortcuts
 		removeInlineShortcuts(this.#host)
 		// Cleanup selection borders
-		removeAllSelectionBorders()
+		removeAllSelectionBorders(this.#host)
 	}
 
 	// ==========================================================================
@@ -2263,23 +2263,25 @@ export class GridElement<T = unknown> extends BlissElement<GridEventMap<T>, Grid
 		// Update fill handle after render
 		updateFillHandle(this.#host)
 
-		// Update cell range border after render
+		// Update cell range border after render (a range cleared through the API drops its border)
 		if (this.#engine.selectedCellRange) {
 			updateRangeBorder(this.#host)
+		} else {
+			removeRangeBorder(this.#host)
 		}
 
 		// Update row selection borders after render
 		if (this.#engine.selectedRowIndices.length > 0) {
 			createRowSelectionBorders(this.#host)
 		} else {
-			removeRowSelectionBorders()
+			removeRowSelectionBorders(this.#host)
 		}
 
 		// Update column selection borders after render
 		if (this.#engine.selectedColumns.length > 0) {
 			createColumnSelectionBorders(this.#host)
 		} else {
-			removeColumnSelectionBorders()
+			removeColumnSelectionBorders(this.#host)
 		}
 
 		// The infinite-scroll row's loader (core renderLoader) — redrawn into the new row

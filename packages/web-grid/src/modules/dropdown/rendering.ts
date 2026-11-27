@@ -166,7 +166,7 @@ export function renderDropdown<T>(
 	popover.open()
 	if (ctx.isPhoneSheet) enterDropdownSheet(ctx, dropdown)
 	ctx.dropdown.setIsOpen(true)
-	removeFillHandle()  // Hide fill handle when dropdown opens
+	removeFillHandle(ctx)  // Hide fill handle when dropdown opens
 
 	return dropdown
 }

@@ -96,41 +96,38 @@ interface FillState {
 	currentColIndex: number // visual position
 	handleElement: HTMLElement | null
 	rangeElement: HTMLElement | null
+	/** Removes the document-level listeners of the running gesture. */
+	detach: (() => void) | null
 }
 
-// Module-level state
-let fillState: FillState = {
-	isPending: false,
-	isDragging: false,
-	startRowIndex: -1,
-	startColIndex: -1,
-	startField: '',
-	startX: 0,
-	startY: 0,
-	currentRowIndex: -1,
-	currentColIndex: -1,
-	handleElement: null,
-	rangeElement: null
+// Per-grid state, keyed by the grid's shadow root (executors get a Proxy of the host): each grid has its
+// own handle and gesture (two grids on a page never
+// remove / move each other's handle)
+const fillStates = new WeakMap<ShadowRoot, FillState>()
+
+function stateOf<T>(ctx: GridHost<T>): FillState {
+	let state = fillStates.get(ctx.shadow)
+	if (!state) {
+		fillStates.set(ctx.shadow, state = {
+			isPending: false, isDragging: false, startRowIndex: -1, startColIndex: -1, startField: '', startX: 0, startY: 0,
+			currentRowIndex: -1, currentColIndex: -1, handleElement: null, rangeElement: null, detach: null
+		})
+	}
+	return state
 }
-
-// Store the current context for document-level handlers
-let activeContext: GridHost | null = null
-
-// Track which grid's host element owns the current fill handle
-let fillHandleOwner: HTMLElement | null = null
 
 /**
  * Check if fill drag is in progress
  */
-export function isFilling(): boolean {
-	return fillState.isDragging
+export function isFilling<T>(ctx: GridHost<T>): boolean {
+	return fillStates.get(ctx.shadow)?.isDragging ?? false
 }
 
 /**
  * Check if fill drag is pending (mouse down but not dragging yet)
  */
-export function isFillPending(): boolean {
-	return fillState.isPending
+export function isFillPending<T>(ctx: GridHost<T>): boolean {
+	return fillStates.get(ctx.shadow)?.isPending ?? false
 }
 
 /**
@@ -138,12 +135,10 @@ export function isFillPending(): boolean {
  */
 export function updateFillHandle<T>(ctx: GridHost<T>): void {
 	const focusedCell = ctx[GRID_ENGINE].focusedCell
-	const hostElement = ctx.shadow.host as HTMLElement
 
 	// Remove existing handle if no focused cell, in edit mode, or dropdown is open
-	// Only remove if this grid owns the handle (prevents one grid from removing another's)
 	if (!focusedCell || ctx[GRID_ENGINE].editingCell || ctx.dropdown.isOpen) {
-		removeFillHandle(hostElement)
+		removeFillHandle(ctx)
 		return
 	}
 
@@ -153,7 +148,7 @@ export function updateFillHandle<T>(ctx: GridHost<T>): void {
 	const column = ctx[GRID_ENGINE].visualIndexOfColumn(colIndex) >= 0 ? ctx[GRID_ENGINE].columns[colIndex] : undefined
 	const focusedRow = ctx[GRID_ENGINE].displayItems[rowIndex]
 	if (!column || !ctx[GRID_ENGINE].isCellEditable(column, focusedRow)) {
-		removeFillHandle(hostElement)
+		removeFillHandle(ctx)
 		return
 	}
 
@@ -163,7 +158,7 @@ export function updateFillHandle<T>(ctx: GridHost<T>): void {
 	) as HTMLElement
 
 	if (!cellElement) {
-		removeFillHandle(hostElement)
+		removeFillHandle(ctx)
 		return
 	}
 
@@ -184,12 +179,11 @@ export function updateFillHandle<T>(ctx: GridHost<T>): void {
 		? cellRect.top - containerRect.top + scrollTop - handleSize / 2  // Top-right
 		: cellRect.bottom - containerRect.top + scrollTop - handleSize / 2  // Bottom-right
 
-	// Check if existing handle is in a DIFFERENT grid's container
-	// (happens when switching between multiple grids on the same page)
+	// A handle left in a replaced container (a re-render) is drawn anew
+	const fillState = stateOf(ctx)
 	if (fillState.handleElement && fillState.handleElement.parentElement !== container) {
 		fillState.handleElement.remove()
 		fillState.handleElement = null
-		fillHandleOwner = null
 	}
 
 	// Create handle AFTER measuring (to avoid layout interference)
@@ -198,7 +192,6 @@ export function updateFillHandle<T>(ctx: GridHost<T>): void {
 		handle.className = 'wg__fill-handle'
 		container.appendChild(handle)
 		fillState.handleElement = handle
-		fillHandleOwner = hostElement
 
 		// Attach mousedown listener
 		handle.addEventListener('mousedown', (e) => handleFillStart(ctx, e))
@@ -209,19 +202,13 @@ export function updateFillHandle<T>(ctx: GridHost<T>): void {
 }
 
 /**
- * Remove the fill handle from DOM
- * @param forHost - If provided, only remove if the handle belongs to this host element.
- *                  Used to prevent one grid from removing another grid's fill handle.
+ * Remove this grid's fill handle from the DOM
  */
-export function removeFillHandle(forHost?: HTMLElement): void {
+export function removeFillHandle<T>(ctx: GridHost<T>): void {
+	const fillState = stateOf(ctx)
 	if (fillState.handleElement) {
-		// If forHost is specified, only remove if this grid owns the handle
-		if (forHost && fillHandleOwner && forHost !== fillHandleOwner) {
-			return
-		}
 		fillState.handleElement.remove()
 		fillState.handleElement = null
-		fillHandleOwner = null
 	}
 }
 
@@ -253,8 +240,12 @@ function handleFillStart<T>(ctx: GridHost<T>, e: MouseEvent): void {
 	if (!column) return
 
 	// Set up pending state (column fields are visual positions)
-	fillState = {
-		...fillState,
+	const fillState = stateOf(ctx)
+	fillState.detach?.()
+	const onMove = (e: MouseEvent) => handleDocumentMouseMove(ctx, e)
+	const onUp = () => handleDocumentMouseUp(ctx)
+	const onKey = (e: KeyboardEvent) => handleDocumentKeyDown(ctx, e)
+	Object.assign(fillState, {
 		isPending: true,
 		isDragging: false,
 		startRowIndex: rowIndex,
@@ -263,22 +254,25 @@ function handleFillStart<T>(ctx: GridHost<T>, e: MouseEvent): void {
 		startX: e.clientX,
 		startY: e.clientY,
 		currentRowIndex: rowIndex,
-		currentColIndex: pos
-	}
-
-	activeContext = ctx as GridHost
+		currentColIndex: pos,
+		detach: () => {
+			document.removeEventListener('mousemove', onMove)
+			document.removeEventListener('mouseup', onUp)
+			document.removeEventListener('keydown', onKey)
+		}
+	})
 
 	// Attach document-level listeners
-	document.addEventListener('mousemove', handleDocumentMouseMove)
-	document.addEventListener('mouseup', handleDocumentMouseUp)
-	document.addEventListener('keydown', handleDocumentKeyDown)
+	document.addEventListener('mousemove', onMove)
+	document.addEventListener('mouseup', onUp)
+	document.addEventListener('keydown', onKey)
 }
 
 /**
  * Handle mouse move during fill drag
  */
-function handleDocumentMouseMove(e: MouseEvent): void {
-	if (!activeContext) return
+function handleDocumentMouseMove<T>(ctx: GridHost<T>, e: MouseEvent): void {
+	const fillState = stateOf(ctx)
 
 	// If pending, check if threshold exceeded
 	if (fillState.isPending) {
@@ -287,7 +281,7 @@ function handleDocumentMouseMove(e: MouseEvent): void {
 		const distance = Math.sqrt(dx * dx + dy * dy)
 
 		if (distance >= DRAG_THRESHOLD) {
-			startActualDrag(activeContext)
+			startActualDrag(ctx)
 		}
 		return
 	}
@@ -296,12 +290,12 @@ function handleDocumentMouseMove(e: MouseEvent): void {
 	if (!fillState.isDragging) return
 
 	// Find which cell the mouse is over
-	const cellInfo = findCellAtPoint(activeContext, e.clientX, e.clientY)
-	const pos = cellInfo ? activeContext[GRID_ENGINE].visualIndexOfColumn(cellInfo.colIndex) : -1
+	const cellInfo = findCellAtPoint(ctx, e.clientX, e.clientY)
+	const pos = cellInfo ? ctx[GRID_ENGINE].visualIndexOfColumn(cellInfo.colIndex) : -1
 	if (cellInfo && pos >= 0 && (cellInfo.rowIndex !== fillState.currentRowIndex || pos !== fillState.currentColIndex)) {
 		fillState.currentRowIndex = cellInfo.rowIndex
 		fillState.currentColIndex = pos
-		updateRangeOverlay(activeContext)
+		updateRangeOverlay(ctx)
 	}
 }
 
@@ -309,6 +303,7 @@ function handleDocumentMouseMove(e: MouseEvent): void {
  * Start the actual drag operation (after threshold exceeded)
  */
 function startActualDrag<T>(ctx: GridHost<T>): void {
+	const fillState = stateOf(ctx)
 	fillState.isPending = false
 	fillState.isDragging = true
 
@@ -330,7 +325,7 @@ function createRangeOverlay<T>(ctx: GridHost<T>): void {
 	const overlay = document.createElement('div')
 	overlay.className = 'wg__fill-range'
 	container.appendChild(overlay)
-	fillState.rangeElement = overlay
+	stateOf(ctx).rangeElement = overlay
 
 	updateRangeOverlay(ctx)
 }
@@ -339,6 +334,7 @@ function createRangeOverlay<T>(ctx: GridHost<T>): void {
  * Update the range overlay position and size
  */
 function updateRangeOverlay<T>(ctx: GridHost<T>): void {
+	const fillState = stateOf(ctx)
 	if (!fillState.rangeElement) return
 
 	const container = ctx.shadow.querySelector('.wg') as HTMLElement
@@ -380,10 +376,8 @@ function updateRangeOverlay<T>(ctx: GridHost<T>): void {
 /**
  * Handle mouse up - apply fill and cleanup
  */
-function handleDocumentMouseUp(e: MouseEvent): void {
-	if (!activeContext) return
-
-	const ctx = activeContext
+function handleDocumentMouseUp<T>(ctx: GridHost<T>): void {
+	const fillState = stateOf(ctx)
 
 	// If still pending (no drag), just cleanup
 	if (fillState.isPending) {
@@ -404,10 +398,10 @@ function handleDocumentMouseUp(e: MouseEvent): void {
 /**
  * Handle keydown - Escape cancels fill operation
  */
-function handleDocumentKeyDown(e: KeyboardEvent): void {
-	if (e.key === 'Escape' && activeContext) {
+function handleDocumentKeyDown<T>(ctx: GridHost<T>, e: KeyboardEvent): void {
+	if (e.key === 'Escape') {
 		e.preventDefault()
-		cleanup(activeContext)
+		cleanup(ctx)
 	}
 }
 
@@ -460,7 +454,7 @@ function getDirection(
  * Fill the target cells from the source cell
  */
 async function fillCells<T>(ctx: GridHost<T>): Promise<void> {
-	const { startRowIndex, startColIndex, currentRowIndex, currentColIndex, startField } = fillState
+	const { startRowIndex, startColIndex, currentRowIndex, currentColIndex, startField } = stateOf(ctx)
 
 	// Get the source cell value
 	const visualCols = ctx[GRID_ENGINE].visualColumns
@@ -542,6 +536,7 @@ async function fillCells<T>(ctx: GridHost<T>): Promise<void> {
  */
 function cleanup<T>(ctx: GridHost<T>): void {
 	// Remove range overlay
+	const fillState = stateOf(ctx)
 	if (fillState.rangeElement) {
 		fillState.rangeElement.remove()
 		fillState.rangeElement = null
@@ -552,13 +547,10 @@ function cleanup<T>(ctx: GridHost<T>): void {
 	container?.classList.remove('wg--filling')
 
 	// Remove document listeners
-	document.removeEventListener('mousemove', handleDocumentMouseMove)
-	document.removeEventListener('mouseup', handleDocumentMouseUp)
-	document.removeEventListener('keydown', handleDocumentKeyDown)
+	fillState.detach?.()
 
 	// Reset state (keep handle element)
-	const handleElement = fillState.handleElement
-	fillState = {
+	Object.assign(fillState, {
 		isPending: false,
 		isDragging: false,
 		startRowIndex: -1,
@@ -568,8 +560,7 @@ function cleanup<T>(ctx: GridHost<T>): void {
 		startY: 0,
 		currentRowIndex: -1,
 		currentColIndex: -1,
-		handleElement,
-		rangeElement: null
-	}
-	activeContext = null
+		rangeElement: null,
+		detach: null
+	})
 }

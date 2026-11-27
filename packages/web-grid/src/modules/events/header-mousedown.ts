@@ -111,7 +111,7 @@ export function handleHeaderRowMouseDown<T>(ctx: GridHost<T>, e: Event): void {
 	// Set row focus when clicking on data cells (not row numbers or headers)
 	// Skip during cell range selection to avoid spurious focus-change events
 	const clickedCell = target.closest('.wg__cell:not(.wg__row-number):not(.wg__inline-actions-cell)') as HTMLElement
-	if (clickedCell && !target.closest('.wg__header') && !isCellSelectionPending() && !isCellSelecting()) {
+	if (clickedCell && !target.closest('.wg__header') && !isCellSelectionPending(ctx) && !isCellSelecting(ctx)) {
 		const cellRowIndex = parseInt(clickedCell.dataset.row || '-1', 10)
 		if (cellRowIndex >= 0) {
 			const prevFocusedRow = ctx[GRID_ENGINE].focusedRowIndex
@@ -122,7 +122,7 @@ export function handleHeaderRowMouseDown<T>(ctx: GridHost<T>, e: Event): void {
 
 	// Clear row/column selection when clicking on cells (not row numbers or headers)
 	// But NOT if cell selection is pending (would interfere with shift+drag)
-	if (target.closest('.wg__cell') && !target.closest('.wg__row-number, .wg__header') && !isCellSelectionPending()) {
+	if (target.closest('.wg__cell') && !target.closest('.wg__row-number, .wg__header') && !isCellSelectionPending(ctx)) {
 		let needsRender = false
 		if (ctx[GRID_ENGINE].selectedRowIndices.length > 0) {
 			ctx[GRID_ENGINE].clearRowSelection()
@@ -142,7 +142,7 @@ export function handleHeaderRowMouseDown<T>(ctx: GridHost<T>, e: Event): void {
 		let needsRender = false
 		if (ctx[GRID_ENGINE].selectedCellRange) {
 			ctx[GRID_ENGINE].clearCellSelection()
-			removeRangeBorder()
+			removeRangeBorder(ctx)
 			needsRender = true
 		}
 		if (ctx[GRID_ENGINE].selectedRowIndices.length > 0) {

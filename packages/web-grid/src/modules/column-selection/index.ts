@@ -22,20 +22,23 @@ interface ColumnSelectionState {
 	startX: number
 	startY: number
 	currentColIndex: number
+	/** Removes the document-level drag listeners of the running gesture. */
+	detach: (() => void) | null
 }
 
-// Module-level state
-let selectionState: ColumnSelectionState = {
-	isPending: false,
-	isDragging: false,
-	startColIndex: -1,
-	startX: 0,
-	startY: 0,
-	currentColIndex: -1
+// Per-grid drag state, keyed by the grid's shadow root (the pipeline hands executors a Proxy of the
+// host, so the host object is not a stable key); two grids on a page never share a gesture
+const selectionStates = new WeakMap<ShadowRoot, ColumnSelectionState>()
+
+function idleState(): ColumnSelectionState {
+	return { isPending: false, isDragging: false, startColIndex: -1, startX: 0, startY: 0, currentColIndex: -1, detach: null }
 }
 
-// Store the current context for document-level handlers
-let activeContext: GridHost | null = null
+function stateOf<T>(ctx: GridHost<T>): ColumnSelectionState {
+	let state = selectionStates.get(ctx.shadow)
+	if (!state) selectionStates.set(ctx.shadow, state = idleState())
+	return state
+}
 
 /**
  * Focus the .wg container so keyboard shortcuts (Escape, range shortcuts) work.
@@ -62,15 +65,15 @@ function focusContainerForShortcuts<T>(ctx: GridHost<T>): void {
 /**
  * Check if column selection drag is in progress
  */
-export function isColumnSelecting(): boolean {
-	return selectionState.isDragging
+export function isColumnSelecting<T>(ctx: GridHost<T>): boolean {
+	return selectionStates.get(ctx.shadow)?.isDragging ?? false
 }
 
 /**
  * Check if column selection drag is pending (mouse down but not dragging yet)
  */
-export function isColumnSelectionPending(): boolean {
-	return selectionState.isPending
+export function isColumnSelectionPending<T>(ctx: GridHost<T>): boolean {
+	return selectionStates.get(ctx.shadow)?.isPending ?? false
 }
 
 /**
@@ -90,7 +93,7 @@ export function handleHeaderMouseDown<T>(ctx: GridHost<T>, colIndex: number, eve
 	// Clear cell range selection when selecting columns
 	if (ctx[GRID_ENGINE].selectedCellRange) {
 		ctx[GRID_ENGINE].clearCellSelection()
-		removeRangeBorder()
+		removeRangeBorder(ctx)
 	}
 
 	// Determine selection mode based on modifier keys
@@ -103,16 +106,22 @@ export function handleHeaderMouseDown<T>(ctx: GridHost<T>, colIndex: number, eve
 	}
 
 	// Normal or Shift click: Start potential drag selection
-	selectionState = {
+	const state = stateOf(ctx)
+	state.detach?.()
+	const onMove = (e: MouseEvent) => handleDocumentMouseMove(ctx, e)
+	const onUp = () => handleDocumentMouseUp(ctx)
+	Object.assign(state, {
 		isPending: true,
 		isDragging: false,
 		startColIndex: colIndex,
 		startX: event.clientX,
 		startY: event.clientY,
-		currentColIndex: colIndex
-	}
-
-	activeContext = ctx as GridHost
+		currentColIndex: colIndex,
+		detach: () => {
+			document.removeEventListener('mousemove', onMove)
+			document.removeEventListener('mouseup', onUp)
+		}
+	})
 
 	if (event.shiftKey) {
 		// Shift+Click: Range selection from last selected, but also allow drag to extend
@@ -126,15 +135,15 @@ export function handleHeaderMouseDown<T>(ctx: GridHost<T>, colIndex: number, eve
 	focusContainerForShortcuts(ctx)
 
 	// Attach document-level listeners for drag
-	document.addEventListener('mousemove', handleDocumentMouseMove)
-	document.addEventListener('mouseup', handleDocumentMouseUp)
+	document.addEventListener('mousemove', onMove)
+	document.addEventListener('mouseup', onUp)
 }
 
 /**
  * Handle mouse move during column selection drag
  */
-function handleDocumentMouseMove(e: MouseEvent): void {
-	if (!activeContext) return
+function handleDocumentMouseMove<T>(ctx: GridHost<T>, e: MouseEvent): void {
+	const selectionState = stateOf(ctx)
 
 	// If pending, check if threshold exceeded
 	if (selectionState.isPending) {
@@ -143,7 +152,7 @@ function handleDocumentMouseMove(e: MouseEvent): void {
 		const distance = Math.sqrt(dx * dx + dy * dy)
 
 		if (distance >= DRAG_THRESHOLD) {
-			startActualDrag(activeContext)
+			startActualDrag(ctx)
 		}
 		return
 	}
@@ -152,11 +161,11 @@ function handleDocumentMouseMove(e: MouseEvent): void {
 	if (!selectionState.isDragging) return
 
 	// Find which column the mouse is over
-	const colIndex = findColumnAtPoint(activeContext, e.clientX)
+	const colIndex = findColumnAtPoint(ctx, e.clientX)
 	if (colIndex !== null && colIndex !== selectionState.currentColIndex) {
 		selectionState.currentColIndex = colIndex
 		// Update selection range
-		activeContext[GRID_ENGINE].selectColumnRangeAt(selectionState.startColIndex, colIndex)
+		ctx[GRID_ENGINE].selectColumnRangeAt(selectionState.startColIndex, colIndex)
 	}
 }
 
@@ -164,6 +173,7 @@ function handleDocumentMouseMove(e: MouseEvent): void {
  * Start the actual drag operation (after threshold exceeded)
  */
 function startActualDrag<T>(ctx: GridHost<T>): void {
+	const selectionState = stateOf(ctx)
 	selectionState.isPending = false
 	selectionState.isDragging = true
 
@@ -175,11 +185,7 @@ function startActualDrag<T>(ctx: GridHost<T>): void {
 /**
  * Handle mouse up - finalize column selection
  */
-function handleDocumentMouseUp(): void {
-	if (!activeContext) return
-
-	const ctx = activeContext
-
+function handleDocumentMouseUp<T>(ctx: GridHost<T>): void {
 	// The drag is over: notify the column selection once
 	ctx[GRID_ENGINE].completeSelectionGesture()
 
@@ -190,20 +196,10 @@ function handleDocumentMouseUp(): void {
 	// Focus the container so keyboard shortcuts work
 	focusContainerForShortcuts(ctx)
 
-	// Remove document listeners
-	document.removeEventListener('mousemove', handleDocumentMouseMove)
-	document.removeEventListener('mouseup', handleDocumentMouseUp)
-
-	// Reset state
-	selectionState = {
-		isPending: false,
-		isDragging: false,
-		startColIndex: -1,
-		startX: 0,
-		startY: 0,
-		currentColIndex: -1
-	}
-	activeContext = null
+	// Remove document listeners + reset this grid's state
+	const state = stateOf(ctx)
+	state.detach?.()
+	Object.assign(state, idleState())
 }
 
 /**

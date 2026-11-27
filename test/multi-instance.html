@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Test — two grids on one page</title>
+	<link rel="stylesheet" href="test-fixtures.css">
+</head>
+<body>
+	<h1>multi-instance fixture</h1>
+	<p>Targeted by <code>e2e/multi-instance.spec.ts</code>: two grids keep their own selection borders, range border and
+	gesture state (no module-level state shared between instances). Navigate mode, row numbers.</p>
+
+	<web-grid id="a" enable-editing edit-trigger="navigate" show-row-numbers style="max-width: 500px;"></web-grid>
+	<web-grid id="b" enable-editing edit-trigger="navigate" show-row-numbers style="max-width: 500px; margin-top: 24px;"></web-grid>
+
+	<script type="module">
+		import '@keenmate/web-grid'
+
+		/* each grid: 5 rows, id 1..5, name A..E, qty id*10; col 0=id 1=name 2=qty */
+		for (const id of ['a', 'b']) {
+			const grid = document.getElementById(id)
+			grid.columns = [
+				{ field: 'id', title: 'ID', width: '60px', isEditable: false },
+				{ field: 'name', title: 'Name', width: '120px', editor: 'text' },
+				{ field: 'qty', title: 'Qty', width: '80px', editor: 'number' }
+			]
+			grid.items = Array.from({ length: 5 }, (_, i) => ({ id: i + 1, name: 'ABCDE'[i], qty: (i + 1) * 10 }))
+		}
+	</script>
+</body>
+</html>

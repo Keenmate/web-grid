@@ -46,8 +46,8 @@ function executeSelectRow(ctx: ExecutorContext, action: SelectRowAction): void {
 	}
 	if (ctx[GRID_ENGINE].selectedCellRange) {
 		ctx[GRID_ENGINE].clearCellSelection()
-		removeRangeBorder()
-		removeFillHandle()
+		removeRangeBorder(ctx)
+		removeFillHandle(ctx)
 		updateCellRangeVisual(ctx)
 	}
 
@@ -78,8 +78,8 @@ function executeSelectColumn(ctx: ExecutorContext, action: SelectColumnAction): 
 	}
 	if (ctx[GRID_ENGINE].selectedCellRange) {
 		ctx[GRID_ENGINE].clearCellSelection()
-		removeRangeBorder()
-		removeFillHandle()
+		removeRangeBorder(ctx)
+		removeFillHandle(ctx)
 		updateCellRangeVisual(ctx)
 	}
 
@@ -112,7 +112,7 @@ function executeClearSelection(ctx: ExecutorContext): void {
 	if (ctx[GRID_ENGINE].selectedRowIndices.length > 0) {
 		interactionLogger.debug('[clearSelection] clearing rows')
 		ctx[GRID_ENGINE].clearRowSelection_noRender()
-		removeRowSelectionBorders()
+		removeRowSelectionBorders(ctx)
 		updateRowSelectionVisual(ctx)
 	}
 
@@ -120,7 +120,7 @@ function executeClearSelection(ctx: ExecutorContext): void {
 	if (ctx[GRID_ENGINE].selectedColumns.length > 0) {
 		interactionLogger.debug('[clearSelection] clearing columns, removing visual classes')
 		ctx[GRID_ENGINE].clearColumnSelection_noRender()
-		removeColumnSelectionBorders()
+		removeColumnSelectionBorders(ctx)
 		updateColumnSelectionVisual(ctx)
 		interactionLogger.debug('[clearSelection] after clear, selectedColumns:', ctx[GRID_ENGINE].selectedColumns.length)
 		// Verify DOM was updated
@@ -131,10 +131,10 @@ function executeClearSelection(ctx: ExecutorContext): void {
 	// Clear cell range selection
 	if (ctx[GRID_ENGINE].selectedCellRange) {
 		ctx[GRID_ENGINE].clearCellSelection_noRender()
-		removeRangeBorder()
+		removeRangeBorder(ctx)
 		// Remove fill handle that was hidden by CSS while range border existed
 		// (without this, the old fill handle becomes visible at its stale position)
-		removeFillHandle()
+		removeFillHandle(ctx)
 		updateCellRangeVisual(ctx)
 	}
 }

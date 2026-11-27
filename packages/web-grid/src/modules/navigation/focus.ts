@@ -191,8 +191,8 @@ export function ensureCellNotBehindFrozen<T>(
 	}
 }
 
-// Track last focus visual update to debounce rapid changes during double-click
-let lastFocusVisualUpdate = 0
+// Last focus visual update per grid, to debounce rapid changes during double-click
+const lastFocusVisualUpdates = new WeakMap<ShadowRoot, number>()
 const FOCUS_VISUAL_DEBOUNCE_MS = 100
 
 /**
@@ -210,10 +210,10 @@ export function updateFocusVisual<T>(
 		oldFocus.rowIndex === newFocus.rowIndex &&
 		oldFocus.colIndex === newFocus.colIndex
 	const now = Date.now()
-	if (isSameCell && now - lastFocusVisualUpdate < FOCUS_VISUAL_DEBOUNCE_MS) {
+	if (isSameCell && now - (lastFocusVisualUpdates.get(ctx.shadow) ?? 0) < FOCUS_VISUAL_DEBOUNCE_MS) {
 		return
 	}
-	lastFocusVisualUpdate = now
+	lastFocusVisualUpdates.set(ctx.shadow, now)
 
 	const editingCell = ctx[GRID_ENGINE].editingCell
 
@@ -493,7 +493,7 @@ export function cleanupEditState<T>(ctx: GridHost<T>): void {
 		const oldFocus = ctx[GRID_ENGINE].focusedCell
 		ctx[GRID_ENGINE].clearFocusedCell()
 		updateFocusVisual(ctx, oldFocus, null)
-		removeFillHandle(ctx.shadow.host as HTMLElement)
+		removeFillHandle(ctx)
 	}
 }
 
@@ -560,7 +560,7 @@ export function handleTableFocusOut<T>(ctx: GridHost<T>, e: FocusEvent): void {
 		ctx[GRID_ENGINE].clearFocusedCell()
 		updateFocusVisual(ctx, oldFocus, null)
 		// Only remove fill handle if this grid owns it (prevents one grid from removing another's)
-		removeFillHandle(host)
+		removeFillHandle(ctx)
 	})
 }
 

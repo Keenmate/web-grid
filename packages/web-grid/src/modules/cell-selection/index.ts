@@ -48,40 +48,40 @@ interface CellSelectionState {
 	currentRowIndex: number
 	currentColIndex: number
 	rangeBorder: HTMLElement | null  // Border shown during drag and after
+	// rAF throttle state for mousemove
+	pendingMouseEvent: MouseEvent | null
+	dragRafId: number | null
+	/** Removes the document-level listeners of the running gesture. */
+	detach: (() => void) | null
 }
 
-// Module-level state
-let selectionState: CellSelectionState = {
-	isPending: false,
-	isDragging: false,
-	startRowIndex: -1,
-	startColIndex: -1,
-	startX: 0,
-	startY: 0,
-	currentRowIndex: -1,
-	currentColIndex: -1,
-	rangeBorder: null
+// Per-grid state, keyed by the grid's shadow root (executors get a Proxy of the host): two grids on a
+// page keep their own gesture and range border
+const selectionStates = new WeakMap<ShadowRoot, CellSelectionState>()
+
+function stateOf<T>(ctx: GridHost<T>): CellSelectionState {
+	let state = selectionStates.get(ctx.shadow)
+	if (!state) {
+		selectionStates.set(ctx.shadow, state = {
+			isPending: false, isDragging: false, startRowIndex: -1, startColIndex: -1, startX: 0, startY: 0,
+			currentRowIndex: -1, currentColIndex: -1, rangeBorder: null, pendingMouseEvent: null, dragRafId: null, detach: null
+		})
+	}
+	return state
 }
-
-// Store the current context for document-level handlers
-let activeContext: GridHost | null = null
-
-// rAF throttle state for mousemove
-let pendingMouseEvent: MouseEvent | null = null
-let dragRafId: number | null = null
 
 /**
  * Check if cell selection drag is in progress
  */
-export function isCellSelecting(): boolean {
-	return selectionState.isDragging
+export function isCellSelecting<T>(ctx: GridHost<T>): boolean {
+	return selectionStates.get(ctx.shadow)?.isDragging ?? false
 }
 
 /**
  * Check if cell selection drag is pending (mouse down but not dragging yet)
  */
-export function isCellSelectionPending(): boolean {
-	return selectionState.isPending
+export function isCellSelectionPending<T>(ctx: GridHost<T>): boolean {
+	return selectionStates.get(ctx.shadow)?.isPending ?? false
 }
 
 /**
@@ -95,15 +95,19 @@ export function handleCellMouseDown<T>(ctx: GridHost<T>, rowIndex: number, colIn
 	const isExtendingSelection = event.shiftKey && ctx[GRID_ENGINE].cellSelectionMode === 'shift'
 	if (ctx[GRID_ENGINE].selectedCellRange && !isExtendingSelection) {
 		ctx[GRID_ENGINE].clearCellSelection()
-		removeRangeBorder()
+		removeRangeBorder(ctx)
 	}
 
 	const pos = toVisual(ctx, colIndex)
 	if (pos < 0) return
 
 	// Set up pending state
-	selectionState = {
-		...selectionState,
+	const selectionState = stateOf(ctx)
+	selectionState.detach?.()
+	const onMove = (e: MouseEvent) => handleDocumentMouseMove(ctx, e)
+	const onUp = (e: MouseEvent) => handleDocumentMouseUp(ctx, e)
+	const onKey = (e: KeyboardEvent) => handleDocumentKeyDown(ctx, e)
+	Object.assign(selectionState, {
 		isPending: true,
 		isDragging: false,
 		startRowIndex: rowIndex,
@@ -111,15 +115,18 @@ export function handleCellMouseDown<T>(ctx: GridHost<T>, rowIndex: number, colIn
 		startX: event.clientX,
 		startY: event.clientY,
 		currentRowIndex: rowIndex,
-		currentColIndex: pos
-	}
-
-	activeContext = ctx as GridHost
+		currentColIndex: pos,
+		detach: () => {
+			document.removeEventListener('mousemove', onMove)
+			document.removeEventListener('mouseup', onUp)
+			document.removeEventListener('keydown', onKey)
+		}
+	})
 
 	// Attach document-level listeners
-	document.addEventListener('mousemove', handleDocumentMouseMove)
-	document.addEventListener('mouseup', handleDocumentMouseUp)
-	document.addEventListener('keydown', handleDocumentKeyDown)
+	document.addEventListener('mousemove', onMove)
+	document.addEventListener('mouseup', onUp)
+	document.addEventListener('keydown', onKey)
 }
 
 /**
@@ -128,7 +135,7 @@ export function handleCellMouseDown<T>(ctx: GridHost<T>, rowIndex: number, colIn
  */
 export function handleCellShiftClick<T>(ctx: GridHost<T>, rowIndex: number, colIndex: number): void {
 	// Clear existing border before creating new range
-	removeRangeBorder()
+	removeRangeBorder(ctx)
 
 	// If there's a last clicked cell, create range from it to current cell
 	if (ctx[GRID_ENGINE].lastClickedCell) {
@@ -173,8 +180,8 @@ export function handleCellShiftClick<T>(ctx: GridHost<T>, rowIndex: number, colI
  * Mousemove fires faster than the screen refreshes, so we batch updates
  * to once per animation frame to avoid repeated forced reflows.
  */
-function handleDocumentMouseMove(e: MouseEvent): void {
-	if (!activeContext) return
+function handleDocumentMouseMove<T>(ctx: GridHost<T>, e: MouseEvent): void {
+	const selectionState = stateOf(ctx)
 
 	// Threshold check is cheap (no DOM reads), do it immediately
 	if (selectionState.isPending) {
@@ -183,7 +190,7 @@ function handleDocumentMouseMove(e: MouseEvent): void {
 		const distance = Math.sqrt(dx * dx + dy * dy)
 
 		if (distance >= DRAG_THRESHOLD) {
-			startActualDrag(activeContext)
+			startActualDrag(ctx)
 		}
 		return
 	}
@@ -191,35 +198,35 @@ function handleDocumentMouseMove(e: MouseEvent): void {
 	if (!selectionState.isDragging) return
 
 	// Store latest event and schedule processing for next frame
-	pendingMouseEvent = e
-	if (!dragRafId) {
-		dragRafId = requestAnimationFrame(processDragUpdate)
+	selectionState.pendingMouseEvent = e
+	if (!selectionState.dragRafId) {
+		selectionState.dragRafId = requestAnimationFrame(() => processDragUpdate(ctx))
 	}
 }
 
 /**
  * Process the batched drag update (runs once per animation frame)
  */
-function processDragUpdate(): void {
-	dragRafId = null
-	if (!pendingMouseEvent || !activeContext) return
-
-	const e = pendingMouseEvent
-	pendingMouseEvent = null
+function processDragUpdate<T>(ctx: GridHost<T>): void {
+	const selectionState = stateOf(ctx)
+	selectionState.dragRafId = null
+	const e = selectionState.pendingMouseEvent
+	if (!e) return
+	selectionState.pendingMouseEvent = null
 
 	// Find which cell the mouse is over
-	const cellInfo = findCellAtPoint(activeContext, e.clientX, e.clientY)
-	const pos = cellInfo ? toVisual(activeContext, cellInfo.colIndex) : -1
+	const cellInfo = findCellAtPoint(ctx, e.clientX, e.clientY)
+	const pos = cellInfo ? toVisual(ctx, cellInfo.colIndex) : -1
 	if (cellInfo && pos >= 0 && (cellInfo.rowIndex !== selectionState.currentRowIndex || pos !== selectionState.currentColIndex)) {
 		selectionState.currentRowIndex = cellInfo.rowIndex
 		selectionState.currentColIndex = pos
 
 		// Read border positions BEFORE writing CSS classes (avoids forced reflow)
-		const borderPositions = computeRangeBorderPositions(activeContext)
+		const borderPositions = computeRangeBorderPositions(ctx)
 
 		// Write phase: update cell classes and border element
-		updateCellHighlighting(activeContext)
-		renderRangeBorder(activeContext, borderPositions)
+		updateCellHighlighting(ctx)
+		renderRangeBorder(ctx, borderPositions)
 	}
 }
 
@@ -227,6 +234,7 @@ function processDragUpdate(): void {
  * Start the actual drag operation (after threshold exceeded)
  */
 function startActualDrag<T>(ctx: GridHost<T>): void {
+	const selectionState = stateOf(ctx)
 	selectionState.isPending = false
 	selectionState.isDragging = true
 
@@ -262,7 +270,7 @@ function startActualDrag<T>(ctx: GridHost<T>): void {
  * Add/remove .wg__cell--in-range class to cells as range changes during drag
  */
 function updateCellHighlighting<T>(ctx: GridHost<T>): void {
-	const { startRowIndex, startColIndex, currentRowIndex, currentColIndex } = selectionState
+	const { startRowIndex, startColIndex, currentRowIndex, currentColIndex } = stateOf(ctx)
 
 	// Calculate current range
 	const minRow = Math.min(startRowIndex, currentRowIndex)
@@ -289,10 +297,8 @@ function updateCellHighlighting<T>(ctx: GridHost<T>): void {
 /**
  * Handle mouse up - apply selection and cleanup
  */
-function handleDocumentMouseUp(e: MouseEvent): void {
-	if (!activeContext) return
-
-	const ctx = activeContext
+function handleDocumentMouseUp<T>(ctx: GridHost<T>, e: MouseEvent): void {
+	const selectionState = stateOf(ctx)
 
 	// If still pending (no drag) in shift mode, create range from last clicked cell
 	if (selectionState.isPending) {
@@ -318,9 +324,9 @@ function handleDocumentMouseUp(e: MouseEvent): void {
 
 	// The release point is final: apply the last move now — a mouseup in the same frame as
 	// the moves before it (a fast drag; WebKit batches them) left the range at a stale cell
-	pendingMouseEvent = e
-	if (dragRafId) cancelAnimationFrame(dragRafId)
-	processDragUpdate()
+	selectionState.pendingMouseEvent = e
+	if (selectionState.dragRafId) cancelAnimationFrame(selectionState.dragRafId)
+	processDragUpdate(ctx)
 
 	// Check if user returned to starting cell (no actual selection made)
 	const returnedToStart =
@@ -332,7 +338,7 @@ function handleDocumentMouseUp(e: MouseEvent): void {
 		const allCells = ctx.shadow.querySelectorAll('.wg__cell--in-range')
 		allCells.forEach(cell => cell.classList.remove('wg__cell--in-range'))
 		reconcileSelectedAria(ctx)
-		removeRangeBorder()
+		removeRangeBorder(ctx)
 
 		// Restore focus on the start cell (was cleared when drag began)
 		restoreStartFocus(ctx)
@@ -356,8 +362,8 @@ function handleDocumentMouseUp(e: MouseEvent): void {
 
 /** Put focus back on the drag's start cell (focus uses the column index, not the visual position). */
 function restoreStartFocus<T>(ctx: GridHost<T>): void {
-	const { startRowIndex } = selectionState
-	const col = toColumn(ctx, selectionState.startColIndex)
+	const { startRowIndex, startColIndex } = stateOf(ctx)
+	const col = toColumn(ctx, startColIndex)
 	if (col === undefined) return
 	ctx[GRID_ENGINE].setFocusedCell(startRowIndex, col)
 	updateFocusVisual(ctx, null, { rowIndex: startRowIndex, colIndex: col })
@@ -367,17 +373,17 @@ function restoreStartFocus<T>(ctx: GridHost<T>): void {
 /**
  * Handle keydown - Escape cancels selection operation
  */
-function handleDocumentKeyDown(e: KeyboardEvent): void {
-	if (e.key === 'Escape' && activeContext) {
+function handleDocumentKeyDown<T>(ctx: GridHost<T>, e: KeyboardEvent): void {
+	if (e.key === 'Escape') {
 		e.preventDefault()
-		const ctx = activeContext
+		const selectionState = stateOf(ctx)
 
 		// If dragging, restore focus on the start cell (was cleared when drag began)
 		if (selectionState.isDragging) {
 			const allCells = ctx.shadow.querySelectorAll('.wg__cell--in-range')
 			allCells.forEach(cell => cell.classList.remove('wg__cell--in-range'))
 			reconcileSelectedAria(ctx)
-			removeRangeBorder()
+			removeRangeBorder(ctx)
 
 			restoreStartFocus(ctx)
 		}
@@ -409,7 +415,7 @@ function findCellAtPoint<T>(ctx: GridHost<T>, x: number, y: number): { rowIndex:
  * Select the dragged cell range on the grid
  */
 function selectDraggedRange<T>(ctx: GridHost<T>): void {
-	const { startRowIndex, startColIndex, currentRowIndex, currentColIndex } = selectionState
+	const { startRowIndex, startColIndex, currentRowIndex, currentColIndex } = stateOf(ctx)
 
 	// Get the columns
 	const visualCols = ctx[GRID_ENGINE].visualColumns
@@ -454,7 +460,7 @@ interface BorderPositions {
  * Call this BEFORE updateCellHighlighting to avoid forced reflow.
  */
 function computeRangeBorderPositions<T>(ctx: GridHost<T>): BorderPositions | null {
-	const { startRowIndex, startColIndex, currentRowIndex, currentColIndex } = selectionState
+	const { startRowIndex, startColIndex, currentRowIndex, currentColIndex } = stateOf(ctx)
 	const container = ctx.shadow.querySelector('.wg') as HTMLElement
 	if (!container) return null
 
@@ -487,11 +493,12 @@ function computeRangeBorderPositions<T>(ctx: GridHost<T>): BorderPositions | nul
  * Render pre-computed border positions into the DOM (WRITE-ONLY).
  * Reuses existing border element when possible to avoid DOM churn.
  */
-function renderRangeBorder<T>(_ctx: GridHost<T>, positions: BorderPositions | null): void {
+function renderRangeBorder<T>(ctx: GridHost<T>, positions: BorderPositions | null): void {
 	if (!positions) {
-		removeRangeBorder()
+		removeRangeBorder(ctx)
 		return
 	}
+	const selectionState = stateOf(ctx)
 
 	// Reuse existing border element to avoid remove/create DOM churn
 	let border = selectionState.rangeBorder
@@ -521,7 +528,7 @@ function createRangeBorderDuringDrag<T>(ctx: GridHost<T>): void {
  */
 export function createRangeBorder<T>(ctx: GridHost<T>): void {
 	// Remove existing border
-	removeRangeBorder()
+	removeRangeBorder(ctx)
 
 	const range = ctx[GRID_ENGINE].selectedCellRange
 	if (!range) return
@@ -564,16 +571,17 @@ export function createRangeBorder<T>(ctx: GridHost<T>): void {
 	border.style.height = `${height}px`
 	container.appendChild(border)
 
-	selectionState.rangeBorder = border
+	stateOf(ctx).rangeBorder = border
 }
 
 /**
  * Update range border position (e.g., on scroll)
  */
 export function updateRangeBorder<T>(ctx: GridHost<T>): void {
+	const selectionState = stateOf(ctx)
 	if (!selectionState.rangeBorder) return
 	// Remove and recreate (simpler than recalculating)
-	removeRangeBorder()
+	removeRangeBorder(ctx)
 	
 	// If dragging, use drag state; otherwise use saved range
 	if (selectionState.isDragging) {
@@ -586,7 +594,8 @@ export function updateRangeBorder<T>(ctx: GridHost<T>): void {
 /**
  * Remove the persistent range border
  */
-export function removeRangeBorder(): void {
+export function removeRangeBorder<T>(ctx: GridHost<T>): void {
+	const selectionState = stateOf(ctx)
 	if (selectionState.rangeBorder) {
 		selectionState.rangeBorder.remove()
 		selectionState.rangeBorder = null
@@ -605,20 +614,16 @@ function cleanup<T>(ctx: GridHost<T>): void {
 	container?.classList.remove('wg--selecting-cells')
 
 	// Cancel pending rAF
-	if (dragRafId) {
-		cancelAnimationFrame(dragRafId)
-		dragRafId = null
+	const selectionState = stateOf(ctx)
+	if (selectionState.dragRafId) {
+		cancelAnimationFrame(selectionState.dragRafId)
 	}
-	pendingMouseEvent = null
 
 	// Remove document listeners
-	document.removeEventListener('mousemove', handleDocumentMouseMove)
-	document.removeEventListener('mouseup', handleDocumentMouseUp)
-	document.removeEventListener('keydown', handleDocumentKeyDown)
+	selectionState.detach?.()
 
 	// Reset state (keep border for final selection)
-	const rangeBorder = selectionState.rangeBorder
-	selectionState = {
+	Object.assign(selectionState, {
 		isPending: false,
 		isDragging: false,
 		startRowIndex: -1,
@@ -627,9 +632,10 @@ function cleanup<T>(ctx: GridHost<T>): void {
 		startY: 0,
 		currentRowIndex: -1,
 		currentColIndex: -1,
-		rangeBorder
-	}
-	activeContext = null
+		pendingMouseEvent: null,
+		dragRafId: null,
+		detach: null
+	})
 }
 
 // =============================================================================
@@ -660,7 +666,7 @@ export function extendCellRangeTo<T>(ctx: GridHost<T>, rowIndex: number, colInde
 	if (rowIndex === anchor.rowIndex && colIndex === anchor.colIndex) {
 		if (engine.selectedCellRange) {
 			engine.clearCellSelection()
-			removeRangeBorder()
+			removeRangeBorder(ctx)
 		}
 		return true
 	}

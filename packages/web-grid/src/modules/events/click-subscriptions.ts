@@ -68,7 +68,7 @@ export function handleOutsideClick<T>(ctx: GridHost<T>): void {
 
 	if (ctx[GRID_ENGINE].selectedCellRange) {
 		ctx[GRID_ENGINE].clearCellSelection()
-		removeRangeBorder()
+		removeRangeBorder(ctx)
 		needsRender = true
 	}
 	if (ctx[GRID_ENGINE].selectedRowIndices.length > 0) {
@@ -94,19 +94,19 @@ export function handleSortClickSubscription<T>(
 	subCtx: ClickContext
 ): void {
 	// Skip if reordering was just performed (prevents sort on drop)
-	if (isReordering()) return
+	if (isReordering(ctx)) return
 	// Clear all selections when sorting
 	if (ctx[GRID_ENGINE].selectedCellRange) {
 		ctx[GRID_ENGINE].clearCellSelection()
-		removeRangeBorder()
+		removeRangeBorder(ctx)
 	}
 	if (ctx[GRID_ENGINE].selectedRowIndices.length > 0) {
 		ctx[GRID_ENGINE].clearRowSelection()
-		removeRowSelectionBorders()
+		removeRowSelectionBorders(ctx)
 	}
 	if (ctx[GRID_ENGINE].selectedColumns.length > 0) {
 		ctx[GRID_ENGINE].clearColumnSelection()
-		removeColumnSelectionBorders()
+		removeColumnSelectionBorders(ctx)
 	}
 	// Pass field directly - subCtx.event.target is retargeted when crossing shadow DOM.
 	// `field` is always set for sortClick (the click-events router only fires this

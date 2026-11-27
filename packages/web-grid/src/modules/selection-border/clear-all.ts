@@ -26,21 +26,21 @@ export function clearAllSelections<T>(ctx: GridHost<T>): void {
 	// captured after this call (e.g., resize headerCell) point to detached nodes.
 	if (ctx[GRID_ENGINE].selectedCellRange) {
 		ctx[GRID_ENGINE].clearCellSelection_noRender()
-		removeRangeBorder()
+		removeRangeBorder(ctx)
 		// Remove in-range highlighting
 		const inRange = ctx.shadow.querySelectorAll('.wg__cell--in-range')
 		inRange.forEach(c => c.classList.remove('wg__cell--in-range'))
 	}
 	if (ctx[GRID_ENGINE].selectedRowIndices.length > 0) {
 		ctx[GRID_ENGINE].clearRowSelection_noRender()
-		removeRowSelectionBorders()
+		removeRowSelectionBorders(ctx)
 		// Remove row selection highlighting
 		const selectedRowIndices = ctx.shadow.querySelectorAll('.wg__row--selected')
 		selectedRowIndices.forEach(r => r.classList.remove('wg__row--selected'))
 	}
 	if (ctx[GRID_ENGINE].selectedColumns.length > 0) {
 		ctx[GRID_ENGINE].clearColumnSelection_noRender()
-		removeColumnSelectionBorders()
+		removeColumnSelectionBorders(ctx)
 		// Remove column selection highlighting
 		const selectedCells = ctx.shadow.querySelectorAll('.wg__cell--column-selected')
 		selectedCells.forEach(c => c.classList.remove('wg__cell--column-selected'))

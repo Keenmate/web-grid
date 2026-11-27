@@ -118,7 +118,7 @@ export function handleContainerKeyDown<T>(ctx: GridHost<T>, e: KeyboardEvent): v
 		e.preventDefault()
 		if (ctx[GRID_ENGINE].selectedCellRange) {
 			ctx[GRID_ENGINE].clearCellSelection()
-			removeRangeBorder()
+			removeRangeBorder(ctx)
 		} else if (selectedColIndices.length > 0) {
 			ctx[GRID_ENGINE].clearColumnSelection()
 		} else {

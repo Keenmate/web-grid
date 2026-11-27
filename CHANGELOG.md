@@ -18,6 +18,11 @@ A major: the callback, event and item API below is breaking, so
 - **Fixed:** the Enter / arrows confirming an IME candidate (`isComposing`, Safari's `keyCode` 229) no longer commit the
   cell editor, navigate, pick a date or run Go to row — the table key router, the date picker and the Go-to-row input
   return on core `isImeEnter(e)` (C-CA-30). e2e `editors.spec.ts`.
+- **Fixed:** two grids on one page no longer share module-level state: the row / column selection borders, the cell-range
+  border, the fill handle, the row / column / cell / fill drag gestures, the reorder "drag just ended" flag and the focus
+  debounce are per grid (keyed by its shadow root). Before, one grid's selection removed (or orphaned) the other grid's
+  borders and range border. A range cleared through the API (`clearCellSelection()`) now drops its border too.
+  e2e `multi-instance.spec.ts` (fixture `test/multi-instance.html`); `toolbar-close.spec.ts` polls the toolbar row.
 - Internal: `registerComponent('web-grid', GridElement, …)` without the `as unknown as CustomElementConstructor` cast.
 
 ### Changed — base-css-variables `^2.2.0` (2026-11-27)

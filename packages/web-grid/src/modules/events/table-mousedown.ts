@@ -154,7 +154,7 @@ export function handleTableMouseDown<T>(ctx: GridHost<T>, e: Event): void {
 				// Not starting selection - clear any existing range
 				if (ctx[GRID_ENGINE].selectedCellRange) {
 					ctx[GRID_ENGINE].clearCellSelection()
-					removeRangeBorder()
+					removeRangeBorder(ctx)
 				}
 			}
 		}
