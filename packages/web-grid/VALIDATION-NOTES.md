@@ -164,3 +164,12 @@ the search is ALWAYS focused on open, before the page goes inert (an inert cell 
 would end the edit; `modules/sheet/index.ts`). An option to open with the keyboard down would break
 the Excel model (`grid-follows-excel`): the user is mid-typing. The date cell sheet holds no typeable
 field (N/A). Decision 2026-11-26 (feature audit 11-23, Q2 follow-up).
+
+## C-NC-4 — `editorOptions.selectCallback` is a notification hook (D-NC-26)
+
+`editorOptions.selectCallback(ctx) => void` (an option of a dropdown column was picked) is an options-bag
+hook with no DOM event behind it. D-NC-26 (2026-10-27) reserves `on*` for event twins and names an
+options-bag notification "plain `*Callback` named after what happened" (core `placedCallback`,
+`driftCallback`), so it is not `onSelect` (renamed in 2.0.0-rc01, feature audit F3). The C-NC-4 auto check
+predates D-NC-26 and reads every void `*Callback` as an event; this field is the D-NC-26 case. Decision
+2026-11-28 (cleanup round, F3).
