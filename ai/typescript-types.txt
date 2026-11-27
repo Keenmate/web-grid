@@ -575,6 +575,7 @@ GRIDLABELS
     'ariaLabels.closeSheet': string          "Close" — the phone sheet's close button (leaves the cell: saves)
     'placeholders.search': string            "Search…" — the phone sheet's search field
     'menuItems.back': string                 "Back" — a menu sheet's back row
+    'buttons.today' / 'ariaLabels.previousMonth' / 'ariaLabels.nextMonth': string   date editor ("Today", ‹ / › names)
     'tooltips.rowLocked' / 'tooltips.rowLockedBy': string   "This row is locked" / "Locked by {ctx.lockedBy}" (ctx = RowLockLabelContext)
     'labels.goToRow' / 'buttons.go' / 'buttons.cancel': string   go-to-row dialog ("Go to row (1-{ctx.max}):")
     'ariaLabels.expand' / 'ariaLabels.collapse': string     tree chevron

@@ -3,10 +3,10 @@
 // Calendar grid, header, rolling selector rendering
 // =============================================================================
 
-import { renderIcon, scrollIntoContainer } from '@keenmate/web-components-core'
+import { escapeHtml, renderIcon, scrollIntoContainer } from '@keenmate/web-components-core'
 import { GRID_ICONS } from '../../icons.js'
-import type { DatePickerOptions, DatePickerState, LocaleStrings, FormatSpec } from './types.js'
-import { DEFAULT_LOCALE_STRINGS } from './types.js'
+import type { DatePickerLabels, DatePickerOptions, DatePickerState, LocaleStrings, FormatSpec } from './types.js'
+import { DEFAULT_DATEPICKER_LABELS, DEFAULT_LOCALE_STRINGS } from './types.js'
 import { toISODateString, isSameDay, isToday, getDaysInMonth, getFirstDayOfMonth, normalizeDate } from './formatting.js'
 
 /**
@@ -35,10 +35,11 @@ export function renderDatePicker(
 	options: DatePickerOptions,
 	localeStrings: LocaleStrings = DEFAULT_LOCALE_STRINGS
 ): string {
-	const headerHtml = renderHeader(state, localeStrings, options.iconHost ?? null)
+	const labels = datePickerLabels(options)
+	const headerHtml = renderHeader(state, localeStrings, options.iconHost ?? null, labels)
 	const rollingSelectorHtml = renderRollingSelector(state, options, localeStrings)
 	const calendarHtml = renderCalendarGrid(state, options, localeStrings)
-	const footerHtml = options.showTodayButton !== false ? renderFooter(localeStrings) : ''
+	const footerHtml = options.showTodayButton !== false ? renderFooter(labels) : ''
 
 	return `
 		<div class="wg-datepicker">
@@ -56,24 +57,36 @@ export function renderDatePicker(
 	`
 }
 
+/** The picker's texts: the options' labels over the English fallbacks. */
+export function datePickerLabels(options: DatePickerOptions): DatePickerLabels {
+	return { ...DEFAULT_DATEPICKER_LABELS, ...options.labels }
+}
+
+/** The first day of the week (0 = Sunday … 6 = Saturday); anything else → Sunday. */
+function weekStartOf(options: DatePickerOptions): number {
+	const day = options.weekStartDay
+	return typeof day === 'number' && Number.isInteger(day) && day >= 0 && day <= 6 ? day : 0
+}
+
 /**
  * Render the header with month/year display and navigation
  */
 export function renderHeader(
 	state: DatePickerState,
 	localeStrings: LocaleStrings,
-	iconHost: Element | null = null
+	iconHost: Element | null = null,
+	labels: DatePickerLabels = DEFAULT_DATEPICKER_LABELS
 ): string {
 	const monthName = localeStrings.monthNames[state.viewMonth]
 
 	return `
-		<button type="button" class="wg-datepicker__nav wg-datepicker__nav--prev" data-action="prev-month">
+		<button type="button" class="wg-datepicker__nav wg-datepicker__nav--prev" data-action="prev-month" aria-label="${escapeHtml(labels.previousMonth)}">
 			${renderNavIcon('prev-month', iconHost)}
 		</button>
 		<button type="button" class="wg-datepicker__month-year" data-action="toggle-rolling">
 			${monthName} ${state.viewYear}
 		</button>
-		<button type="button" class="wg-datepicker__nav wg-datepicker__nav--next" data-action="next-month">
+		<button type="button" class="wg-datepicker__nav wg-datepicker__nav--next" data-action="next-month" aria-label="${escapeHtml(labels.nextMonth)}">
 			${renderNavIcon('next-month', iconHost)}
 		</button>
 	`
@@ -123,7 +136,7 @@ export function renderCalendarGrid(
 	options: DatePickerOptions,
 	localeStrings: LocaleStrings
 ): string {
-	const weekdaysHtml = renderWeekdays(localeStrings)
+	const weekdaysHtml = renderWeekdays(localeStrings, weekStartOf(options))
 	const daysHtml = renderDays(state, options)
 
 	return `
@@ -139,9 +152,10 @@ export function renderCalendarGrid(
 /**
  * Render weekday headers
  */
-export function renderWeekdays(localeStrings: LocaleStrings): string {
-	return localeStrings.weekdayNamesShort
-		.map(day => `<div class="wg-datepicker__weekday">${day}</div>`)
+export function renderWeekdays(localeStrings: LocaleStrings, weekStartDay = 0): string {
+	const names = localeStrings.weekdayNamesShort  // Sunday-first
+	return Array.from({ length: 7 }, (_, i) => names[(weekStartDay + i) % 7])
+		.map(day => `<div class="wg-datepicker__weekday">${escapeHtml(day)}</div>`)
 		.join('')
 }
 
@@ -156,7 +170,8 @@ export function renderDays(
 	const minDate = options.minDate ? normalizeDate(options.minDate) : null
 	const maxDate = options.maxDate ? normalizeDate(options.maxDate) : null
 
-	const firstDayOfMonth = getFirstDayOfMonth(viewYear, viewMonth)
+	// Leading cells: how far the 1st sits from the week's first day
+	const firstDayOfMonth = (getFirstDayOfMonth(viewYear, viewMonth) - weekStartOf(options) + 7) % 7
 	const daysInMonth = getDaysInMonth(viewYear, viewMonth)
 	const daysInPrevMonth = getDaysInMonth(viewYear, viewMonth - 1)
 
@@ -256,11 +271,12 @@ function isDateDisabled(date: Date, minDate: Date | null, maxDate: Date | null):
 /**
  * Render the footer with Today button
  */
-export function renderFooter(localeStrings: LocaleStrings): string {
+export function renderFooter(labels: DatePickerLabels = DEFAULT_DATEPICKER_LABELS): string {
+	// `today` is content markup (the grid's labelHtml: params escaped, `<b>` renders)
 	return `
 		<div class="wg-datepicker__footer">
 			<button type="button" class="wg-datepicker__today-btn" data-action="today">
-				${localeStrings.today}
+				${labels.today}
 			</button>
 		</div>
 	`

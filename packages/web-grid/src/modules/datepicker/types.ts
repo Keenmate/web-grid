@@ -28,6 +28,11 @@ export interface DatePickerOptions {
 
 	// Locale
 	locale?: string  // e.g., 'en', 'cs', 'de' (default: window.components.locale, else the browser locale)
+	// First day of the week, 0 = Sunday … 6 = Saturday (default: the resolved locale's, core resolveLocaleSettings)
+	weekStartDay?: number
+
+	// UI texts (the grid passes its `labels`: buttons.today, ariaLabels.previousMonth / nextMonth)
+	labels?: Partial<DatePickerLabels>
 
 	// Rolling selector year range
 	rollingYearRange?: string  // e.g., '2020-2030' (default: current year ± 10)
@@ -91,12 +96,24 @@ export interface FormatSpec {
 	maxLength: number
 }
 
+/** The picker's UI texts. `today` is button content (markup, the grid's `labelHtml`); the aria labels are plain text. */
+export interface DatePickerLabels {
+	today: string
+	previousMonth: string
+	nextMonth: string
+}
+
+/** English fallbacks (the grid always passes its own `labels`). */
+export const DEFAULT_DATEPICKER_LABELS: DatePickerLabels = {
+	today: 'Today',
+	previousMonth: 'Previous month',
+	nextMonth: 'Next month'
+}
+
 /**
- * Locale strings for UI
+ * Month / weekday names from Intl (weekdays Sunday-first; the calendar rotates them by `weekStartDay`)
  */
 export interface LocaleStrings {
-	today: string
-	clear: string
 	monthNames: string[]
 	monthNamesShort: string[]
 	weekdayNames: string[]
@@ -107,8 +124,6 @@ export interface LocaleStrings {
  * Default locale strings (English)
  */
 export const DEFAULT_LOCALE_STRINGS: LocaleStrings = {
-	today: 'Today',
-	clear: 'Clear',
 	monthNames: [
 		'January', 'February', 'March', 'April', 'May', 'June',
 		'July', 'August', 'September', 'October', 'November', 'December'

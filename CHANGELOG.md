@@ -23,6 +23,10 @@ A major: the callback, event and item API below is breaking, so
   debounce are per grid (keyed by its shadow root). Before, one grid's selection removed (or orphaned) the other grid's
   borders and range border. A range cleared through the API (`clearCellSelection()`) now drops its border too.
   e2e `multi-instance.spec.ts` (fixture `test/multi-instance.html`); `toolbar-close.spec.ts` polls the toolbar row.
+- **Fixed:** the date editor's "Today" is the grid label `buttons.today` (was hard-coded English), the ‹ / › month
+  buttons are named (`ariaLabels.previousMonth` / `ariaLabels.nextMonth`), and the week starts on the locale's first
+  day (core `resolveLocaleSettings`: page-wide `weekStartDay` → the grid's `locale` → browser; was always Sunday). The
+  unused "Clear" string is gone (the picker has no Clear button). e2e `datepicker.spec.ts`.
 - Internal: `registerComponent('web-grid', GridElement, …)` without the `as unknown as CustomElementConstructor` cast.
 
 ### Changed — base-css-variables `^2.2.0` (2026-11-27)

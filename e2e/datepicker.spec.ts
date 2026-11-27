@@ -355,3 +355,39 @@ test.describe('theme', () => {
 		expect(await pickerLuminance(page)).toBeGreaterThan(0.7)
 	})
 })
+
+// =============================================================================
+// Labels + locale (week start)
+// =============================================================================
+
+test.describe('labels and week start', () => {
+	test('default: named month buttons, "Today", the en-US week starts on Sunday', async ({ page }) => {
+		await gotoDp(page)
+		await openPicker(page, 0, COL.iso)
+
+		await expect(picker(page).locator('.wg-datepicker__nav--prev')).toHaveAttribute('aria-label', 'Previous month')
+		await expect(picker(page).locator('.wg-datepicker__nav--next')).toHaveAttribute('aria-label', 'Next month')
+		await expect(picker(page).locator('.wg-datepicker__today-btn')).toHaveText('Today')
+		// Playwright's default locale is en-US: Sunday first; June 2026 starts on a Monday → one leading day (May 31)
+		await expect(picker(page).locator('.wg-datepicker__weekday').first()).toHaveText('Su')
+		await expect(picker(page).locator('.wg-datepicker__day').first()).toHaveAttribute('data-date', '2026-05-31')
+	})
+
+	test('the grid labels name the buttons; locale "de" starts the week on Monday', async ({ page }) => {
+		await gotoDp(page)
+		await page.evaluate(() => {
+			const grid = document.getElementById('grid') as any
+			grid.locale = 'de'
+			grid.labels = { 'buttons.today': 'Heute', 'ariaLabels.previousMonth': 'Vorheriger Monat', 'ariaLabels.nextMonth': 'Nächster Monat' }
+		})
+		await openPicker(page, 0, COL.iso)
+
+		await expect(picker(page).locator('.wg-datepicker__nav--prev')).toHaveAttribute('aria-label', 'Vorheriger Monat')
+		await expect(picker(page).locator('.wg-datepicker__nav--next')).toHaveAttribute('aria-label', 'Nächster Monat')
+		await expect(picker(page).locator('.wg-datepicker__today-btn')).toHaveText('Heute')
+		await expect(picker(page).locator('.wg-datepicker__weekday').first()).toHaveText('Mo')
+		// Monday-first: June 1st 2026 (a Monday) is the first cell, no leading days
+		await expect(picker(page).locator('.wg-datepicker__day').first()).toHaveAttribute('data-date', '2026-06-01')
+		await expect(picker(page).locator('.wg-datepicker__weekday')).toHaveCount(7)
+	})
+})

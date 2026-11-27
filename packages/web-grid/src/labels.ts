@@ -65,6 +65,11 @@ export const DEFAULT_LABELS: GridLabels = {
 	'ariaLabels.closeSheet': 'Close',
 	'placeholders.search': 'Search…',
 
+	// Date editor (the calendar popover / phone sheet)
+	'buttons.today': 'Today',
+	'ariaLabels.previousMonth': 'Previous month',
+	'ariaLabels.nextMonth': 'Next month',
+
 	// Cell / header menu (core openMenu(): a submenu level's back row on a phone)
 	'menuItems.back': 'Back',
 

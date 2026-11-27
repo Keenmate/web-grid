@@ -1027,6 +1027,10 @@ grid.labels = {
   'ariaLabels.closeSheet': 'Close',              // the sheet's close button (leaves the cell: saves)
   'placeholders.search': 'Search…',              // the sheet's search field (combobox / autocomplete)
   'menuItems.back': 'Back',                      // a submenu level's back row
+  // Date editor (calendar)
+  'buttons.today': 'Today',                      // the footer button
+  'ariaLabels.previousMonth': 'Previous month',  // the ‹ / › buttons' accessible names
+  'ariaLabels.nextMonth': 'Next month',
   // Row locking
   'tooltips.rowLocked': 'This row is locked',
   'tooltips.rowLockedBy': 'Locked by {ctx.lockedBy}',

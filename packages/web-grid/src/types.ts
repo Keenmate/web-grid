@@ -627,6 +627,11 @@ export type GridLabels = {
 	'ariaLabels.closeSheet': string          // "Close" — the sheet's close button (leaves the cell: saves)
 	'placeholders.search': string            // "Search…" — the search field of a combobox / autocomplete sheet
 
+	// Date editor (the calendar popover / phone sheet)
+	'buttons.today': string                  // "Today" — the calendar's footer button (picks today)
+	'ariaLabels.previousMonth': string       // "Previous month" — the calendar's ‹ button
+	'ariaLabels.nextMonth': string           // "Next month" — the calendar's › button
+
 	// Cell / header menu (core openMenu())
 	'menuItems.back': string                 // "Back" — the menu sheet's back row (a submenu level on a phone)
 

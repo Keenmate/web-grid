@@ -175,8 +175,15 @@ export function openCellDatePicker<T>(
 		sheetTitle: column?.title || at.field,
 		sheetCloseLabel: ctx[GRID_ENGINE].labels['ariaLabels.closeSheet'],
 		iconHost: ctx.shadow.host,
-		// Month / weekday names: the grid's `locale` input (unset = page-wide → browser)
+		// Month / weekday names + first day of the week: the grid's `locale` input (unset = page-wide →
+		// browser); the page-wide `window.components.locale.weekStartDay` wins over the locale's (core)
 		locale: ctx[GRID_ENGINE].locale ?? undefined,
+		// Texts through the grid's labels (instance → page-wide → English)
+		labels: {
+			today: ctx[GRID_ENGINE].labelHtml('buttons.today'),
+			previousMonth: ctx[GRID_ENGINE].labels['ariaLabels.previousMonth'],
+			nextMonth: ctx[GRID_ENGINE].labels['ariaLabels.nextMonth']
+		},
 		onSelect: (date, direction) => onSelect(date, direction, input),
 		onClose: (reason) => onDatePickerClose(ctx, picker, reason, at),
 	})

@@ -4,7 +4,7 @@
 // =============================================================================
 
 import { adoptStyles, isImeEnter, type ModalSession } from '@keenmate/web-components-core'
-import { resolveLocale } from '@keenmate/web-components-core/locale'
+import { resolveLocaleSettings } from '@keenmate/web-components-core/locale'
 import { createPopover, type PopoverCloseReason, type PopoverHandle } from '@keenmate/web-components-core/positioning'
 import type { DatePickerOptions, DatePickerState, LocaleStrings, FormatSpec } from './types.js'
 import { DEFAULT_LOCALE_STRINGS } from './types.js'
@@ -389,10 +389,13 @@ export class DatePicker {
 
 	/**
 	 * Initialize locale strings (Intl): the picker's own `locale`, else the page-wide
-	 * `window.components.locale`, else the browser (core `resolveLocale`).
+	 * `window.components.locale`, else the browser (core `resolveLocaleSettings`). The week starts on
+	 * `options.weekStartDay`, else the page-wide `weekStartDay`, else the locale's first day.
 	 */
 	private initLocaleStrings(locale?: string): LocaleStrings {
-		const resolvedLocale = resolveLocale(locale)
+		const settings = resolveLocaleSettings({ locale, weekStartDay: this.options.weekStartDay })
+		const resolvedLocale = settings.locale
+		this.options.weekStartDay = settings.weekStartDay
 
 		try {
 			const monthFormatter = new Intl.DateTimeFormat(resolvedLocale, { month: 'long' })
@@ -420,8 +423,6 @@ export class DatePicker {
 			}
 
 			return {
-				today: 'Today', // Could be localized too
-				clear: 'Clear',
 				monthNames,
 				monthNamesShort,
 				weekdayNames,
