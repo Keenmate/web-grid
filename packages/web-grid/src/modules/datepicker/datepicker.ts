@@ -3,7 +3,7 @@
 // Main date picker implementation
 // =============================================================================
 
-import { adoptStyles, type ModalSession } from '@keenmate/web-components-core'
+import { adoptStyles, isImeEnter, type ModalSession } from '@keenmate/web-components-core'
 import { resolveLocale } from '@keenmate/web-components-core/locale'
 import { createPopover, type PopoverCloseReason, type PopoverHandle } from '@keenmate/web-components-core/positioning'
 import type { DatePickerOptions, DatePickerState, LocaleStrings, FormatSpec } from './types.js'
@@ -736,6 +736,8 @@ export class DatePicker {
 	 * Handle keyboard events
 	 */
 	private handleKeyDown(e: KeyboardEvent): void {
+		// The IME confirming a candidate in the date input, not "pick" / "leave" (core isImeEnter)
+		if (isImeEnter(e)) return
 		// Enter / Space on the phone sheet's close button press the button (not the focused day)
 		const origin = e.composedPath()[0] as Element | undefined
 		if ((e.key === 'Enter' || e.key === ' ') && origin?.closest?.('.wg__sheet-close')) return

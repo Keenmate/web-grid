@@ -16,7 +16,7 @@
 // cell, or the target cell), not by the session.
 // Validation: numeric, in-range, otherwise the input is refocused + selected.
 
-import { startModalSession, type ModalSession } from '@keenmate/web-components-core'
+import { isImeEnter, startModalSession, type ModalSession } from '@keenmate/web-components-core'
 import type { GridHost } from '../grid-context.js'
 import type { GoToRowLabelContext } from '../../interaction.js'
 import { updateFocusVisual, moveFocus } from './focus.js'
@@ -108,6 +108,7 @@ export function openGoToRowDialog<T>(ctx: GridHost<T>, colIndex: number): void {
 	goBtn.addEventListener('click', goToRow)
 	cancelBtn.addEventListener('click', cancelDialog)
 	input.addEventListener('keydown', (e) => {
+		if (isImeEnter(e)) return
 		if (e.key === 'Enter') {
 			e.preventDefault()
 			goToRow()

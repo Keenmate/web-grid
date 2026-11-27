@@ -32,6 +32,7 @@ import { handleEditorKeyDown } from '../editing/index.js'
 import { openCellMenuFromKeyboard } from '../contextmenu/index.js'
 import { handleWidgetCellKeyDown } from '../navigation/widget-cell.js'
 import { GRID_ENGINE } from '../grid-context.js'
+import { isImeEnter } from '@keenmate/web-components-core'
 
 /**
  * Top-level keydown router on the table. Sits in front of the cell + editor
@@ -41,6 +42,10 @@ import { GRID_ENGINE } from '../grid-context.js'
 export function handleTableKeyDown<T>(ctx: GridHost<T>, e: Event): void {
 	const target = e.target as HTMLElement
 	const ke = e as KeyboardEvent
+
+	// A key that belongs to an IME composition (the Enter / arrows confirming a candidate in a cell
+	// editor) is the IME's: no commit, no navigation (C-CA-30, core isImeEnter)
+	if (isImeEnter(ke)) return
 
 	// Shift+F10 / the ContextMenu key → the focused cell's context menu
 	if (

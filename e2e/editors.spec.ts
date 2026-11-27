@@ -62,6 +62,33 @@ test.describe('text editor (Name)', () => {
 		await expect(nameCell).toContainText('Alice Renamed')
 	})
 
+	test('an IME Enter (isComposing / keyCode 229) does not commit; a real Enter does', async ({ page }) => {
+		await gotoDemo(page)
+
+		const nameCell = cell(page, 0, 1)
+		const original = (await nameCell.textContent())?.trim() ?? ''
+		await nameCell.click()
+		await page.keyboard.press('F2')
+		const editor = nameCell.locator('input').first()
+		await editor.fill('日本')
+
+		// The Enter confirming an IME candidate: isComposing (Chromium / Firefox), keyCode 229
+		// (Safari's after-compositionend Enter) — the IME's key, not the grid's commit
+		await editor.evaluate((input: HTMLInputElement) => {
+			input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, composed: true, cancelable: true }))
+			const safari = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true })
+			Object.defineProperty(safari, 'keyCode', { value: 229 })
+			input.dispatchEvent(safari)
+		})
+		await expect(editor).toBeVisible()
+		await expect(editor).toHaveValue('日本')
+		await expect(nameCell).not.toContainText('日本')
+		expect(original).not.toBe('')
+
+		await page.keyboard.press('Enter')
+		await expect(nameCell).toContainText('日本')
+	})
+
 	test('Escape discards the edit', async ({ page }) => {
 		await gotoDemo(page)
 

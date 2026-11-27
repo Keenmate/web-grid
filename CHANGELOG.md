@@ -15,6 +15,9 @@ A major: the callback, event and item API below is breaking, so
   — core rc27's menu / dialog / sheet fallbacks use CSS relative colours (`oklch(from …)`); was Firefox 120+ / Safari 17.5+.
 - **BREAKING:** `editorOptions.onSelect` is now **`editorOptions.selectCallback`** (no alias) — `on*` names are event
   twins only, and no `option-select` event exists; same `ctx` (the cell ctx + `option`), called before the value is saved.
+- **Fixed:** the Enter / arrows confirming an IME candidate (`isComposing`, Safari's `keyCode` 229) no longer commit the
+  cell editor, navigate, pick a date or run Go to row — the table key router, the date picker and the Go-to-row input
+  return on core `isImeEnter(e)` (C-CA-30). e2e `editors.spec.ts`.
 - Internal: `registerComponent('web-grid', GridElement, …)` without the `as unknown as CustomElementConstructor` cast.
 
 ### Changed — base-css-variables `^2.2.0` (2026-11-27)
