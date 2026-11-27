@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 A major: the callback, event and item API below is breaking, so
 `^1.x` consumers (web-grid-showcase `^1.0.0`) must not auto-pull it.
 
+### Changed — cleanup round (2026-11-28)
+- Docs: the browser floor is Chrome / Edge 123+, Firefox 128+, Safari 18+ (README, release notes, `ai/basic-setup.txt`)
+  — core rc27's menu / dialog / sheet fallbacks use CSS relative colours (`oklch(from …)`); was Firefox 120+ / Safari 17.5+.
+- Internal: `registerComponent('web-grid', GridElement, …)` without the `as unknown as CustomElementConstructor` cast.
+
 ### Changed — base-css-variables `^2.2.0` (2026-11-27)
 - `@keenmate/base-css-variables` `^2.2.0` (contract `--base-rem` = 10px): without pure-admin the grid now renders at its
   intended size (was 1.6× larger); the `--base-rem` contract allowance is removed (the grid had none to drop).

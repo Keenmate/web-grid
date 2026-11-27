@@ -111,11 +111,11 @@ That's it — scalar options are both properties and attributes (`sort-mode="mul
 
 ## Browser support
 
-Modern evergreen browsers — anything with native `customElements`, Shadow DOM, CSS `@layer`, and CSS `light-dark()` support:
+Modern evergreen browsers — anything with native `customElements`, Shadow DOM, CSS `@layer`, CSS `light-dark()` and CSS relative colours (`oklch(from …)`, core's menu / dialog / sheet fallbacks):
 
 - Chrome / Edge 123+
-- Firefox 120+
-- Safari 17.5+
+- Firefox 128+
+- Safari 18+
 
 No polyfills are shipped. Page dark/light detection comes from `@keenmate/web-components-core` (mirrored onto the host as `data-context-theme`), so it works in every engine — no `:host-context()`.
 

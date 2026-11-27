@@ -125,7 +125,7 @@ declare const __HOMEPAGE__: string
 // Defines <web-grid> and publishes window.components['web-grid'] = { version, config,
 // logging, register, getInstances }. The logging controls reach every GRID:* category:
 //   window.components['web-grid'].logging.enableLogging()
-registerComponent('web-grid', GridElement as unknown as CustomElementConstructor, {
+registerComponent('web-grid', GridElement, {
 	config: {
 		name: typeof __PACKAGE_NAME__ !== 'undefined' ? __PACKAGE_NAME__ : '@keenmate/web-grid',
 		version: typeof __VERSION__ !== 'undefined' ? __VERSION__ : '0.0.0',

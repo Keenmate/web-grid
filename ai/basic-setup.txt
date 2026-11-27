@@ -175,6 +175,6 @@ For detailed preset documentation, see grid-modes.txt.
 
 BROWSER SUPPORT
 ---------------
-Chrome/Edge 88+
-Firefox 78+
-Safari 14+
+Chrome/Edge 123+
+Firefox 128+
+Safari 18+
