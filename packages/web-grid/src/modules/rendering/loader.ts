@@ -44,7 +44,14 @@ export function reconcileLoader<T>(ctx: GridHost<T>, slot: GridLoaderSlot, conta
 		slots!.delete(slot)
 	}
 	if (!container) return
-	const remove = renderLoader(ctx.shadow.host as HTMLElement, container, CONTEXTS[slot], { label, prefix: 'wg' })
+	const state = ctx[GRID_ENGINE].ctx({}) // labels / isReadonly / isDisabled, like every grid render ctx
+	const remove = renderLoader(ctx.shadow.host as HTMLElement, container, CONTEXTS[slot], {
+		label,
+		prefix: 'wg',
+		labels: state.labels,
+		isReadonly: state.isReadonly,
+		isDisabled: state.isDisabled
+	})
 	if (!slots) drawn.set(ctx, (slots = new Map()))
 	slots.set(slot, { container, remove })
 }
