@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, gridLocator, cell, getRenderedColors, getContrastRatio, loadFixture } from './fixtures'
+import { test, expect, Page, Locator, gridLocator, cell, getRenderedColors, getContrastRatio, loadFixture, waitForAnimations } from './fixtures'
 
 /**
  * E2E contrast suite for dark-mode rendering (test/dark-mode.html).
@@ -66,8 +66,8 @@ for (const gridId of GRID_IDS) {
 			const c = cell(page, gridId, 2, 1)
 			// Dispatch real mouse events for hover. locator.hover() works on shadow DOM cells.
 			await c.hover()
-			// Give the hover state a moment to paint.
-			await page.waitForTimeout(50)
+			// any hover transition in the grid has finished before the colours are read
+			await waitForAnimations(gridLocator(page, gridId))
 			await assertCellReadable(c, `${gridId} cell[2,1] hovered`)
 		})
 

@@ -26,7 +26,7 @@
 	<web-grid id="deAlways" data-numbers edit-trigger="always" locale="de" style="max-width: 480px;"></web-grid>
 
 	<script type="module">
-		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+		import { attachEventRecorder, ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		ensureFixtureHooks()
 
@@ -35,9 +35,9 @@
 		 * Every grid: col 0 = id (read-only), 1 = name (text), 2 = status (select a→Active / p→Paused)
 		 *  row 0 | 1 | Alice | a
 		 *  row 1 | 2 | Bob   | p
-		 * Cell edits in window.fixture.edits (cell-edit-start: '<grid>:<row>.<field>').
+		 * Every grid's cell-edit-start is recorded ({ rowIndex, field }; window.fixture.events).
 		 */
-		window.fixture.edits = []
+		const recordEditStarts = (el) => attachEventRecorder(el, ['cell-edit-start'], { mapDetail: (detail) => ({ rowIndex: detail.rowIndex, field: detail.field }) })
 		for (const el of document.querySelectorAll('web-grid:not([data-numbers])')) {
 			el.isEditingEnabled = true
 			el.shouldOpenDropdownOnFocus = false
@@ -48,7 +48,7 @@
 					editorOptions: { options: [{ value: 'a', label: 'Active' }, { value: 'p', label: 'Paused' }] } }
 			]
 			el.items = [{ id: 1, name: 'Alice', status: 'a' }, { id: 2, name: 'Bob', status: 'p' }]
-			el.addEventListener('cell-edit-start', e => window.fixture.edits.push(`${el.id}:${e.detail.rowIndex}.${e.detail.field}`))
+			recordEditStarts(el)
 		}
 		/*
 		 * [data-numbers] grids (locale cs / de / en-US): col 0 = id (read-only), 1 = qty (number)
@@ -61,7 +61,7 @@
 				{ field: 'qty', title: 'Qty', width: '120px', editor: 'number' }
 			]
 			el.items = [{ id: 1, qty: 10 }]
-			el.addEventListener('cell-edit-start', e => window.fixture.edits.push(`${el.id}:${e.detail.rowIndex}.${e.detail.field}`))
+			recordEditStarts(el)
 		}
 
 		markFixtureReady()

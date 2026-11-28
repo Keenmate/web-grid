@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, loadFixture } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, loadFixture, expectUnchanged } from './fixtures'
 
 /**
  * An open cell edit while `items` changes so the grid switches between normal and virtual rendering
@@ -49,6 +49,19 @@ async function snap(page: Page, col: number): Promise<Snap> {
 
 const setRows = (page: Page, n: number) => page.evaluate((n) => (window as any).fixture.setRows(n), n)
 
+/** Two rendered frames: the grid's rAF-deferred work (focus moves, scroll-into-view, flags) has run. */
+const nextFrames = (page: Page) => page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+
+/** The snapshot's `keys` only. */
+const pick = <K extends keyof Snap>(s: Snap, keys: K[]): Pick<Snap, K> => Object.fromEntries(keys.map((k) => [k, s[k]])) as Pick<Snap, K>
+
+/** The `want` keys of the snapshot reach `want`, then hold it for expectUnchanged's window (no late close / event). */
+async function expectSettled(page: Page, col: number, want: Partial<Snap>): Promise<void> {
+	const read = async () => pick(await snap(page, col), Object.keys(want) as (keyof Snap)[])
+	await expect.poll(read).toEqual(want)
+	expect(await expectUnchanged(read)).toEqual(want)
+}
+
 /** Load with `rows` rows, F2 on row 3's `col`, optionally type `text` into its input. */
 async function openEdit(page: Page, rows: number, col: number, text?: string): Promise<void> {
 	await loadFixture(page, PAGE)
@@ -60,8 +73,13 @@ async function openEdit(page: Page, rows: number, col: number, text?: string): P
 	await expect(cell(page, ROW, col)).toHaveClass(/wg__cell--editing/)
 	if (col === 2) await expect(gridLocator(page).locator('.wg__dropdown')).toHaveCount(1)
 	if (col === 3) await expect(gridLocator(page).locator('.wg-datepicker')).toHaveCount(1)
-	if (text !== undefined) await cell(page, ROW, col).locator('input').fill(text)
-	await page.waitForTimeout(100)
+	if (text !== undefined) {
+		await cell(page, ROW, col).locator('input').fill(text)
+		await expect(cell(page, ROW, col).locator('input')).toHaveValue(text)
+	}
+	// Let the opening frames pass (focus into the editor, scroll-into-view, rAF flags) before the switch
+	await expect.poll(async () => (await snap(page, col)).focus).toBe(`${ROW}:${col}/editor`)
+	await nextFrames(page)
 }
 
 const FIELD: Record<number, string> = { 1: 'note', 2: 'tag', 3: 'due' }
@@ -76,28 +94,29 @@ for (const [from, to] of [[10, 40], [40, 10]] as const) {
 			test(`${field}: the edit goes on, its overlay with it`, async ({ page }) => {
 				await openEdit(page, from, col)
 				await setRows(page, to)
-				await page.waitForTimeout(300)
-				const s = await snap(page, col)
-				expect(s.virtual).toBe(to >= 20)
-				expect(s.editing).toEqual([`${ROW}:${col}`])
-				expect(s.focus).toBe(`${ROW}:${col}/editor`)
-				expect(s.dropdown).toBe(col === 2 ? 1 : 0)
-				expect(s.picker).toBe(col === 3 ? 1 : 0)
-				expect(s.events).toEqual([`cell-edit-start(${ROW}.${field})`])
+				await expectSettled(page, col, {
+					virtual: to >= 20,
+					editing: [`${ROW}:${col}`],
+					focus: `${ROW}:${col}/editor`,
+					dropdown: col === 2 ? 1 : 0,
+					picker: col === 3 ? 1 : 0,
+					events: [`cell-edit-start(${ROW}.${field})`]
+				})
 			})
 
 			if (col === 2) {
 				test(`${field}: a pick after the switch saves`, async ({ page }) => {
 					await openEdit(page, from, col)
 					await setRows(page, to)
-					await page.waitForTimeout(300)
+					await expect.poll(async () => pick(await snap(page, col), ['virtual', 'editing', 'dropdown'])).toEqual({ virtual: to >= 20, editing: [`${ROW}:${col}`], dropdown: 1 })
+					await nextFrames(page)
 					await gridLocator(page).locator('.wg__dropdown-option', { hasText: 'Done' }).click()
-					await page.waitForTimeout(200)
-					const s = await snap(page, col)
-					expect(s.editing).toEqual([])
-					expect(s.value).toBe('Done')
-					expect(s.focus).toBe(`${ROW}:${col}`)
-					expect(s.events).toEqual([`cell-edit-start(${ROW}.tag)`, `row-change(${ROW}.tag=done)`])
+					await expectSettled(page, col, {
+						editing: [],
+						value: 'Done',
+						focus: `${ROW}:${col}`,
+						events: [`cell-edit-start(${ROW}.tag)`, `row-change(${ROW}.tag=done)`]
+					})
 				})
 				continue
 			}
@@ -105,16 +124,18 @@ for (const [from, to] of [[10, 40], [40, 10]] as const) {
 			test(`${field}: typed text survives the switch, Enter saves it`, async ({ page }) => {
 				await openEdit(page, from, col, TYPED[col])
 				await setRows(page, to)
-				await page.waitForTimeout(300)
-				const before = await snap(page, col)
-				expect(before.editing).toEqual([`${ROW}:${col}`])
-				expect(before.value).toBe(`input:${TYPED[col]}`)
+				await expectSettled(page, col, {
+					virtual: to >= 20,
+					editing: [`${ROW}:${col}`],
+					focus: `${ROW}:${col}/editor`,
+					value: `input:${TYPED[col]}`
+				})
 				await page.keyboard.press('Enter')
-				await page.waitForTimeout(200)
-				const s = await snap(page, col)
-				expect(s.editing).toEqual([])
-				expect(s.value).toBe(TYPED[col])
-				expect(s.events).toEqual([`cell-edit-start(${ROW}.${field})`, `row-change(${ROW}.${field}=${TYPED[col]})`])
+				await expectSettled(page, col, {
+					editing: [],
+					value: TYPED[col],
+					events: [`cell-edit-start(${ROW}.${field})`, `row-change(${ROW}.${field}=${TYPED[col]})`]
+				})
 			})
 		}
 	})
@@ -126,14 +147,14 @@ test.describe('open edit, virtual → normal without the edited row (40 → 2 ro
 		test(`${field}: the edit is cancelled once, its overlay closed, focus on the grid`, async ({ page }) => {
 			await openEdit(page, 40, col)
 			await setRows(page, 2)
-			await page.waitForTimeout(300)
-			const s = await snap(page, col)
-			expect(s.virtual).toBe(false)
-			expect(s.editing).toEqual([])
-			expect(s.dropdown).toBe(0)
-			expect(s.picker).toBe(0)
-			expect(s.focus).toBe('grid')
-			expect(s.events).toEqual([`cell-edit-start(${ROW}.${field})`, `cell-edit-cancel(${ROW}.${field})`])
+			await expectSettled(page, col, {
+				virtual: false,
+				editing: [],
+				dropdown: 0,
+				picker: 0,
+				focus: 'grid',
+				events: [`cell-edit-start(${ROW}.${field})`, `cell-edit-cancel(${ROW}.${field})`]
+			})
 		})
 	}
 })

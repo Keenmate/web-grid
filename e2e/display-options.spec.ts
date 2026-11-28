@@ -64,8 +64,8 @@ test.describe('container flags', () => {
 		await onGrid(page, el => el.setAttribute('sticky-row-numbers', ''), 'flat')
 		const rn = gridLocator(page, 'flat').locator('.wg__row-number[data-row-number="0"]')
 		const before = (await rn.boundingBox())!.x
-		await wg(page).evaluate(el => { el.scrollLeft = 150 })
-		await page.waitForTimeout(50)
+		// the scroll is applied (and laid out) synchronously: the grid really scrolled, the row number stayed
+		expect(await wg(page).evaluate(el => { el.scrollLeft = 150; return el.scrollLeft })).toBeGreaterThan(0)
 		expect(Math.abs((await rn.boundingBox())!.x - before)).toBeLessThan(2)
 		await expect(rn).toHaveCSS('position', 'sticky')
 	})

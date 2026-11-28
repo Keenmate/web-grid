@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, header, onGrid, waitForRows, editCell, openToolbarOn, loadFixture } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, header, onGrid, waitForRows, editCell, openToolbarOn, loadFixture, expectUnchanged } from './fixtures'
 
 /**
  * Tooltips — column `getTooltipCallback` / `tooltipMember` / `isTooltipHtml`,
@@ -13,6 +13,7 @@ import { test, expect, type Page, gridLocator, cell, header, onGrid, waitForRows
 const PAGE = 'tooltip'
 
 const tip = (page: Page) => gridLocator(page).locator('.wg__tooltip')
+const visibleTip = (page: Page) => gridLocator(page).locator('.wg__tooltip.wg__tooltip--visible')
 const tipContent = (page: Page) => gridLocator(page).locator('.wg__tooltip .wg__tooltip-content')
 
 /** Hover the centre of a locator via the mouse (the tooltip listens for capture-phase mouseenter). */
@@ -122,8 +123,8 @@ test.describe('delays', () => {
 		await onGrid(page, el => el.setAttribute('tooltip-show-delay', '700'))
 		expect(await onGrid(page, el => el.tooltipShowDelay)).toBe(700)
 		await hover(page, cell(page, 0, 0))
-		await page.waitForTimeout(300)
-		await expect(tip(page)).toHaveCount(0)
+		// not within the first 300 ms of the 700 ms delay ...
+		expect(await expectUnchanged(() => tip(page).count(), { duration: 300 })).toBe(0)
 		await expect(tip(page)).toHaveClass(/wg__tooltip--visible/, { timeout: 2000 })
 	})
 
@@ -132,8 +133,8 @@ test.describe('delays', () => {
 		await hover(page, cell(page, 0, 0))
 		await expect(tip(page)).toHaveClass(/wg__tooltip--visible/)
 		await page.mouse.move(5, 5)
-		await page.waitForTimeout(300)
-		await expect(tip(page)).toHaveClass(/wg__tooltip--visible/)
+		// still up for the first 300 ms of the 700 ms delay ...
+		expect(await expectUnchanged(() => visibleTip(page).count(), { duration: 300 })).toBe(1)
 		await expect(tip(page)).toHaveCount(0, { timeout: 2000 })
 	})
 
@@ -160,8 +161,7 @@ test.describe('content is resolved when the tooltip opens', () => {
 		await expect(cell(page, 0, 5)).toHaveAttribute('data-tooltip', 'on')
 		await page.evaluate(() => { (window as any).fixture.tooltipState = 'off' })
 		await hover(page, cell(page, 0, 5))
-		await page.waitForTimeout(200)
-		await expect(tip(page)).toHaveCount(0)
+		expect(await expectUnchanged(() => tip(page).count())).toBe(0)
 	})
 })
 

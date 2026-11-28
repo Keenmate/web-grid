@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, eventsOf, clearEvents, waitForRows, editorIn, openContextMenu, menuRoot, clickMenuItem, loadFixture } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, eventsOf, clearEvents, waitForRows, editorIn, openContextMenu, menuRoot, clickMenuItem, loadFixture, expectUnchanged } from './fixtures'
 
 /**
  * Row locking — `rowLocking` sources (`getLockInfoCallback`, `getIsLockedCallback`,
@@ -22,14 +22,14 @@ async function pressF2On(page: Page, r: number, c: number) {
 	await page.keyboard.press('F2')
 }
 
+/** Dispatch a synthetic paste; the callers wait for its outcome (the paste commits asynchronously). */
 async function pasteText(page: Page, text: string) {
-	await gridLocator(page).evaluate(async (el, txt) => {
+	await gridLocator(page).evaluate((el, txt) => {
 		const dt = new DataTransfer()
 		dt.setData('text', txt)
 		const event = new Event('paste', { bubbles: true, cancelable: true })
 		Object.defineProperty(event, 'clipboardData', { value: dt })
 		el.dispatchEvent(event)
-		await new Promise(r => setTimeout(r, 100))
 	}, text)
 }
 
@@ -162,6 +162,7 @@ test.describe('editing a locked row', () => {
 	test('paste skips locked rows (skipReason: locked)', async ({ page }) => {
 		await cell(page, 0, NAME).click()
 		await pasteText(page, 'A2\nB2\nG2')
+		await expect.poll(async () => (await domEvents(page, 'cell-paste')).length).toBe(1)  // the paste is done
 		await expect(cell(page, 0, NAME)).toHaveText('A2')
 		await expect(cell(page, 1, NAME)).toHaveText('Beta')
 		await expect(cell(page, 2, NAME)).toHaveText('G2')
@@ -239,8 +240,7 @@ test.describe('row built-ins on a locked row', () => {
 		await cell(page, 1, NAME).click()
 		await page.keyboard.press('Control+Delete')
 		await page.keyboard.press('Alt+ArrowDown')
-		await page.waitForTimeout(100)
-		expect(await names(page)).toEqual(['Alpha', 'Beta', 'Gamma', 'Delta'])
+		expect(await expectUnchanged(() => names(page))).toEqual(['Alpha', 'Beta', 'Gamma', 'Delta'])
 		// a disabled shortcut doesn't consume the key: Alt+ArrowDown fell through to navigation
 		await cell(page, 1, NAME).click()
 		await page.keyboard.press('Control+Shift+D')

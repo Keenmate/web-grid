@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, gridLocator, openToolbarOn, editorIn, loadFixture } from './fixtures'
+import { test, expect, Page, Locator, gridLocator, openToolbarOn, editorIn, loadFixture, expectUnchanged, attachCallRecorder, getRecordedCalls } from './fixtures'
 
 /**
  * E2E coverage for the row-toolbar fixture (test/toolbar.html). The page
@@ -253,21 +253,25 @@ test.describe('cell-aware toolbar — #grid4', () => {
 // stay on the action item, so a disabled shortcut leaves the key unconsumed.
 test.describe('row shortcuts on the toolbar row (document listener)', () => {
 	async function setup(page: Page, gridId: string) {
+		// the probe shortcut's runs → window.fixture.calls as `probeShortcut(rowIndex)`
+		await attachCallRecorder(gridLocator(page, gridId), 'probeShortcut', { mapArgs: (ctx: any) => [ctx.rowIndex] })
 		await gridLocator(page, gridId).evaluate((el: any) => {
 			const w = (window as any).fixture
-			w.probe = []
 			w.keys = []
-			// The page's own listener after the grid's: did the key reach it, consumed or not?
+			// The page's own listener after the grid's: did the key reach it, consumed or not? A hand-written
+			// hook, not a recorder: the spec-side recorder listens on document (the grid's shortcut listener is
+			// there too, so it would see consumed keys and read defaultPrevented before the grid sets it), and
+			// only a window listener answers "did the key get past the document".
 			window.addEventListener('keydown', (e) => { if (e.ctrlKey && !['Control', 'Shift'].includes(e.key)) w.keys.push({ key: e.key, isPrevented: e.defaultPrevented }) })
 			el.idMember = 'id'
 			el.isEditingEnabled = true
 			el.rowShortcuts = [
 				{ shortcut: 'Ctrl+Delete', action: 'delete' },
-				{ id: 'probe', shortcut: 'Ctrl+Shift+P', onClick: (ctx: any) => w.probe.push(ctx.rowIndex) },
+				{ id: 'probe', shortcut: 'Ctrl+Shift+P', onClick: (ctx: any) => el.probeShortcut(ctx) },
 			]
 		})
 	}
-	const probe = (page: Page) => page.evaluate(() => (window as any).fixture.probe)
+	const probe = async (page: Page) => (await getRecordedCalls<[number]>(page, 'probeShortcut')).map((call) => call.args[0])
 	const keys = (page: Page) => page.evaluate(() => (window as any).fixture.keys)
 	const count = (page: Page, gridId: string) => gridLocator(page, gridId).evaluate((el: any) => el.items.length)
 
@@ -292,12 +296,11 @@ test.describe('row shortcuts on the toolbar row (document listener)', () => {
 		await expect(activeToolbar(page, 'grid')).toBeVisible()
 		await page.keyboard.press('Control+Shift+P')
 		await page.keyboard.press('Control+Delete')
-		await page.waitForTimeout(100)
-		expect(await probe(page)).toEqual([])
-		expect(await count(page, 'grid')).toBe(before)
-		await expect(editorIn(target)).toBeFocused()
 		// both keys fell through unconsumed
-		expect(await keys(page)).toEqual([{ key: 'P', isPrevented: false }, { key: 'Delete', isPrevented: false }])
+		await expect.poll(() => keys(page)).toEqual([{ key: 'P', isPrevented: false }, { key: 'Delete', isPrevented: false }])
+		// ... and nothing ran: no probe, no delete
+		expect(await expectUnchanged(async () => [await probe(page), await count(page, 'grid')])).toEqual([[], before])
+		await expect(editorIn(target)).toBeFocused()
 	})
 
 	test("a locked row's Ctrl+Delete does nothing and falls through; an unlocked row deletes", async ({ page }) => {
@@ -308,10 +311,9 @@ test.describe('row shortcuts on the toolbar row (document listener)', () => {
 		await openToolbarOn(page, row(page, 'grid', 1))
 		await expect(activeToolbar(page, 'grid')).toBeVisible()
 		await page.keyboard.press('Control+Delete')
-		await page.waitForTimeout(100)
-		expect(await count(page, 'grid')).toBe(before)
+		await expect.poll(() => keys(page)).toEqual([{ key: 'Delete', isPrevented: false }])
+		expect(await expectUnchanged(() => count(page, 'grid'))).toBe(before)
 		expect(await grid.evaluate((el: any, id) => el.items.some((r: any) => r.id === id), lockedId)).toBe(true)
-		expect(await keys(page)).toEqual([{ key: 'Delete', isPrevented: false }])
 
 		await openToolbarOn(page, row(page, 'grid', 2))
 		await expect(activeToolbar(page, 'grid')).toBeVisible()
@@ -327,7 +329,6 @@ test.describe('row shortcuts on the toolbar row (document listener)', () => {
 		await expect.poll(() => probe(page)).toEqual([1])
 		await page.locator('#outside-field').focus()
 		await page.keyboard.press('Control+Shift+P')
-		await page.waitForTimeout(100)
-		expect(await probe(page)).toEqual([1])
+		expect(await expectUnchanged(() => probe(page))).toEqual([1])
 	})
 })

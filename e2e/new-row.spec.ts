@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows, editorIn, loadFixture } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows, editorIn, loadFixture, expectUnchanged } from './fixtures'
 
 /**
  * New (empty) row — `isNewRowEnabled`, `newRowPosition`, `newRowIndicator`,
@@ -23,14 +23,14 @@ async function typeInto(page: Page, r: number, c: number, text: string, key: str
 	await page.keyboard.press(key)
 }
 
+/** Dispatch a synthetic paste; the callers poll for its outcome (the paste commits asynchronously). */
 async function pasteText(page: Page, text: string) {
-	await gridLocator(page).evaluate(async (el, txt) => {
+	await gridLocator(page).evaluate((el, txt) => {
 		const dt = new DataTransfer()
 		dt.setData('text', txt)
 		const event = new Event('paste', { bubbles: true, cancelable: true })
 		Object.defineProperty(event, 'clipboardData', { value: dt })
 		el.dispatchEvent(event)
-		await new Promise(r => setTimeout(r, 100))
 	}, text)
 }
 
@@ -89,8 +89,7 @@ test('Tab on the last editable cell commits the row too', async ({ page }) => {
 
 test('Enter on an untouched empty row adds nothing', async ({ page }) => {
 	await typeInto(page, 2, 1, '', 'Enter')
-	await page.waitForTimeout(100)
-	expect(await names(page)).toEqual(['Alpha', 'Beta'])
+	expect(await expectUnchanged(() => names(page))).toEqual(['Alpha', 'Beta'])
 })
 
 test("newRowPosition 'top': a committed row is inserted at the top", async ({ page }) => {

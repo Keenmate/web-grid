@@ -42,8 +42,9 @@ async function focusCell(page: Page, rowIndex: number, colIndex: number) {
 }
 
 /**
- * Dispatch a synthetic paste event with clipboardData. The 500ms tail allows
- * the async commitEdit chain to settle before assertions read.
+ * Dispatch a synthetic paste event with clipboardData, then wait one frame: the paste
+ * (beforePasteCallback → validate → commitEdit → cell-paste) is a chain of promise
+ * continuations with no timers, so it has run to its end before the next frame.
  */
 async function pasteText(page: Page, text: string) {
 	await gridLocator(page).evaluate(async (el, txt) => {
@@ -52,7 +53,7 @@ async function pasteText(page: Page, text: string) {
 		const event = new Event('paste', { bubbles: true, cancelable: true })
 		Object.defineProperty(event, 'clipboardData', { value: dt })
 		el.dispatchEvent(event)
-		await new Promise(r => setTimeout(r, 50))
+		await new Promise(requestAnimationFrame)
 	}, text)
 }
 

@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, header, onGrid, domEvents, eventsOf, clearEvents, waitForRows, editCell, editorIn, loadFixture, attachEventRecorder, getRecordedEvents } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, header, onGrid, domEvents, eventsOf, clearEvents, waitForRows, editCell, editorIn, loadFixture, attachEventRecorder, getRecordedEvents, expectUnchanged } from './fixtures'
 
 /**
  * Drafts — an edit writes to a per-row draft (the `items` stay untouched);
@@ -229,10 +229,9 @@ test.describe('getDrafts / never pruned (NOTES.md #7, #20)', () => {
 		const warnings: string[] = []
 		page.on('console', m => { if (m.type() === 'warning' && m.text().includes('paginationMode="server"')) warnings.push(m.text()) })
 		await onGrid(page, el => { el.paginationMode = 'server'; el.idMember = 'code' })
-		await page.waitForTimeout(50)
+		await expect.poll(() => warnings.length).toBe(1)
 		await onGrid(page, el => { el.items = [{ id: 9, name: 'Iota', qty: 1 }] })
-		await page.waitForTimeout(50)
-		expect(warnings).toHaveLength(1)
+		expect(await expectUnchanged(() => warnings.length)).toBe(1)
 		expect(warnings[0]).toContain('[GRID:INIT]')
 	})
 
@@ -240,7 +239,6 @@ test.describe('getDrafts / never pruned (NOTES.md #7, #20)', () => {
 		const warnings: string[] = []
 		page.on('console', m => { if (m.type() === 'warning') warnings.push(m.text()) })
 		await onGrid(page, el => { el.paginationMode = 'server'; el.items = (window as any).fixture.seed() })
-		await page.waitForTimeout(50)
-		expect(warnings).toEqual([])
+		expect(await expectUnchanged(() => warnings.length)).toBe(0)
 	})
 })

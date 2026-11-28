@@ -31,9 +31,10 @@ async function scrollInner(page: Page, gridSel: string, scrollTop: number) {
 	await page.locator(gridSel).evaluate((el: any, top) => {
 		el.shadowRoot.querySelector('.wg').scrollTop = top
 	}, scrollTop)
-	// Virtual-scroll repaints on scroll events; give the next frame time to render.
-	await page.waitForTimeout(120)
+	// Virtual-scroll repaints on the scroll event (a frame later): the callers wait for what they read
 }
+
+const loadedItems = async (page: Page) => parseInt((await page.locator('[data-testid="loaded-items"]').textContent()) || '0', 10)
 
 // =============================================================================
 // Virtual scroll (#grid)
@@ -76,9 +77,9 @@ test.describe('virtual scroll — 1,000 rows', () => {
 		// (minus the 5-row buffer).
 		await scrollInner(page, 'web-grid#grid', 5000)
 
-		const firstText = await page.locator('[data-testid="first-rendered"]').textContent()
-		const first = parseInt(firstText || '0', 10)
-		expect(first).toBeGreaterThan(100)
+		const firstRendered = async () => parseInt((await page.locator('[data-testid="first-rendered"]').textContent()) || '0', 10)
+		await expect.poll(firstRendered).toBeGreaterThan(100)
+		const first = await firstRendered()
 		expect(first).toBeLessThan(150)
 
 		// Top spacer should grow as we scroll down.
@@ -149,9 +150,10 @@ test.describe('infinite scroll', () => {
 		// scrolling to the new bottom until the handler stops appending.
 		const grid = infiniteGrid(page)
 		for (let pass = 0; pass < 5; pass++) {
-			const loaded = parseInt((await page.locator('[data-testid="loaded-items"]').textContent()) || '0', 10)
+			const loaded = await loadedItems(page)
 			if (loaded >= 600) break
 			await scrollInner(page, 'web-grid#infiniteGrid', loaded * 38 - 200)
+			await expect.poll(() => loadedItems(page)).toBeGreaterThan(loaded)  // the next batch is in
 		}
 
 		await expect(page.locator('[data-testid="loaded-items"]')).toHaveText('600')

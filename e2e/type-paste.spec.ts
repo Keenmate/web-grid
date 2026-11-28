@@ -1,4 +1,4 @@
-import { test, expect, type Page, cell, gridLocator, waitForRows, loadFixture } from './fixtures'
+import { test, expect, type Page, cell, gridLocator, waitForRows, loadFixture, getRecordedEvents } from './fixtures'
 
 /**
  * Excel parity in every editTrigger mode: a focused editable cell (not editing) takes
@@ -13,6 +13,10 @@ import { test, expect, type Page, cell, gridLocator, waitForRows, loadFixture } 
 
 const PAGE = 'type-paste'
 const EDITABLE_MODES = ['navigate', 'click', 'dblclick', 'button'] as const
+
+/** The recorded cell-edit-starts, as '<grid id>:<row>.<field>'. */
+const edits = async (page: Page) => (await getRecordedEvents<{ rowIndex: number; field: string }>(page, 'cell-edit-start'))
+	.map((e) => `${e.currentTarget.replace(/^<web-grid#(.+)>$/, '$1')}:${e.detail.rowIndex}.${e.detail.field}`)
 
 test.beforeEach(async ({ page }) => {
 	await loadFixture(page, PAGE)
@@ -75,7 +79,7 @@ for (const mode of EDITABLE_MODES) {
 			await page.keyboard.press('X')
 			await paste(page, id, '99')
 			await expect(cell(page, id, 0, 0)).toHaveText('1')
-			expect(await page.evaluate(() => (window as any).fixture.edits)).toEqual([])
+			expect(await edits(page)).toEqual([])
 		})
 	})
 }
@@ -137,17 +141,17 @@ test.describe('number cells: the locale decimal separator starts an edit', () =>
 		await page.keyboard.press('.')
 		await page.keyboard.press('x')
 		await expect(cell(page, 'deNumbers', 0, 1)).toBeFocused()
-		expect(await page.evaluate(() => (window as any).fixture.edits)).toEqual([])
+		expect(await edits(page)).toEqual([])
 		await page.keyboard.press(',')
 		await expect(cell(page, 'deNumbers', 0, 1).locator('input.wg__editor')).toHaveValue(',')
-		expect(await page.evaluate(() => (window as any).fixture.edits)).toEqual(['deNumbers:0.qty'])
+		expect(await edits(page)).toEqual(['deNumbers:0.qty'])
 	})
 
 	test("en-US: '.' starts editing, ',' (the group separator) does nothing; '-' starts editing", async ({ page }) => {
 		await focusCell(page, 'enNumbers', 0, 1)
 		await page.keyboard.press(',')
 		await expect(cell(page, 'enNumbers', 0, 1)).toBeFocused()
-		expect(await page.evaluate(() => (window as any).fixture.edits)).toEqual([])
+		expect(await edits(page)).toEqual([])
 		await page.keyboard.press('.')
 		const editor = cell(page, 'enNumbers', 0, 1).locator('input.wg__editor')
 		await expect(editor).toHaveValue('.')

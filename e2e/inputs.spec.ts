@@ -1,4 +1,4 @@
-import { test, expect, type Page, loadFixture } from './fixtures'
+import { test, expect, type Page, loadFixture, attachEventRecorder, getRecordedEvents } from './fixtures'
 
 /**
  * Inputs go through core's property path (no grid-side proxies):
@@ -36,6 +36,13 @@ async function mount(page: Page, attrs: string): Promise<void> {
 
 const read = <R>(page: Page, fn: (el: any) => R) =>
 	page.evaluate(`(${fn.toString()})(document.getElementById('t'))`) as Promise<R>
+
+/** Record the mounted grid's input-rejected events, keeping `detail[key]` of each. */
+async function recordRejections(page: Page, key: 'configKey' | 'value'): Promise<void> {
+	const mapDetail = key === 'configKey' ? (detail: any) => detail.configKey : (detail: any) => detail.value
+	await attachEventRecorder(page.locator('web-grid#t'), ['input-rejected'], { mapDetail })
+}
+const rejections = async (page: Page) => (await getRecordedEvents(page, 'input-rejected')).map((e) => e.detail)
 
 test.beforeEach(async ({ page }) => {
 	await loadFixture(page, PAGE)
@@ -203,18 +210,18 @@ test.describe('every input (table-driven)', () => {
 
 	test('enable-virtual-scroll: default false, "auto" → null, junk refused (previous value kept)', async ({ page }) => {
 		await mount(page, '')
+		await recordRejections(page, 'value')
 		expect(await read(page, el => {
 			const def = (customElements.get('web-grid') as any).inputs.find((d: any) => d.configKey === 'isVirtualScrollEnabled').default
-			const rejected: unknown[] = []
-			el.addEventListener('input-rejected', (e: any) => rejected.push(e.detail.value))
 			const out: unknown[] = [def, el.isVirtualScrollEnabled]
 			el.setAttribute('enable-virtual-scroll', 'true'); el.flush(); out.push(el.isVirtualScrollEnabled)
 			el.setAttribute('enable-virtual-scroll', 'auto'); el.flush(); out.push(el.isVirtualScrollEnabled)
 			el.setAttribute('enable-virtual-scroll', 'maybe'); el.flush(); out.push(el.isVirtualScrollEnabled)
 			el.isVirtualScrollEnabled = 'auto'; el.flush(); out.push(el.isVirtualScrollEnabled)
 			el.removeAttribute('enable-virtual-scroll'); el.flush(); out.push(el.isVirtualScrollEnabled)
-			return [out, rejected]
-		})).toEqual([[false, false, true, null, null, null, false], ['maybe', 'auto']])
+			return out
+		})).toEqual([false, false, true, null, null, null, false])
+		expect(await rejections(page)).toEqual(['maybe', 'auto'])
 	})
 
 	test('every enum input rejects an unknown attribute value (previous value kept)', async ({ page }) => {
@@ -290,16 +297,16 @@ test.describe('validated inputs (core rejection, previous value kept)', () => {
 	test('pagination / summary positions and the pager layout accept only their parts', async ({ page }) => {
 		await mount(page, 'enable-paging pagination-position="top-right | bottom-left" summary-position="bottom-right"')
 		expect(await read(page, el => [el.paginationPosition, el.summaryPosition])).toEqual(['top-right|bottom-left', 'bottom-right'])
-		const rejected = await read(page, el => {
-			const keys: string[] = []
-			el.addEventListener('input-rejected', (e: any) => keys.push(e.detail.configKey))
+		await recordRejections(page, 'configKey')
+		const kept = await read(page, el => {
 			el.setAttribute('pagination-position', 'middle')
 			el.paginationLayout = 'previous|bogus'
 			el.summaryPosition = 'top-left|'
 			el.flush()
-			return [keys, el.paginationPosition, el.paginationLayout, el.summaryPosition]
+			return [el.paginationPosition, el.paginationLayout, el.summaryPosition]
 		})
-		expect(rejected).toEqual([['paginationPosition', 'paginationLayout', 'summaryPosition'], 'top-right|bottom-left', 'page-size|previous|page-info|next', 'bottom-right'])
+		expect(await rejections(page)).toEqual(['paginationPosition', 'paginationLayout', 'summaryPosition'])
+		expect(kept).toEqual(['top-right|bottom-left', 'page-size|previous|page-info|next', 'bottom-right'])
 		expect(await read(page, el => { el.summaryPosition = null; el.paginationLayout = 'first|previous|page-info|next|last'; return [el.summaryPosition, el.paginationLayout] }))
 			.toEqual([null, 'first|previous|page-info|next|last'])
 	})
@@ -307,16 +314,16 @@ test.describe('validated inputs (core rejection, previous value kept)', () => {
 	test('CSS lengths: a number means pixels, an invalid length is refused', async ({ page }) => {
 		await mount(page, 'scrollable column-min-width="80"')
 		expect(await read(page, el => [el.columnMinWidth, (window as any).fixture.wgEngineOf(el).columnMinWidth])).toEqual(['80px', '80px'])
+		await recordRejections(page, 'configKey')
 		const r = await read(page, el => {
-			const keys: string[] = []
-			el.addEventListener('input-rejected', (e: any) => keys.push(e.detail.configKey))
 			el.scrollMaxHeight = 240
 			el.columnMinWidth = 'wide'
 			el.scrollMaxHeight = 'tall'
 			el.flush()
-			return [keys, el.scrollMaxHeight, el.columnMinWidth]
+			return [el.scrollMaxHeight, el.columnMinWidth]
 		})
-		expect(r).toEqual([['columnMinWidth', 'scrollMaxHeight'], '240px', '80px'])
+		expect(await rejections(page)).toEqual(['columnMinWidth', 'scrollMaxHeight'])
+		expect(r).toEqual(['240px', '80px'])
 		// the grid renders on the next microtask
 		await expect.poll(() => read(page, el => el.shadowRoot.querySelector('.wg').style.getPropertyValue('--wg-scroll-max-height'))).toBe('240px')
 	})
@@ -397,17 +404,17 @@ test.describe('row identity / tree members + callbacks as input rows (rc25)', ()
 		const warnings: string[] = []
 		page.on('console', m => { if (m.type() === 'warning') warnings.push(m.text()) })
 		await mount(page, 'expand-level="2"')
+		await recordRejections(page, 'configKey')
 		const r = await read(page, el => {
-			const keys: string[] = []
-			el.addEventListener('input-rejected', (e: any) => keys.push(e.detail.configKey))
 			el.setAttribute('expand-level', 'deep')
 			el.expandLevel = -1
 			el.toolbarBtnMinWidth = 'wide'
 			el.beforeActionCallback = 'not a function'
 			el.flush()
-			return [keys, el.expandLevel, (window as any).fixture.wgEngineOf(el).expandLevel, el.toolbarBtnMinWidth, el.beforeActionCallback]
+			return [el.expandLevel, (window as any).fixture.wgEngineOf(el).expandLevel, el.toolbarBtnMinWidth, el.beforeActionCallback]
 		})
-		expect(r).toEqual([['expandLevel', 'expandLevel', 'toolbarBtnMinWidth', 'beforeActionCallback'], 2, 2, undefined, undefined])
+		expect(await rejections(page)).toEqual(['expandLevel', 'expandLevel', 'toolbarBtnMinWidth', 'beforeActionCallback'])
+		expect(r).toEqual([2, 2, undefined, undefined])
 		expect(warnings.some(w => w.includes('expandLevel') || w.includes('expand-level'))).toBe(true)
 	})
 

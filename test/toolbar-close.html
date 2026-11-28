@@ -29,10 +29,11 @@
 	<button type="button" id="anchor">anchor</button>
 	<div id="pop-default" hidden>page overlay, default group</div>
 	<div id="pop-a" hidden>page overlay, group a</div>
+	<pre data-testid="outside-log"></pre>
 	<div class="tail"></div>
 
 	<script type="module">
-		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+		import { attachEventRecorder, ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		ensureFixtureHooks()
 
@@ -67,9 +68,8 @@
 			installEventLog(g, id, ['action', 'cell-edit-start', 'cell-edit-cancel', 'row-change'])
 		}
 
-		const outside = document.getElementById('outside')
-		window.fixture.outsideClicks = 0
-		outside.addEventListener('click', () => { window.fixture.outsideClicks++ })
+		// clicks on #outside → window.fixture.events (getRecordedEvents(page, { name: 'click', currentTarget: '#outside' }))
+		attachEventRecorder(document.getElementById('outside'), ['click'], { logTestId: 'outside-log' })
 
 		// window.fixture.pop.<default|a>.open() / .isOpen — closes only through the overlay tree
 		const anchor = document.getElementById('anchor')

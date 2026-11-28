@@ -1,4 +1,4 @@
-import { test, expect, devices, Page, Locator, gridLocator, cell, header, clickMenuItem, dispatchContextMenu as dispatchContextMenuAt, loadFixture } from './fixtures'
+import { test, expect, devices, Page, Locator, gridLocator, cell, header, clickMenuItem, dispatchContextMenu as dispatchContextMenuAt, loadFixture, expectUnchanged } from './fixtures'
 
 /**
  * E2E coverage for the context menu module (test/contextmenu.html).
@@ -147,10 +147,8 @@ test.describe('cell context menu — #grid', () => {
 		// Row 0 is active → Delete is disabled. The click handler in the module
 		// checks data-disabled and bails, so cell-menu-log should not change.
 		await clickMenuItem(page, 'Delete')
-		// Tiny wait to make sure any handler would have had a chance to run.
-		await page.waitForTimeout(50)
 
-		await expect(page.locator('[data-testid="cell-menu-log"]')).toHaveText('none')
+		expect(await expectUnchanged(() => page.locator('[data-testid="cell-menu-log"]').textContent())).toBe('none')
 	})
 
 	test('"Restock" mutates the row data and the items update', async ({ page }) => {

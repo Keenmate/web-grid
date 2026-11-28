@@ -1,4 +1,4 @@
-import { test, expect, cell, onGrid, domEvents, clearEvents, waitForRows, editorIn, editCell, loadFixture } from './fixtures'
+import { test, expect, cell, onGrid, domEvents, clearEvents, waitForRows, editorIn, editCell, loadFixture, expectUnchanged } from './fixtures'
 
 /**
  * Row API — identity (`idMember`, default `'id'`, and `getIdCallback` — NOTES.md #11), `getRowId`, `findRowById`, `updateRowById`, `replaceRowById`,
@@ -98,9 +98,8 @@ test.describe('focusCell / startEditing', () => {
 
 	test('startEditing a read-only cell does nothing', async ({ page }) => {
 		await onGrid(page, el => el.startEditing(0, 3))
-		await page.waitForTimeout(100)
+		expect(await expectUnchanged(() => editorIn(cell(page, 0, 3)).count())).toBe(0)
 		expect(await domEvents(page, 'cell-edit-start')).toEqual([])
-		await expect(editorIn(cell(page, 0, 3))).toHaveCount(0)
 	})
 })
 

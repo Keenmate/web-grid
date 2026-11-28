@@ -1,4 +1,4 @@
-import { test, expect, gridLocator, cell, readClipboard, loadFixture, attachClipboardRecorder } from './fixtures'
+import { test, expect, gridLocator, cell, readClipboard, loadFixture, attachClipboardRecorder, expectUnchanged } from './fixtures'
 
 /**
  * Core helpers the grid goes through (core-adoption pass, core 1.0.0-rc25): what the grid gets
@@ -47,10 +47,11 @@ test.describe('autocomplete search through createAsyncRunner (test/dropdowns.htm
 	test('only the latest answer is shown; the replaced request is aborted', async ({ page }) => {
 		await loadFixture(page, 'dropdowns')
 		await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
-		// The first term answers late (and would win a naive race); the second answers at once.
+		// The first term answers late — when the test calls answerLate(), after the second one is
+		// shown (it would win a naive race); the second answers at once.
 		await page.evaluate(() => {
 			const grid = document.querySelector('web-grid') as unknown as { columns: Array<Record<string, any>> }
-			const w = (window as any).fixture as { aborted: string[] }
+			const w = (window as any).fixture as { aborted: string[]; answerLate: () => void }
 			w.aborted = []
 			grid.columns = grid.columns.map((c) => c.field !== 'assignee' ? c : {
 				...c,
@@ -59,8 +60,9 @@ test.describe('autocomplete search through createAsyncRunner (test/dropdowns.htm
 					debounceMs: 0,
 					searchCallback: ({ term, signal }: { term: string; signal: AbortSignal }) => {
 						signal.addEventListener('abort', () => w.aborted.push(term))
-						const delay = term === 'x' ? 600 : 10
-						return new Promise((r) => setTimeout(() => r([{ value: `${term}-result`, label: `${term}-result` }]), delay))
+						const answer = [{ value: `${term}-result`, label: `${term}-result` }]
+						if (term !== 'x') return Promise.resolve(answer)
+						return new Promise((resolve) => { w.answerLate = () => resolve(answer) })
 					}
 				}
 			})
@@ -71,8 +73,9 @@ test.describe('autocomplete search through createAsyncRunner (test/dropdowns.htm
 		await input.pressSequentially('xy', { delay: 50 })
 		const options = gridLocator(page).locator('.wg__dropdown .wg__dropdown-option')
 		await expect(options.filter({ hasText: 'xy-result' })).toBeVisible()
-		await page.waitForTimeout(800) // the late 'x' answer arrives — and is dropped
-		await expect(options.filter({ hasText: 'x-result' }).filter({ hasNotText: 'xy' })).toHaveCount(0)
+		await page.evaluate(() => (window as any).fixture.answerLate()) // the late 'x' answer arrives — and is dropped
+		expect(await expectUnchanged(() => options.filter({ hasText: 'x-result' }).filter({ hasNotText: 'xy' }).count())).toBe(0)
+		await expect(options.filter({ hasText: 'xy-result' })).toBeVisible()
 		expect(await page.evaluate(() => (window as any).fixture.aborted)).toContain('x')
 	})
 })
@@ -152,7 +155,7 @@ test.describe('scroll kept across a DOM move (test/basic.html)', () => {
 			await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
 			const scroller = grid.shadowRoot!.querySelector('.wg') as HTMLElement
 			scroller.scrollTop = 400
-			await new Promise((r) => setTimeout(r, 100))
+			await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))) // the scroll event and the virtual window it renders
 			const before = scroller.scrollTop
 			const box = document.createElement('div')
 			document.body.append(box)

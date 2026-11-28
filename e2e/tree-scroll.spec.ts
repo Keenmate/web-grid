@@ -34,8 +34,10 @@ async function scrollInner(page: Page, gridSel: string, scrollTop: number) {
 	await page.locator(gridSel).evaluate((el: any, top) => {
 		el.shadowRoot.querySelector('.wg').scrollTop = top
 	}, scrollTop)
-	await page.waitForTimeout(150)
+	// Virtual-scroll repaints on the scroll event (a frame later): the callers wait for what they read
 }
+
+const loadedItems = async (page: Page) => parseInt((await page.locator('[data-testid="is-loaded-items"]').textContent()) || '0', 10)
 
 // =============================================================================
 // Tree + virtual scroll
@@ -160,12 +162,10 @@ test.describe('tree + infinite scroll (#isGrid)', () => {
 		// MAX=20 roots / BATCH=5 per fetch → 4 batches total. We start with batch 1.
 		// Keep scrolling to the new bottom until items.length reaches 20*17=340.
 		for (let pass = 0; pass < 6; pass++) {
-			const loaded = parseInt(
-				(await page.locator('[data-testid="is-loaded-items"]').textContent()) || '0',
-				10
-			)
+			const loaded = await loadedItems(page)
 			if (loaded >= 340) break
 			await scrollInner(page, 'web-grid#isGrid', loaded * 38 - 200)
+			await expect.poll(() => loadedItems(page)).toBeGreaterThan(loaded)  // the next batch is in
 		}
 
 		await expect(page.locator('[data-testid="is-loaded-items"]')).toHaveText('340')

@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Locator, loadFixture } from './fixtures'
+import { test, expect, type Page, type Locator, loadFixture, getRecordedTimeline, getRecordedEvents, clearRecordings, expectUnchanged } from './fixtures'
 import { openToolbarOn as hoverToolbarTrigger, dispatchContextMenu } from './helpers'
 
 /**
@@ -22,8 +22,18 @@ const row = (page: Page, i: number) => grid(page).locator(`tr[data-row-index="${
 const cell = (page: Page, r: number, c: number, g = grid(page)) => g.locator(`.wg__cell[data-row="${r}"][data-col="${c}"]`)
 const toolbar = (page: Page) => grid(page).locator('.wg__toolbar-container .wg__toolbar')
 const menu = (page: Page) => page.locator('.km-menu:not(.km-menu--submenu)')
-const log = (page: Page) => page.evaluate(() => (window as any).fixture.log as string[])
-const clearLog = (page: Page) => page.evaluate(() => { (window as any).fixture.log = []; (window as any).fixture.details = [] })
+/**
+ * The page's recorded timeline as `name:arg:…` lines: calls (callbacks, twins, item onClicks) by
+ * their recorder name and args; the action event as `event:<action>`, row-delete as `row-delete:<name>`.
+ */
+const log = async (page: Page) => (await getRecordedTimeline(page)).map((entry) => {
+	if (entry.kind === 'call') return [entry.name, ...entry.args].join(':')
+	const detail = entry.detail as { action?: string; rowName?: string }
+	return entry.name === 'action' ? `event:${detail.action}` : `${entry.name}:${detail.rowName}`
+})
+/** The action events' details (facts taken at dispatch time) with the event's `composed`. */
+const actionDetails = async (page: Page) => (await getRecordedEvents<Record<string, any>>(page, 'action')).map((e) => ({ ...e.detail, composed: e.composed }))
+const clearLog = (page: Page) => clearRecordings(page)
 const names = (page: Page) => grid(page).evaluate((el: any) => el.items.map((r: any) => r.name))
 
 async function openToolbarOn(page: Page, locator: Locator): Promise<void> {
@@ -68,7 +78,7 @@ test.describe('row toolbar — core action items', () => {
 		await expect(toolbar(page).locator('[data-id="flag"]')).toHaveClass(/wg__toolbar-btn--toggled/)
 		await toolbar(page).locator('[data-id="flag"]').click()
 		await expect.poll(() => log(page)).toEqual(['before:custom:flag:row-toolbar', 'onClick:flag:Gamma', 'onAction:custom', 'event:custom'])
-		const [d] = await page.evaluate(() => (window as any).fixture.details)
+		const [d] = await actionDetails(page)
 		expect(d.json).toMatchObject({ action: 'custom', id: 'flag', source: 'row-toolbar', rowIndex: 2 })
 		expect(d.rowName).toBe('Gamma')
 		expect(d.hasController).toBe(true)
@@ -135,8 +145,7 @@ test.describe('row toolbar — core action items', () => {
 		await page.evaluate(() => { (window as any).fixture.vetoBuiltIns = true })
 		await openToolbarOn(page, row(page, 1))
 		await toolbar(page).locator('[data-action="delete"]').click()
-		await page.waitForTimeout(50)
-		expect(await log(page)).toEqual(['before:delete:row-toolbar'])
+		expect(await expectUnchanged(() => log(page))).toEqual(['before:delete:row-toolbar'])
 		expect(await names(page)).toEqual(['Alpha', 'Beta', 'Gamma', 'Delta'])
 	})
 })
@@ -192,7 +201,7 @@ test.describe('cell context menu', () => {
 		expect(await log(page)).toEqual(['menu-open:name:1'])
 		await menu(page).locator('[data-id="rename"]').click()
 		await expect.poll(() => log(page)).toEqual(['menu-open:name:1', 'before:custom:rename:context-menu', 'onClick:rename:Beta:name', 'onAction:custom', 'event:custom'])
-		const [d] = await page.evaluate(() => (window as any).fixture.details)
+		const [d] = await actionDetails(page)
 		expect(d.json).toMatchObject({ source: 'context-menu', field: 'name', colIndex: 1, rowIndex: 1, value: 'Beta' })
 		await expect(menu(page)).toHaveCount(0)
 	})
@@ -223,8 +232,8 @@ test.describe('cell context menu', () => {
 	test('beforeContextMenuOpenCallback: false → no grid menu; an array → shown instead', async ({ page }) => {
 		await page.evaluate(() => { (window as any).fixture.menuMode = 'cancel' })
 		await contextMenuOn(page, cell(page, 0, 1))
-		await page.waitForTimeout(50)
-		await expect(menu(page)).toHaveCount(0)
+		await expect.poll(() => log(page)).toEqual(['menu-open:name:0'])  // the hook ran and said no
+		expect(await expectUnchanged(() => menu(page).count())).toBe(0)
 
 		await page.evaluate(() => { (window as any).fixture.menuMode = 'replace' })
 		await contextMenuOn(page, cell(page, 0, 1))

@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, loadFixture } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, loadFixture, expectUnchanged } from './fixtures'
 
 /**
  * Characterization of every way an open cell dropdown closes (test/dropdown-close.html):
@@ -59,6 +59,23 @@ const COL: Record<string, number> = { status: 1, product: 2, assignee: 3 }
 /** What a `typed:` path types into the editor (all of its text replaced). */
 const TYPED: Record<string, string> = { product: 'Tablet', assignee: 'Zed' }
 
+/** Two rendered frames: the grid's rAF-deferred work (focus moves, scroll-into-view, flags) has run. */
+const nextFrames = (page: Page) => page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+
+/** `read()` reaches `want`, then holds it for expectUnchanged's window: no late event / close / revert. */
+async function expectSettled<T>(read: () => Promise<T>, want: T): Promise<void> {
+	await expect.poll(read).toEqual(want)
+	expect(await expectUnchanged(read)).toEqual(want)
+}
+
+/** Replace the open editor's text with `text` (typed key by key), and see it there. */
+async function typeIntoEditor(page: Page, id: string, text: string): Promise<void> {
+	await page.keyboard.press('ControlOrMeta+a')
+	await page.keyboard.type(text)
+	await expect(gridLocator(page, id).locator('.wg__cell--editing input')).toHaveValue(text)
+	await nextFrames(page)
+}
+
 /** Load the page, focus the cell, F2 → its dropdown is open. */
 async function openEditor(page: Page, id: string, row: number, col: number): Promise<void> {
 	await loadFixture(page, PAGE)
@@ -68,8 +85,9 @@ async function openEditor(page: Page, id: string, row: number, col: number): Pro
 	await page.keyboard.press('F2')
 	await expect(gridLocator(page, id).locator('.wg__dropdown')).toHaveCount(1)
 	await expect(gridLocator(page, id).locator('.wg__dropdown')).toBeVisible()
+	await expect.poll(async () => (await snap(page, id, row, col)).focus).toBe(`${row}:${col}/editor`)
 	// Let the opening frames pass (scroll-into-view, rAF flags) before the close path runs
-	await page.waitForTimeout(100)
+	await nextFrames(page)
 }
 
 /** The close paths. */
@@ -200,17 +218,12 @@ test.describe('dropdown close paths (characterization)', () => {
 			const col = id === 'vgrid' ? 1 : COL[field]
 			await openEditor(page, id, row, col)
 			const action = path.replace(/^typed:/, '')
-			if (action !== path) {
-				await page.keyboard.press('ControlOrMeta+a')
-				await page.keyboard.type(TYPED[field])
-				await page.waitForTimeout(150)
-			}
+			if (action !== path) await typeIntoEditor(page, id, TYPED[field])
 			await ACTIONS[action](page, id)
-			await page.waitForTimeout(300)
 			const want = expected.focus === 'OUTSIDE'
 				? { ...expected, focus: browserName === 'webkit' ? 'body' : 'button#outside' }
 				: expected
-			expect(await snap(page, id, row, col)).toEqual(want)
+			await expectSettled(() => snap(page, id, row, col), want)
 		})
 	}
 })
@@ -222,9 +235,9 @@ test.describe('the edited row gone, any editor', () => {
 		await cell(page, 'grid', 3, 4).click() // note: click-to-edit
 		await expect(gridLocator(page, 'grid').locator('.wg__cell--editing')).toHaveCount(1)
 		await page.keyboard.type('xyz')
+		await expect(cell(page, 'grid', 3, 4).locator('input')).toHaveValue('n3xyz')
 		await ACTIONS.itemsShrunk(page, 'grid')
-		await page.waitForTimeout(300)
-		expect(await snap(page, 'grid', 3, 4)).toEqual({ dropdown: 0, editing: [], focus: 'grid', value: '', events: ['cell-edit-start(3.note)', 'cell-edit-cancel(3.note)'] })
+		await expectSettled(() => snap(page, 'grid', 3, 4), { dropdown: 0, editing: [], focus: 'grid', value: '', events: ['cell-edit-start(3.note)', 'cell-edit-cancel(3.note)'] })
 	})
 })
 
@@ -245,14 +258,13 @@ test.describe("dropdown: a move's scroll saves, a user scroll cancels", () => {
 			if (maxWidth) g.style.maxWidth = maxWidth
 			if (scrollTop) (g.shadowRoot!.querySelector('.wg') as HTMLElement).scrollTop = scrollTop
 		}, setup)
-		await page.waitForTimeout(100)
+		await nextFrames(page) // the scroll event / resize has been handled before the edit opens
 		await cell(page, 'grid', row, COL.product).click()
 		await page.keyboard.press('F2')
 		await expect(gridLocator(page, 'grid').locator('.wg__dropdown')).toBeVisible()
-		await page.waitForTimeout(100)
-		await page.keyboard.press('ControlOrMeta+a')
-		await page.keyboard.type(TYPED.product)
-		await page.waitForTimeout(150)
+		await expect.poll(async () => (await snap(page, 'grid', row, COL.product)).focus).toBe(`${row}:${COL.product}/editor`)
+		await nextFrames(page)
+		await typeIntoEditor(page, 'grid', TYPED.product)
 	}
 
 	/** The grid body's scroll position. */
@@ -278,33 +290,29 @@ test.describe("dropdown: a move's scroll saves, a user scroll cancels", () => {
 	test('clicking a partly visible cell that starts its own edit saves, the grid scrolls it in', async ({ page }) => {
 		await openTyped(page, 3, { scrollTop: 18 }) // row 7 half visible
 		await clickVisiblePart(page, 7, 5) // tag: a select, its dropdown opens
-		await page.waitForTimeout(300)
-		expect((await scrollPos(page)).top).toBeGreaterThan(18)
-		expect(await snap(page, 'grid', 3, COL.product)).toEqual({ dropdown: 1, editing: ['7:5'], focus: '7:5/editor', value: 'Tablet', events: ['cell-edit-start(3.product)', 'row-change(3.product=tablet)', 'cell-edit-start(7.tag)'] })
+		await expect.poll(async () => (await scrollPos(page)).top).toBeGreaterThan(18)
+		await expectSettled(() => snap(page, 'grid', 3, COL.product), { dropdown: 1, editing: ['7:5'], focus: '7:5/editor', value: 'Tablet', events: ['cell-edit-start(3.product)', 'row-change(3.product=tablet)', 'cell-edit-start(7.tag)'] })
 	})
 
 	test('clicking a partly visible read-only cell saves, the grid scrolls it in', async ({ page }) => {
 		await openTyped(page, 3, { scrollTop: 18 })
 		await clickVisiblePart(page, 7, 0)
-		await page.waitForTimeout(300)
-		expect((await scrollPos(page)).top).toBeGreaterThan(18)
-		expect(await snap(page, 'grid', 3, COL.product)).toEqual({ dropdown: 0, editing: [], focus: '7:0', value: 'Tablet', events: ['cell-edit-start(3.product)', 'row-change(3.product=tablet)'] })
+		await expect.poll(async () => (await scrollPos(page)).top).toBeGreaterThan(18)
+		await expectSettled(() => snap(page, 'grid', 3, COL.product), { dropdown: 0, editing: [], focus: '7:0', value: 'Tablet', events: ['cell-edit-start(3.product)', 'row-change(3.product=tablet)'] })
 	})
 
 	test('Tab into a column out of view saves, the grid scrolls it in (its dropdown stays open)', async ({ page }) => {
 		await openTyped(page, 3, { maxWidth: '420px' }) // the assignee column is cut off
 		await page.keyboard.press('Tab')
-		await page.waitForTimeout(300)
-		expect((await scrollPos(page)).left).toBeGreaterThan(0)
-		expect(await snap(page, 'grid', 3, COL.product)).toEqual({ dropdown: 1, editing: ['3:3'], focus: '3:3/editor', value: 'Tablet', events: ['cell-edit-start(3.product)', 'row-change(3.product=tablet)', 'cell-edit-start(3.assignee)'] })
+		await expect.poll(async () => (await scrollPos(page)).left).toBeGreaterThan(0)
+		await expectSettled(() => snap(page, 'grid', 3, COL.product), { dropdown: 1, editing: ['3:3'], focus: '3:3/editor', value: 'Tablet', events: ['cell-edit-start(3.product)', 'row-change(3.product=tablet)', 'cell-edit-start(3.assignee)'] })
 	})
 
 	test('Enter into a row out of view saves, the grid scrolls it in', async ({ page }) => {
 		await openTyped(page, 6, {}) // row 7 is below the fold
 		await page.keyboard.press('Enter')
-		await page.waitForTimeout(300)
-		expect((await scrollPos(page)).top).toBeGreaterThan(0)
-		expect(await snap(page, 'grid', 6, COL.product)).toEqual({ dropdown: 0, editing: [], focus: '7:2', value: 'Tablet', events: ['cell-edit-start(6.product)', 'row-change(6.product=tablet)'] })
+		await expect.poll(async () => (await scrollPos(page)).top).toBeGreaterThan(0)
+		await expectSettled(() => snap(page, 'grid', 6, COL.product), { dropdown: 0, editing: [], focus: '7:2', value: 'Tablet', events: ['cell-edit-start(6.product)', 'row-change(6.product=tablet)'] })
 	})
 
 	test('a user wheel scroll with no move cancels', async ({ page }) => {
@@ -312,9 +320,8 @@ test.describe("dropdown: a move's scroll saves, a user scroll cancels", () => {
 		const box = (await cell(page, 'grid', 2, 4).boundingBox())!
 		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
 		await page.mouse.wheel(0, 150)
-		await page.waitForTimeout(300)
-		expect((await scrollPos(page)).top).toBeGreaterThan(0)
-		expect(await snap(page, 'grid', 3, COL.product)).toEqual({ dropdown: 0, editing: [], focus: '3:2', value: 'Phone', events: ['cell-edit-start(3.product)', 'cell-edit-cancel(3.product)'] })
+		await expect.poll(async () => (await scrollPos(page)).top).toBeGreaterThan(0)
+		await expectSettled(() => snap(page, 'grid', 3, COL.product), { dropdown: 0, editing: [], focus: '3:2', value: 'Phone', events: ['cell-edit-start(3.product)', 'cell-edit-cancel(3.product)'] })
 	})
 })
 

@@ -12,8 +12,8 @@
 		Targeted by <code>e2e/interaction-model.spec.ts</code>: core action items in the
 		row toolbar, cell / header context menus and shortcuts; the <code>action</code>
 		event + <code>beforeActionCallback</code>; the row built-ins; lazy submenus; the
-		menu-open hooks; <code>on*</code> twins; <code>el.controller</code>. Everything
-		is logged to <code>window.fixture.log</code>.
+		menu-open hooks; <code>on*</code> twins; <code>el.controller</code>. Every callback, twin
+		and event is recorded on the page's one timeline (devkit recorders).
 	</p>
 
 	<h2>#grid — toolbar + cell menu + header menu + shortcuts</h2>
@@ -23,17 +23,20 @@
 	<web-grid id="tree"></web-grid>
 
 	<script type="module">
-		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+		import { attachEventRecorder, createCallRecorder, ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		ensureFixtureHooks()
 
 		import '@keenmate/web-grid'
 		import './engine-handle.js'  // test-only window.fixture.wgEngineOf
 
-		window.fixture.log = []
-		window.fixture.details = []
 		window.fixture.vetoBuiltIns = false
-		const log = (s) => window.fixture.log.push(s)
+		/*
+		 * Every callback below is a call recorder (window.fixture.calls) and the action / row-delete
+		 * events are recorded too (window.fixture.events): one timeline, in the order they happened.
+		 * The spec reads it as `name:arg:…` lines. `mapArgs` picks what to record from the detail.
+		 */
+		const record = (name, mapArgs, implementation) => createCallRecorder(name, implementation, { mapArgs })
 
 		const seed = () => [
 			{ id: 1, name: 'Alpha', qty: 10 },
@@ -75,14 +78,14 @@
 			'add',
 			'duplicate',
 			'delete',
-			{ id: 'flag', text: 'Flag', icon: '⚑', getIsToggledCallback: ({ row }) => row.qty >= 30, onClick: (d) => log('onClick:flag:' + d.row.name) },
+			{ id: 'flag', text: 'Flag', icon: '⚑', getIsToggledCallback: ({ row }) => row.qty >= 30, onClick: record('onClick', (d) => ['flag', d.row.name]) },
 			{ id: 'hidden', text: 'Hidden', icon: '✗', getIsVisibleCallback: () => false }
 		]
 		grid.createEmptyRowCallback = () => ({ id: 100 + grid.items.length, name: 'New', qty: 0 })
 
 		grid.contextMenu = [
-			{ id: 'rename', text: 'Rename', icon: '✎', onClick: (d) => log('onClick:rename:' + d.row.name + ':' + d.field) },
-			{ id: 'keep', text: 'Keep open', shouldCloseOnClick: false, onClick: () => log('onClick:keep') },
+			{ id: 'rename', text: 'Rename', icon: '✎', onClick: record('onClick', (d) => ['rename', d.row.name, d.field]) },
+			{ id: 'keep', text: 'Keep open', shouldCloseOnClick: false, onClick: record('onClick', () => ['keep']) },
 			{ divider: true, text: 'Rows' },
 			'duplicate',
 			'delete',
@@ -91,7 +94,7 @@
 				text: 'More',
 				getChildrenCallback: async (ctx) => {
 					await new Promise(r => setTimeout(r, 50))
-					return [{ id: 'lazy', text: 'Lazy ' + ctx.row.name, onClick: () => log('onClick:lazy') }]
+					return [{ id: 'lazy', text: 'Lazy ' + ctx.row.name, onClick: record('onClick', () => ['lazy']) }]
 				}
 			}
 		]
@@ -101,46 +104,43 @@
 			'clear-sort',
 			{ divider: true },
 			// a custom item whose id is a built-in name must NOT run the built-in
-			{ id: 'sort-asc', text: 'Custom sort-asc id', onClick: () => log('onClick:custom-sort-asc') },
-			{ id: 'sub', text: 'Submenu', children: [{ id: 'child', text: 'Child item', onClick: () => log('onClick:child') }] }
+			{ id: 'sort-asc', text: 'Custom sort-asc id', onClick: record('onClick', () => ['custom-sort-asc']) },
+			{ id: 'sub', text: 'Submenu', children: [{ id: 'child', text: 'Child item', onClick: record('onClick', () => ['child']) }] }
 		]
 		grid.rowShortcuts = [
 			{ shortcut: 'Ctrl+D', action: 'duplicate' },
-			{ shortcut: 'Ctrl+E', id: 'export', text: 'Export', onClick: (d) => log('onClick:export:' + d.row.name) },
+			{ shortcut: 'Ctrl+E', id: 'export', text: 'Export', onClick: record('onClick', (d) => ['export', d.row.name]) },
 			// F2 is also the grid's own start-edit key: a configured shortcut wins
-			{ shortcut: 'F2', id: 'f2', text: 'F2 action', onClick: (d) => log('onClick:f2:' + d.row.name) }
+			{ shortcut: 'F2', id: 'f2', text: 'F2 action', onClick: record('onClick', (d) => ['f2', d.row.name]) }
 		]
 
-		grid.beforeActionCallback = (d) => {
-			log('before:' + d.action + (d.id ? ':' + d.id : '') + ':' + d.source)
+		grid.beforeActionCallback = record('before', (d) => [d.action, ...(d.id ? [d.id] : []), d.source], (d) => {
 			if (window.fixture.vetoBuiltIns && d.action !== 'custom') return false
-		}
-		grid.onAction = (d) => log('onAction:' + d.action)
-		grid.addEventListener('action', (e) => {
-			log('event:' + e.detail.action)
-			window.fixture.details.push({
-				json: JSON.parse(JSON.stringify(e.detail, (k, v) => (['item', 'sourceEvent', 'triggerElement', 'row', 'column'].includes(k) ? undefined : v))),
-				rowName: e.detail.row?.name,
-				hasController: Array.isArray(e.detail.controller?.items),
-				elementIsHost: e.detail.element === grid,
-				composed: e.composed
-			})
+		})
+		grid.onAction = record('onAction', (d) => [d.action])
+		// the action event: facts about the detail at dispatch time; row-delete: the deleted row's name
+		attachEventRecorder(grid, ['action', 'row-delete'], {
+			mapDetail: (detail, event) => event.type === 'row-delete' ? { rowName: detail.rows[0].name } : {
+				action: detail.action,
+				json: JSON.parse(JSON.stringify(detail, (k, v) => (['item', 'sourceEvent', 'triggerElement', 'row', 'column'].includes(k) ? undefined : v))),
+				rowName: detail.row?.name,
+				hasController: Array.isArray(detail.controller?.items),
+				elementIsHost: detail.element === grid
+			}
 		})
 
 		// menu-open hooks: `false` → no grid menu; an array → shown instead
 		window.fixture.menuMode = 'normal'
-		grid.beforeContextMenuOpenCallback = (ctx) => {
-			log('menu-open:' + ctx.field + ':' + ctx.rowIndex)
+		grid.beforeContextMenuOpenCallback = record('menu-open', (ctx) => [ctx.field, ctx.rowIndex], () => {
 			if (window.fixture.menuMode === 'cancel') return false
 			if (window.fixture.menuMode === 'replace') return [{ id: 'only', text: 'Only item' }]
-		}
-		grid.beforeHeaderMenuOpenCallback = (ctx) => log('header-open:' + ctx.field + ':' + ctx.colIndex)
+		})
+		grid.beforeHeaderMenuOpenCallback = record('header-open', (ctx) => [ctx.field, ctx.colIndex])
 
 		// twins + events
-		grid.onDataRequest = (d) => log('onDataRequest:' + d.trigger + ':' + d.sort.map(s => s.column + '-' + s.direction).join(','))
-		grid.onRowDelete = (d) => log('onRowDelete:' + d.rows[0].name + ':' + (d instanceof Event))
-		grid.addEventListener('row-delete', (e) => log('row-delete:' + e.detail.rows[0].name))
-		grid.onFocusChange = (d) => log('onFocusChange:' + d.rowIndex)
+		grid.onDataRequest = record('onDataRequest', (d) => [d.trigger, d.sort.map(s => s.column + '-' + s.direction).join(',')])
+		grid.onRowDelete = record('onRowDelete', (d) => [d.rows[0].name, d instanceof Event])
+		grid.onFocusChange = record('onFocusChange', (d) => [d.rowIndex])
 
 		// #tree
 		const tree = document.getElementById('tree')
@@ -153,7 +153,7 @@
 		tree.columns = [{ field: 'name', title: 'Name', isTree: true, width: '200px' }]
 		tree.pathMember = 'path'
 		tree.contextMenu = ['expand', 'collapse', 'expand-all', 'collapse-all']
-		tree.onExpandedChange = (d) => log('expanded:' + d.paths.length)
+		tree.onExpandedChange = record('expanded', (d) => [d.paths.length])
 
 		markFixtureReady()
 	</script>

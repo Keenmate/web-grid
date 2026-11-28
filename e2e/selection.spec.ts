@@ -1,4 +1,4 @@
-import { test, expect, Page, gridLocator, cell, header, dragSelect, loadFixture } from './fixtures'
+import { test, expect, Page, gridLocator, cell, header, dragSelect, loadFixture, attachEventRecorder, getRecordedEvents } from './fixtures'
 
 /**
  * E2E coverage for selection (test/selection.html) — an 8-row / 4-col grid
@@ -278,9 +278,9 @@ test.describe('column selection with reordered + hidden columns', () => {
 				{ field: 'id', order: 2 }, { field: 'dept', order: 3 }
 			])
 			await el.whenSettled?.()
-			;(window as any).fixture.colEvents = []
-			el.addEventListener('column-selection-change', (e: any) => (window as any).fixture.colEvents.push(e.detail.fields))
 		})
+		// from here on (the setup's own changes left out): the fields of every column-selection-change
+		await attachEventRecorder(gridLocator(page), ['column-selection-change'], { mapDetail: (detail) => detail.fields })
 		await expect(header(page, 'secret')).toHaveCount(0)
 	}
 	const selectedHeaders = (page: Page) => gridLocator(page).locator('thead th.wg__header--selected')
@@ -288,12 +288,14 @@ test.describe('column selection with reordered + hidden columns', () => {
 	const selectedCellCols = (page: Page) => gridLocator(page)
 		.locator('tbody tr[data-row-index="0"] td.wg__cell--column-selected')
 		.evaluateAll(els => els.map(el => (el as HTMLElement).dataset.col))
-	const api = (page: Page) => gridLocator(page).evaluate((el: any) => ({
-		columns: el.controller.getSelectedColumns().map((c: any) => `${c.colIndex}:${c.field}:${c.column === el.columns[c.colIndex]}`),
-		isIdSelected: el.controller.isColumnSelected(0),
-		isSalarySelected: el.controller.isColumnSelected(4),
-		events: (window as any).fixture.colEvents
-	}))
+	const api = async (page: Page) => ({
+		...await gridLocator(page).evaluate((el: any) => ({
+			columns: el.controller.getSelectedColumns().map((c: any) => `${c.colIndex}:${c.field}:${c.column === el.columns[c.colIndex]}`),
+			isIdSelected: el.controller.isColumnSelected(0),
+			isSalarySelected: el.controller.isColumnSelected(4)
+		})),
+		events: (await getRecordedEvents(page, 'column-selection-change')).map((e) => e.detail)
+	})
 
 	test('controller.selectColumn(colIndex) selects that column (index into columns), not the on-screen slot', async ({ page }) => {
 		await setup(page)

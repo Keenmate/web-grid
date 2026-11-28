@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, openToolbarOn, loadFixture } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, openToolbarOn, loadFixture, expectUnchanged, waitForAnimations, getRecordedEvents } from './fixtures'
 
 /**
  * Characterization of every way the floating row toolbar opens and closes
@@ -64,6 +64,28 @@ async function snap(page: Page, id: string): Promise<Snap> {
 	}, id)
 }
 
+/**
+ * The snapshot's `expected` keys reach `expected` and stay there: a "closes" waits for it, a "stays
+ * open" holds it (expectUnchanged) — past a frame, the re-render and the hover toolbar's 150 ms hide timer.
+ */
+async function expectSnap(page: Page, id: string, expected: Partial<Snap>): Promise<void> {
+	const keys = Object.keys(expected) as (keyof Snap)[]
+	const read = async () => {
+		const s = await snap(page, id)
+		return Object.fromEntries(keys.map((k) => [k, s[k]]))
+	}
+	await expect.poll(read).toEqual(expected)
+	expect(await expectUnchanged(read)).toEqual(expected)
+}
+
+/** A cell dropdown done opening: shown, no transition running, and the frame after its open (the grid ignores scrolls until then). */
+async function waitForDropdownOpen(page: Page, id: string): Promise<void> {
+	const dropdown = gridLocator(page, id).locator('.wg__dropdown')
+	await expect(dropdown).toBeVisible()
+	await waitForAnimations(dropdown)
+	await page.evaluate(() => new Promise(requestAnimationFrame))
+}
+
 const toolbar = (page: Page, id: string) => gridLocator(page, id).locator('.wg__toolbar-container .wg__toolbar')
 const trigger = (page: Page, id: string, r: number) => gridLocator(page, id).locator(`.wg__toolbar-trigger[data-toolbar-trigger="${r}"]`)
 const button = (page: Page, id: string, key: string) =>
@@ -75,7 +97,7 @@ async function open(page: Page, id: Mode, r = 2): Promise<void> {
 	else if (id === 'gc') await cell(page, id, r, 1).click()
 	else await trigger(page, id, r).click()
 	await expect(toolbar(page, id)).toHaveCSS('visibility', 'visible')
-	await page.waitForTimeout(50)
+	await waitForAnimations(toolbar(page, id))
 }
 
 async function load(page: Page, id: Mode): Promise<void> {
@@ -115,8 +137,7 @@ for (const id of MODES) {
 		test('action ping: stays open, one action event', async ({ page }) => {
 			await load(page, id)
 			await clickButton(page, id, 'ping')
-			await page.waitForTimeout(100)
-			expect(await snap(page, id)).toEqual({ toolbar: 1, row: 2, focus: EXPECT.pingFocus[id], actions: ['ping:2'], connector: 0 })
+			await expectSnap(page, id, { toolbar: 1, row: 2, focus: EXPECT.pingFocus[id], actions: ['ping:2'], connector: 0 })
 		})
 
 		test('action delete: closes, the row is gone', async ({ page }) => {
@@ -131,60 +152,53 @@ for (const id of MODES) {
 		test('action move-down: stays open, connector drawn', async ({ page }) => {
 			await load(page, id)
 			await clickButton(page, id, 'move-down')
-			await page.waitForTimeout(100)
-			const s = await snap(page, id)
-			expect(s).toMatchObject({ toolbar: 1, row: 2, actions: ['move-down:2'], connector: 1 })
+			await expectSnap(page, id, { toolbar: 1, row: 2, actions: ['move-down:2'], connector: 1 })
 		})
 
 		test('outside click on the page: closes, focus on the clicked button', async ({ page }) => {
 			await load(page, id)
 			// hover: after a move the toolbar no longer closes on mouseleave, so the click decides
-			if (id === 'gh') { await clickButton(page, id, 'move-down'); await page.waitForTimeout(100) }
+			if (id === 'gh') {
+				await clickButton(page, id, 'move-down')
+				await expect.poll(async () => (await snap(page, id)).connector).toBe(1)
+			}
 			await page.locator('#outside').click()
-			await page.waitForTimeout(250)
-			expect(await snap(page, id)).toMatchObject({ toolbar: 0, focus: 'button#outside', connector: EXPECT.outsideConnector[id] })
-			expect(await page.evaluate(() => (window as any).fixture.outsideClicks)).toBe(1)
+			await expectSnap(page, id, { toolbar: 0, focus: 'button#outside', connector: EXPECT.outsideConnector[id] })
+			expect(await getRecordedEvents(page, { name: 'click', currentTarget: '#outside' })).toHaveLength(1)
 		})
 
 		test('keyboard click on a page button (Enter): pinned', async ({ page }) => {
 			await load(page, id)
 			await page.locator('#outside').focus()
 			await page.keyboard.press('Enter')
-			await page.waitForTimeout(250)
-			// today: the document click listener closes it on any click event, a keyboard one too
-			expect((await snap(page, id)).toolbar).toBe(EXPECT.keyboardClick[id])
+			await expect.poll(async () => (await getRecordedEvents(page, { name: 'click', currentTarget: '#outside' })).length).toBe(1)
+			await expectSnap(page, id, { toolbar: EXPECT.keyboardClick[id] })
 		})
 
 		test('click on another row', async ({ page }) => {
 			await load(page, id)
 			if (id === 'gh') await openToolbarOn(page, cell(page, id, 4, 1))
 			else await cell(page, id, 4, 1).click()
-			await page.waitForTimeout(150)
-			const s = await snap(page, id)
-			expect({ toolbar: s.toolbar, row: s.row }).toEqual(EXPECT.otherRow[id])
+			await expectSnap(page, id, EXPECT.otherRow[id])
 		})
 
 		test('click on the same row (cell / trigger) again', async ({ page }) => {
 			await load(page, id)
 			if (id === 'gb') await trigger(page, id, 2).click()
 			else await cell(page, id, 2, 1).click()
-			await page.waitForTimeout(150)
-			const s = await snap(page, id)
-			expect({ toolbar: s.toolbar, row: s.row }).toEqual(EXPECT.sameRow[id])
+			await expectSnap(page, id, EXPECT.sameRow[id])
 		})
 
 		test('click on a header (inside the grid, not a row)', async ({ page }) => {
 			await load(page, id)
 			await gridLocator(page, id).locator('thead th.wg__header[data-field="qty"]').click()
-			await page.waitForTimeout(150)
-			expect((await snap(page, id)).toolbar).toBe(EXPECT.header[id])
+			await expectSnap(page, id, { toolbar: EXPECT.header[id] })
 		})
 
 		test('Escape with focus where the opener left it', async ({ page }) => {
 			await load(page, id)
 			await page.keyboard.press('Escape')
-			await page.waitForTimeout(100)
-			expect(await snap(page, id)).toMatchObject(EXPECT.escape[id])
+			await expectSnap(page, id, EXPECT.escape[id])
 		})
 
 		test('Escape with focus on a toolbar button (keyboard focus)', async ({ page }) => {
@@ -192,53 +206,45 @@ for (const id of MODES) {
 			await button(page, id, 'ping').focus()
 			// keyboard focus showed the button's tooltip: the first Escape only hides it (core rc26, WCAG 1.4.13)
 			await page.keyboard.press('Escape')
-			await page.waitForTimeout(100)
-			expect(await snap(page, id)).toMatchObject({ toolbar: 1, focus: `${id} toolbar:ping` })
+			await expectSnap(page, id, { toolbar: 1, focus: `${id} toolbar:ping` })
 			await page.keyboard.press('Escape')
-			await page.waitForTimeout(100)
-			expect(await snap(page, id)).toMatchObject(EXPECT.escapeInToolbar[id])
+			await expectSnap(page, id, EXPECT.escapeInToolbar[id])
 		})
 
 		test('page scroll: closes', async ({ page }) => {
 			await load(page, id)
 			await page.evaluate(() => window.scrollBy(0, 40))
-			await page.waitForTimeout(150)
-			expect((await snap(page, id)).toolbar).toBe(0)
+			await expectSnap(page, id, { toolbar: 0 })
 		})
 
 		test('grid body scroll: stays open', async ({ page }) => {
 			await load(page, id)
 			await gridLocator(page, id).evaluate((g) => { (g.shadowRoot!.querySelector('.wg') as HTMLElement).scrollTop += 30 })
-			await page.waitForTimeout(150)
-			expect((await snap(page, id)).toolbar).toBe(1)
+			await expectSnap(page, id, { toolbar: 1 })
 		})
 
 		test('items replaced (same rows, new objects): stays open', async ({ page }) => {
 			await load(page, id)
 			await gridLocator(page, id).evaluate((g) => { const el = g as unknown as { items: object[] }; el.items = el.items.map((r) => ({ ...r })) })
-			await page.waitForTimeout(150)
-			expect((await snap(page, id)).toolbar).toBe(1)
+			await expectSnap(page, id, { toolbar: 1 })
 		})
 
 		test('its row removed through the API: pinned', async ({ page }) => {
 			await load(page, id)
 			await gridLocator(page, id).evaluate((g) => { const el = g as unknown as { items: { id: number }[] }; el.items = el.items.filter((r) => r.id !== 3) })
-			await page.waitForTimeout(150)
-			expect((await snap(page, id)).toolbar).toBe(EXPECT.rowRemoved[id])
+			await expectSnap(page, id, { toolbar: EXPECT.rowRemoved[id] })
 		})
 
 		test('another overlay opens (default group)', async ({ page }) => {
 			await load(page, id)
 			await page.evaluate(() => (window as any).fixture.pop.default.open())
-			await page.waitForTimeout(100)
-			expect((await snap(page, id)).toolbar).toBe(EXPECT.otherOverlay[id])
+			await expectSnap(page, id, { toolbar: EXPECT.otherOverlay[id] })
 		})
 
 		test('dismissAllOverlays()', async ({ page }) => {
 			await load(page, id)
 			await page.evaluate(() => document.dispatchEvent(new CustomEvent('km-overlay-activate', { detail: { source: 'x', group: Symbol.for('km-overlay-all-groups') } })))
-			await page.waitForTimeout(100)
-			expect((await snap(page, id)).toolbar).toBe(EXPECT.dismissAll[id])
+			await expectSnap(page, id, { toolbar: EXPECT.dismissAll[id] })
 		})
 
 		test('the toolbar opening leaves a page overlay (default group)', async ({ page }) => {
@@ -253,8 +259,7 @@ for (const id of MODES) {
 		test('isDisabled: closes', async ({ page }) => {
 			await load(page, id)
 			await gridLocator(page, id).evaluate((g) => { (g as unknown as { isDisabled: boolean }).isDisabled = true })
-			await page.waitForTimeout(100)
-			expect((await snap(page, id)).toolbar).toBe(0)
+			await expectSnap(page, id, { toolbar: 0 })
 		})
 	})
 }
@@ -288,16 +293,14 @@ test.describe('toolbar close paths — hover only (#gh)', () => {
 	test('the pointer leaves the grid: closes', async ({ page }) => {
 		await load(page, 'gh')
 		await page.mouse.move(5, 5)
-		await page.waitForTimeout(400)
-		expect((await snap(page, 'gh')).toolbar).toBe(0)
+		await expectSnap(page, 'gh', { toolbar: 0 })
 	})
 
 	test('after a move action the pointer leaving keeps it open', async ({ page }) => {
 		await load(page, 'gh')
 		await clickButton(page, 'gh', 'move-down')
 		await page.mouse.move(5, 5)
-		await page.waitForTimeout(400)
-		expect((await snap(page, 'gh')).toolbar).toBe(1)
+		await expectSnap(page, 'gh', { toolbar: 1 })
 	})
 
 	test('a cell dropdown opened in the row leaves the toolbar open', async ({ page }) => {
@@ -306,21 +309,23 @@ test.describe('toolbar close paths — hover only (#gh)', () => {
 		await openToolbarOn(page, cell(page, 'gh', 2, 2))
 		await page.keyboard.press('F2')
 		await expect(gridLocator(page, 'gh').locator('.wg__dropdown')).toBeVisible()
-		await page.waitForTimeout(100)
-		expect((await snap(page, 'gh')).toolbar).toBe(1)
+		await expectSnap(page, 'gh', { toolbar: 1 })
 	})
 
 	test('hovering another row while a cell dropdown is open: the dropdown stays, the edit goes on', async ({ page }) => {
 		await load(page, 'gh')
 		await cell(page, 'gh', 2, 2).click()
 		await page.keyboard.press('F2')
-		await expect(gridLocator(page, 'gh').locator('.wg__dropdown')).toBeVisible()
-		await page.waitForTimeout(100)
+		await waitForDropdownOpen(page, 'gh')
 		await hoverNoScroll(page, cell(page, 'gh', 5, 1))
-		await page.waitForTimeout(100)
-		await expect(gridLocator(page, 'gh').locator('.wg__dropdown')).toHaveCount(1)
-		await expect(gridLocator(page, 'gh').locator('.wg__cell--editing')).toHaveCount(1)
-		expect((await snap(page, 'gh')).row).toBe(5)
+		await expect.poll(async () => (await snap(page, 'gh')).row).toBe(5)
+		// the dropdown and the edit stay through the hover
+		const read = async () => [
+			await gridLocator(page, 'gh').locator('.wg__dropdown').count(),
+			await gridLocator(page, 'gh').locator('.wg__cell--editing').count(),
+			(await snap(page, 'gh')).row
+		]
+		expect(await expectUnchanged(read)).toEqual([1, 1, 5])
 	})
 })
 
@@ -330,16 +335,14 @@ test.describe('toolbar close paths — click mode with an edit (#gc)', () => {
 		await page.keyboard.press('ArrowRight')
 		await page.keyboard.press('F2')
 		await expect(gridLocator(page, 'gc').locator('.wg__dropdown')).toBeVisible()
-		await page.waitForTimeout(100)
-		expect((await snap(page, 'gc')).toolbar).toBe(EXPECT_EDIT.dropdownOpens)
+		await expectSnap(page, 'gc', { toolbar: EXPECT_EDIT.dropdownOpens })
 	})
 
 	test('Escape in an open cell dropdown cancels the edit (the toolbar does not take the Escape)', async ({ page }) => {
 		await load(page, 'gc')
 		await page.keyboard.press('ArrowRight')
 		await page.keyboard.press('F2')
-		await expect(gridLocator(page, 'gc').locator('.wg__dropdown')).toBeVisible()
-		await page.waitForTimeout(100)
+		await waitForDropdownOpen(page, 'gc')
 		await page.keyboard.press('Escape')
 		await expect(gridLocator(page, 'gc').locator('.wg__dropdown')).toHaveCount(0)
 		await expect(gridLocator(page, 'gc').locator('.wg__cell--editing')).toHaveCount(0)
@@ -365,8 +368,7 @@ test.describe('toolbar close paths — click mode with an edit (#gc)', () => {
 		await load(page, 'gc')
 		await page.keyboard.press('ArrowRight')
 		await page.keyboard.press('F2')
-		await expect(gridLocator(page, 'gc').locator('.wg__dropdown')).toBeVisible()
-		await page.waitForTimeout(100)
+		await waitForDropdownOpen(page, 'gc')
 		await cell(page, 'gc', 4, 0).click()
 		await expect(gridLocator(page, 'gc').locator('.wg__dropdown')).toHaveCount(0)
 		await expect(gridLocator(page, 'gc').locator('.wg__cell--editing')).toHaveCount(0)
@@ -386,8 +388,7 @@ test.describe('toolbar close paths — nested overlays (Escape topmost-first)', 
 			// travelling over other rows would re-open the hover toolbar there)
 			if (id === 'gh') await page.locator('#child-btn').focus()
 			else await page.locator('#child-btn').click()
-			await page.waitForTimeout(100)
-			expect((await snap(page, id)).toolbar).toBe(1)
+			await expectSnap(page, id, { toolbar: 1 })
 			await expect(page.locator('#child')).toBeVisible()
 			// Escape: the child first (focus is in it) ...
 			await page.keyboard.press('Escape')
@@ -426,8 +427,7 @@ test.describe('toolbar close paths — two grids', () => {
 	test('another grid leaving the page: pinned', async ({ page }) => {
 		await load(page, 'gc')
 		await page.evaluate(() => document.getElementById('gh')!.remove())
-		await page.waitForTimeout(100)
-		expect((await snap(page, 'gc')).toolbar).toBe(TWO_GRIDS.otherRemoved)
+		await expectSnap(page, 'gc', { toolbar: TWO_GRIDS.otherRemoved })
 	})
 
 	test('overlay-group: different groups keep both toolbars open; the group decides what closes it', async ({ page }) => {
@@ -441,12 +441,10 @@ test.describe('toolbar close paths — two grids', () => {
 		expect((await snap(page, 'gc')).toolbar).toBe(1)
 		const pop = (key: string) => page.evaluate((key) => (window as any).fixture.pop[key].open(), key)
 		await pop('default')
-		await page.waitForTimeout(100)
-		expect((await snap(page, 'gc')).toolbar).toBe(1)
+		await expectSnap(page, 'gc', { toolbar: 1 })
 		expect((await snap(page, 'gb')).toolbar).toBe(0)
 		await pop('a')
-		await page.waitForTimeout(100)
-		expect((await snap(page, 'gc')).toolbar).toBe(0)
+		await expectSnap(page, 'gc', { toolbar: 0 })
 	})
 })
 

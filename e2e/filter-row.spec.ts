@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows, loadFixture } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows, loadFixture, expectUnchanged } from './fixtures'
 
 /**
  * Built-in filter row (NOTES.md #4) — grid `isFilterable` + `column.isFilterable`
@@ -125,6 +125,7 @@ test.describe('typing', () => {
 		test.skip(testInfo.project.name !== 'chromium', 'CDP IME')
 		await onGrid(page, el => { el.items = [...el.items, { id: 14, name: '漢字 Kanji', city: 'Tokyo', salary: 1 }] })
 		await clearEvents(page, 'filter-row')
+		await page.clock.install()
 		await input(page, 'name').focus()
 		const cdp = await page.context().newCDPSession(page)
 		await cdp.send('Input.imeSetComposition', { text: 'k', selectionStart: 1, selectionEnd: 1 })
@@ -132,8 +133,8 @@ test.describe('typing', () => {
 		await cdp.send('Input.imeSetComposition', { text: '漢字', selectionStart: 2, selectionEnd: 2 })
 		// the IME's Enter confirming a candidate doesn't apply the half-typed text
 		await page.keyboard.press('Enter')
-		await page.waitForTimeout(500)                                  // past the debounce
-		expect(await onGrid(page, el => el.filters)).toEqual({})
+		await page.clock.fastForward(500)                               // past the debounce (FILTER_DEBOUNCE_MS 300)
+		expect(await expectUnchanged(() => onGrid(page, el => el.filters))).toEqual({})
 		expect(await domEvents(page, 'filter-change', 'grid')).toEqual([])
 		await cdp.send('Input.insertText', { text: '漢字' })           // commit
 		await expect.poll(() => onGrid(page, el => el.filters)).toEqual({ name: '漢字' })

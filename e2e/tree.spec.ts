@@ -163,7 +163,7 @@ test.describe('cellContextMenu — predefined tree items', () => {
 		// Scroll the cell to the top of the viewport so the menu (which opens BELOW
 		// the click point) has room to render fully inside the viewport.
 		await locator.evaluate((el: Element) => el.scrollIntoView({ block: 'start' }))
-		await page.waitForTimeout(50)  // tiny settle so post-scroll bounds are stable
+		await page.evaluate(() => new Promise(requestAnimationFrame))  // one frame: the scroll event's re-render, so the bounds are the final ones
 		const box = await locator.boundingBox()
 		if (!box) throw new Error(`Could not get bounding box`)
 		const x = box.x + box.width / 2

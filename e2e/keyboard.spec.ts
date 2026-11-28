@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows, editorIn, dragSelect, loadFixture } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows, editorIn, dragSelect, loadFixture, expectUnchanged } from './fixtures'
 
 /**
  * Keyboard navigation in navigate mode — Home / End / PageUp / PageDown and their
@@ -182,8 +182,7 @@ test.describe('editing keys', () => {
 	test('a letter on a number column does not start editing', async ({ page }) => {
 		await cell(page, 0, 2).click()
 		await page.keyboard.press('a')
-		await page.waitForTimeout(150)
-		await expect(editorIn(cell(page, 0, 2))).toHaveCount(0)
+		expect(await expectUnchanged(() => editorIn(cell(page, 0, 2)).count())).toBe(0)
 		expect(await domEvents(page, 'cell-edit-start')).toEqual([])
 	})
 })
@@ -217,8 +216,8 @@ test.describe('Ctrl+G go to row', () => {
 		await page.keyboard.press('Escape')
 		await expect(gotoDialog(page)).toHaveCount(0)
 		await expect(cell(page, 4, 1)).toBeFocused({ timeout: 1500 })
-		await page.waitForTimeout(100)  // the focus-left check runs a frame later
-		expect(await focused(page)).toEqual([4, 1])
+		// the focus-left check runs a frame later: it must not drop the focused cell
+		expect(await expectUnchanged(() => focused(page))).toEqual([4, 1])
 	})
 
 	test('Cancel returns focus to the cell too', async ({ page }) => {
@@ -364,15 +363,13 @@ test.describe('rangeShortcuts', () => {
 	test('a disabled range shortcut does not fire', async ({ page }) => {
 		await dragSelect(page, 0, 1, 1, 1)
 		await page.keyboard.press('Control+Shift+X')
-		await page.waitForTimeout(150)
-		expect(await page.evaluate(() => (window as any).fixture.shortcuts)).toEqual([])
+		expect(await expectUnchanged(() => page.evaluate(() => (window as any).fixture.shortcuts))).toEqual([])
 		expect(await domEvents(page, 'action')).toEqual([])
 	})
 
 	test('without a selection the range shortcut does nothing', async ({ page }) => {
 		await cell(page, 0, 1).click()
 		await page.keyboard.press('Control+Shift+S')
-		await page.waitForTimeout(150)
-		expect(await page.evaluate(() => (window as any).fixture.shortcuts)).toEqual([])
+		expect(await expectUnchanged(() => page.evaluate(() => (window as any).fixture.shortcuts))).toEqual([])
 	})
 })

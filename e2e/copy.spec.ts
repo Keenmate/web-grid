@@ -62,7 +62,8 @@ test.describe('keyboard Ctrl+C', () => {
 		await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('denied')) })
 		await cell(page, 0, 1).click()
 		await page.keyboard.press('Control+c')
-		await page.waitForTimeout(150)
+		// the rejection is caught: core copyText() goes on to its execCommand('copy') fallback (the recorder's)
+		expect(await copied(page)).toBe('Apple')
 	})
 
 	test('a dragged cell range copies TSV (null → empty)', async ({ page }) => {

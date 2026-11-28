@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, header, onGrid, domEvents, clearEvents, waitForRows, loadFixture, attachFixtureInitScript } from './fixtures'
+import { test, expect, type Page, gridLocator, header, onGrid, domEvents, clearEvents, waitForRows, loadFixture, attachFixtureInitScript, expectUnchanged } from './fixtures'
 
 /**
  * Column order — drag reorder + `column-reorder`, `storage-key` +
@@ -111,8 +111,7 @@ test('a stored entry for a removed column is dropped on load', async ({ page }) 
 test('no storage-key: persist-column-order stores nothing', async ({ page }) => {
 	await dragHeader(page, 'nokey', 'qty', 'name')
 	await expect.poll(() => order(page, 'nokey')).toEqual(['id', 'qty', 'name', 'city'])
-	await page.waitForTimeout(100)
-	expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([])
+	expect(await expectUnchanged(() => page.evaluate(() => Object.keys(localStorage)))).toEqual([])
 })
 
 test('loadStateCallback gets { key } (+ context) and its state orders the columns', async ({ page }) => {
@@ -139,14 +138,12 @@ test('saveStateCallback gets { key, state } = the WHOLE state; localStorage unto
 
 test('isColumnReorderAllowed off: a header drag does not reorder (no event)', async ({ page }) => {
 	await dragHeader(page, 'locked', 'qty', 'name')
-	await page.waitForTimeout(150)
-	expect(await order(page, 'locked')).toEqual(['id', 'name', 'city', 'qty'])
+	expect(await expectUnchanged(() => order(page, 'locked'))).toEqual(['id', 'name', 'city', 'qty'])
 	expect(await domEvents(page, 'column-reorder', 'locked')).toEqual([])
 })
 
 test('removing allow-column-reorder turns drag reorder off', async ({ page }) => {
 	await onGrid(page, el => el.removeAttribute('allow-column-reorder'), 'persist')
 	await dragHeader(page, 'persist', 'qty', 'name')
-	await page.waitForTimeout(150)
-	expect(await order(page, 'persist')).toEqual(['id', 'name', 'city', 'qty'])
+	expect(await expectUnchanged(() => order(page, 'persist'))).toEqual(['id', 'name', 'city', 'qty'])
 })

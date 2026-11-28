@@ -74,8 +74,14 @@ test.describe('infinite-scroll row loader', () => {
 				containerElement.innerHTML = `<b class="own-loader">${context}</b>`
 			}
 		})
-		await page.locator(ROW_GRID).evaluate((el: any) => { el.hasMoreItems = true; el.shadowRoot.querySelector('.wg').scrollTop = 0 })
-		await page.waitForTimeout(100)
+		// back to the top, and the scroll event seen — else the next scroll ends where this one started (no event)
+		await page.locator(ROW_GRID).evaluate((el: any) => {
+			el.hasMoreItems = true
+			const scroller = el.shadowRoot.querySelector('.wg')
+			const scrolled = new Promise((resolve) => scroller.addEventListener('scroll', resolve, { once: true }))
+			scroller.scrollTop = 0
+			return scrolled
+		})
 		await scrollToLoadMore(page)
 		await expect(indicator(page).locator('.own-loader')).toHaveText('row')
 		await expect(indicator(page).locator('.page-loader')).toHaveCount(0)

@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, onGrid, waitForRows, header, loadFixture } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, onGrid, waitForRows, header, loadFixture, expectUnchanged, waitForAnimations } from './fixtures'
 
 /**
  * Row toolbar options — `toolbarTrigger` 'click' / 'button', `toolbarPosition`
@@ -26,7 +26,7 @@ async function openByClick(page: Page, r: number) {
 	await expect(toolbar(page)).toBeVisible()
 	// floating-ui positions asynchronously — wait for the final placement
 	await expect(toolbar(page)).toHaveCSS('visibility', 'visible')
-	await page.waitForTimeout(50)
+	await waitForAnimations(toolbar(page))
 }
 
 test.beforeEach(async ({ page }) => {
@@ -37,8 +37,7 @@ test.beforeEach(async ({ page }) => {
 test.describe('toolbarTrigger', () => {
 	test("'click': clicking a row opens its toolbar, clicking it again closes it; hover alone does nothing", async ({ page }) => {
 		await cell(page, 2, 1).hover()
-		await page.waitForTimeout(150)
-		await expect(toolbar(page)).toHaveCount(0)
+		expect(await expectUnchanged(() => toolbar(page).count())).toBe(0)
 		await openByClick(page, 2)
 		await toolbar(page).locator('[data-id="ping"]').click()
 		await expect.poll(() => page.evaluate(() => (window as any).fixture.pinged)).toBe(1)
@@ -53,8 +52,7 @@ test.describe('toolbarTrigger', () => {
 		const trigger = gridLocator(page).locator('.wg__toolbar-trigger[data-toolbar-trigger="1"]')
 		await expect(trigger).toBeVisible()
 		await cell(page, 1, 1).click()  // a plain row click does not open it in button mode
-		await page.waitForTimeout(100)
-		await expect(toolbar(page)).toHaveCount(0)
+		expect(await expectUnchanged(() => toolbar(page).count())).toBe(0)
 		await trigger.click()
 		await expect(toolbar(page)).toBeVisible()
 		await trigger.click()
@@ -113,8 +111,7 @@ test.describe('toolbarPosition', () => {
 		await expect(gridLocator(page).locator('thead th.wg__inline-actions-header')).toHaveCount(1)
 		await expect(gridLocator(page).locator('tr[data-row-index="0"] .wg__inline-actions-cell [data-id="ping"]')).toHaveCount(1)
 		await cell(page, 0, 1).click()
-		await page.waitForTimeout(100)
-		await expect(toolbar(page)).toHaveCount(0)
+		expect(await expectUnchanged(() => toolbar(page).count())).toBe(0)
 		// columnHeaders.inlineActions relabels the header
 		await onGrid(page, el => el.setAttribute('labels', '{"columnHeaders.inlineActions":"Ops"}'))
 		await expect(gridLocator(page).locator('thead th.wg__inline-actions-header')).toHaveText('Ops')

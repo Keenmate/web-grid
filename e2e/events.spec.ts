@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, header, onGrid, eventsOf, domEvents, clearEvents, attachEventRecorder, getRecordedEvents, waitForRows, editorIn, dragSelect, loadFixture } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, header, onGrid, eventsOf, domEvents, clearEvents, attachEventRecorder, getRecordedEvents, waitForRows, editorIn, dragSelect, loadFixture, expectUnchanged } from './fixtures'
 
 /**
  * Events — `cell-edit-start`, `cell-edit-cancel`, `cell-selection-change`,
@@ -257,8 +257,7 @@ test('row-delete: beforeActionCallback returning false vetoes Ctrl+Delete (no re
 	await onGrid(page, el => { el.beforeActionCallback = (d: any) => d.action !== 'delete' })
 	await cell(page, 1, 1).click()
 	await page.keyboard.press('Control+Delete')
-	await page.waitForTimeout(100)
-	await expect(gridLocator(page).locator('tbody tr.wg__row')).toHaveCount(3)
+	expect(await expectUnchanged(() => gridLocator(page).locator('tbody tr.wg__row').count())).toBe(3)
 	expect(await domEvents(page, 'row-delete')).toEqual([])
 })
 

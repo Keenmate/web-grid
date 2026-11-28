@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, gridLocator, header, dispatchContextMenu, loadFixture } from './fixtures'
+import { test, expect, Page, Locator, gridLocator, header, dispatchContextMenu, loadFixture, attachEventRecorder, getRecordedEvents } from './fixtures'
 
 /**
  * E2E coverage for column resize + drag-to-reorder
@@ -394,9 +394,11 @@ test.describe('column resize — touch (#grid)', () => {
 		const box = (await resizeHandle(page, 'grid', 'name').boundingBox())!
 		const x = box.x + box.width / 2
 		const y = box.y + box.height / 2
+		await attachEventRecorder(resizeHandle(page, 'grid', 'name'), ['pointerdown'], { mapDetail: (_detail, event) => (event as PointerEvent).pointerType })
 		const cdp = await page.context().newCDPSession(page)
 		await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
-		await page.waitForTimeout(300) // a moment on the handle (CDP delivers the pointerdown late; a quicker move reads as a scroll)
+		// CDP delivers the pointerdown late; a move before it reads as a scroll
+		await expect.poll(async () => (await getRecordedEvents(page, 'pointerdown')).map((e) => e.detail)).toEqual(['touch'])
 		for (let dx = 10; dx <= 70; dx += 10) {
 			await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx, y }] })
 		}
@@ -465,9 +467,12 @@ test.describe('column reorder — touch (#gridReorder)', () => {
 		const sx = sbox.x + 20
 		const y = sbox.y + sbox.height / 2
 		const tx = dbox.x + dbox.width / 2
+		await attachEventRecorder(header(page, 'gridReorder', 'email'), ['pointerdown'], { mapDetail: (_detail, event) => (event as PointerEvent).pointerType })
+		await page.clock.install()
 		const cdp = await page.context().newCDPSession(page)
 		await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: sx, y }] })
-		await page.waitForTimeout(600) // the long press
+		await expect.poll(async () => (await getRecordedEvents(page, 'pointerdown')).map((e) => e.detail)).toEqual(['touch'])
+		await page.clock.fastForward(300) // the long press (core createPointerDrag longPressMs: 300)
 		for (let i = 1; i <= 10; i++) {
 			await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: sx + ((tx - sx) * i) / 10, y }] })
 		}

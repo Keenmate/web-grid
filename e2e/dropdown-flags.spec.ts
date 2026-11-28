@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows, loadFixture } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows, loadFixture, expectUnchanged } from './fixtures'
 
 /**
  * Dropdown / checkbox flags — `dropdownToggleVisibility` (grid + column),
@@ -44,8 +44,7 @@ test.describe('shouldOpenDropdownOnFocus', () => {
 	test('false (markup): focusing a select cell does not open the dropdown', async ({ page }) => {
 		await cell(page, 0, 1).click()
 		await expect(cell(page, 0, 1)).toBeFocused()
-		await page.waitForTimeout(150)
-		await expect(dropdown(page)).toHaveCount(0)
+		expect(await expectUnchanged(() => dropdown(page).count())).toBe(0)
 	})
 
 	test('true: focusing a select cell opens its dropdown', async ({ page }) => {
@@ -61,8 +60,7 @@ test.describe('shouldOpenDropdownOnEnter', () => {
 	test('grid default false: Enter on a select cell does not open it', async ({ page }) => {
 		await cell(page, 0, 1).click()
 		await page.keyboard.press('Enter')
-		await page.waitForTimeout(150)
-		await expect(dropdown(page)).toHaveCount(0)
+		expect(await expectUnchanged(() => dropdown(page).count())).toBe(0)
 	})
 
 	test('column true: Enter opens that column\'s dropdown', async ({ page }) => {
@@ -100,8 +98,7 @@ test.describe('checkbox', () => {
 
 	test('isCheckboxAlwaysEditable off (default): a click on the checkbox only focuses the cell', async ({ page }) => {
 		await cell(page, 1, 2).locator('input[type="checkbox"]').click({ force: true })
-		await page.waitForTimeout(150)
-		expect(await onGrid(page, el => el.getRowDraft(1))).toBeUndefined()
+		expect(await expectUnchanged(() => onGrid(page, el => el.getRowDraft(1)))).toBeUndefined()
 		await expect(cell(page, 1, 2).locator('input[type="checkbox"]')).toBeDisabled()
 	})
 })

@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, loadFixture } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, loadFixture, expectUnchanged } from './fixtures'
 
 /**
  * Characterization of every way an open date editor (the cell datepicker) closes
@@ -70,6 +70,15 @@ async function snap(page: Page, id: string, row: number, col: number): Promise<E
 	}, [id, row, col] as const)
 }
 
+/** Two rendered frames: the grid's rAF-deferred work (focus moves, scroll-into-view, flags) has run. */
+const nextFrames = (page: Page) => page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))))
+
+/** `read()` reaches `want`, then holds it for expectUnchanged's window: no late event / close / revert. */
+async function expectSettled<T>(read: () => Promise<T>, want: T): Promise<void> {
+	await expect.poll(read).toEqual(want)
+	expect(await expectUnchanged(read)).toEqual(want)
+}
+
 /** Load the page, focus the cell, F2 → its date editor + picker are open. */
 async function openEditor(page: Page, id: string, row: number, col: number): Promise<void> {
 	await loadFixture(page, PAGE)
@@ -79,8 +88,9 @@ async function openEditor(page: Page, id: string, row: number, col: number): Pro
 	await page.keyboard.press('F2')
 	await expect(gridLocator(page, id).locator('.wg-datepicker')).toHaveCount(1)
 	await expect(gridLocator(page, id).locator('.wg-datepicker')).toBeVisible()
-	// Let the opening frames pass (scroll-into-view, rAF flags, the deferred outside-press listener)
-	await page.waitForTimeout(100)
+	await expect.poll(async () => (await snap(page, id, row, col)).focus).toBe(`${row}:${col}/editor`)
+	// Let the opening frames pass (scroll-into-view, rAF flags) before the close path runs
+	await nextFrames(page)
 }
 
 /** The close paths. */
@@ -125,8 +135,12 @@ const ACTIONS: Record<string, (page: Page, id: string) => Promise<void>> = {
 	},
 	/** Re-render, then Enter: the reopened picker picks the (typed) date. */
 	itemsReplacedEnter: async (page, id) => {
+		// mark the editor about to be replaced: the reopened picker sits on a new one
+		await gridLocator(page, id).locator('.wg__date-input').evaluate((input) => { input.dataset.replaced = '' })
 		await ACTIONS.itemsReplaced(page, id)
-		await page.waitForTimeout(300)
+		await expect(gridLocator(page, id).locator('.wg__date-input:not([data-replaced])')).toBeFocused()
+		await expect(gridLocator(page, id).locator('.wg-datepicker')).toBeVisible()
+		await nextFrames(page)
 		await page.keyboard.press('Enter')
 	},
 	/** `el.items` replaced by 2 rows (#vgrid: 1) while open: the edited row (index 3 / 1) no longer exists. */
@@ -223,15 +237,15 @@ test.describe('date editor close paths (characterization)', () => {
 			await openEditor(page, id, row, col)
 			const [, typing, action] = /^(?:(typed|bad|partial):)?(.+)$/.exec(path)!
 			if (typing) {
-				await gridLocator(page, id).locator('.wg__date-input').fill(typing === 'bad' ? BAD : typing === 'partial' ? PARTIAL : TYPED)
-				await page.waitForTimeout(100)
+				const text = typing === 'bad' ? BAD : typing === 'partial' ? PARTIAL : TYPED
+				await gridLocator(page, id).locator('.wg__date-input').fill(text)
+				await expect(gridLocator(page, id).locator('.wg__date-input')).toHaveValue(text)
 			}
 			await ACTIONS[action](page, id)
-			await page.waitForTimeout(300)
 			const want = expected.focus === 'OUTSIDE'
 				? { ...expected, focus: browserName === 'webkit' ? 'body' : 'button#outside' }
 				: expected
-			expect(await snap(page, id, row, col)).toEqual(want)
+			await expectSettled(() => snap(page, id, row, col), want)
 		})
 	}
 })
@@ -252,13 +266,14 @@ test.describe("date editor: a move's scroll saves, a user scroll cancels", () =>
 			if (maxWidth) g.style.maxWidth = maxWidth
 			if (scrollTop) (g.shadowRoot!.querySelector('.wg') as HTMLElement).scrollTop = scrollTop
 		}, setup)
-		await page.waitForTimeout(100)
+		await nextFrames(page) // the scroll event / resize has been handled before the edit opens
 		await cell(page, 'grid', row, 1).click()
 		await page.keyboard.press('F2')
 		await expect(gridLocator(page, 'grid').locator('.wg-datepicker')).toBeVisible()
-		await page.waitForTimeout(100)
+		await expect(gridLocator(page, 'grid').locator('.wg__date-input')).toBeFocused()
+		await nextFrames(page)
 		await gridLocator(page, 'grid').locator('.wg__date-input').fill(TYPED)
-		await page.waitForTimeout(100)
+		await expect(gridLocator(page, 'grid').locator('.wg__date-input')).toHaveValue(TYPED)
 	}
 
 	/** The grid body's scroll position. */
@@ -284,33 +299,29 @@ test.describe("date editor: a move's scroll saves, a user scroll cancels", () =>
 	test('clicking a partly visible cell that starts its own edit saves, the grid scrolls it in', async ({ page }) => {
 		await openTyped(page, 3, { scrollTop: 18 }) // row 7 half visible
 		await clickVisiblePart(page, 7, 3) // tag: a select, its dropdown opens
-		await page.waitForTimeout(300)
-		expect((await scrollPos(page)).top).toBeGreaterThan(18)
-		expect(await snap(page, 'grid', 3, 1)).toEqual({ picker: 0, editing: ['7:3'], focus: '7:3/editor', value: TYPED, events: ['cell-edit-start(3.due)', `row-change(3.due=${TYPED})`, 'cell-edit-start(7.tag)'] })
+		await expect.poll(async () => (await scrollPos(page)).top).toBeGreaterThan(18)
+		await expectSettled(() => snap(page, 'grid', 3, 1), { picker: 0, editing: ['7:3'], focus: '7:3/editor', value: TYPED, events: ['cell-edit-start(3.due)', `row-change(3.due=${TYPED})`, 'cell-edit-start(7.tag)'] })
 	})
 
 	test('clicking a partly visible read-only cell saves, the grid scrolls it in', async ({ page }) => {
 		await openTyped(page, 3, { scrollTop: 18 })
 		await clickVisiblePart(page, 7, 0)
-		await page.waitForTimeout(300)
-		expect((await scrollPos(page)).top).toBeGreaterThan(18)
-		expect(await snap(page, 'grid', 3, 1)).toEqual({ picker: 0, editing: [], focus: '7:0', value: TYPED, events: ['cell-edit-start(3.due)', `row-change(3.due=${TYPED})`] })
+		await expect.poll(async () => (await scrollPos(page)).top).toBeGreaterThan(18)
+		await expectSettled(() => snap(page, 'grid', 3, 1), { picker: 0, editing: [], focus: '7:0', value: TYPED, events: ['cell-edit-start(3.due)', `row-change(3.due=${TYPED})`] })
 	})
 
 	test('Tab into a column out of view saves, the grid scrolls it in', async ({ page }) => {
 		await openTyped(page, 3, { maxWidth: '280px' }) // the note column is cut off
 		await page.keyboard.press('Tab')
-		await page.waitForTimeout(300)
-		expect((await scrollPos(page)).left).toBeGreaterThan(0)
-		expect(await snap(page, 'grid', 3, 1)).toEqual({ picker: 0, editing: [], focus: '3:2', value: TYPED, events: ['cell-edit-start(3.due)', `row-change(3.due=${TYPED})`] })
+		await expect.poll(async () => (await scrollPos(page)).left).toBeGreaterThan(0)
+		await expectSettled(() => snap(page, 'grid', 3, 1), { picker: 0, editing: [], focus: '3:2', value: TYPED, events: ['cell-edit-start(3.due)', `row-change(3.due=${TYPED})`] })
 	})
 
 	test('Enter into a row out of view saves, the grid scrolls it in', async ({ page }) => {
 		await openTyped(page, 6, {}) // row 7 is below the fold
 		await page.keyboard.press('Enter')
-		await page.waitForTimeout(300)
-		expect((await scrollPos(page)).top).toBeGreaterThan(0)
-		expect(await snap(page, 'grid', 6, 1)).toEqual({ picker: 0, editing: [], focus: '7:1', value: TYPED, events: ['cell-edit-start(6.due)', `row-change(6.due=${TYPED})`] })
+		await expect.poll(async () => (await scrollPos(page)).top).toBeGreaterThan(0)
+		await expectSettled(() => snap(page, 'grid', 6, 1), { picker: 0, editing: [], focus: '7:1', value: TYPED, events: ['cell-edit-start(6.due)', `row-change(6.due=${TYPED})`] })
 	})
 
 	test('a user wheel scroll with no move cancels', async ({ page }) => {
@@ -318,9 +329,8 @@ test.describe("date editor: a move's scroll saves, a user scroll cancels", () =>
 		const box = (await cell(page, 'grid', 2, 3).boundingBox())!
 		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
 		await page.mouse.wheel(0, 150)
-		await page.waitForTimeout(300)
-		expect((await scrollPos(page)).top).toBeGreaterThan(0)
-		expect(await snap(page, 'grid', 3, 1)).toEqual({ picker: 0, editing: [], focus: '3:1', value: '2026-06-13', events: ['cell-edit-start(3.due)', 'cell-edit-cancel(3.due)'] })
+		await expect.poll(async () => (await scrollPos(page)).top).toBeGreaterThan(0)
+		await expectSettled(() => snap(page, 'grid', 3, 1), { picker: 0, editing: [], focus: '3:1', value: '2026-06-13', events: ['cell-edit-start(3.due)', 'cell-edit-cancel(3.due)'] })
 	})
 })
 
@@ -338,32 +348,32 @@ test.describe('date editor: another cell\'s in-cell button saves the open edit',
 		if (col === 1) {
 			await page.keyboard.press('F2')
 			await expect(gridLocator(page, 'grid').locator('.wg-datepicker')).toBeVisible()
-			await page.waitForTimeout(100)
+			await expect(gridLocator(page, 'grid').locator('.wg__date-input')).toBeFocused()
+			await nextFrames(page)
 			await gridLocator(page, 'grid').locator('.wg__date-input').fill(text)
+			await expect(gridLocator(page, 'grid').locator('.wg__date-input')).toHaveValue(text)
 		} else {
 			const input = cell(page, 'grid', row, col).locator('input')
 			await expect(input).toBeFocused()
 			await input.fill(text)
+			await expect(input).toHaveValue(text)
 		}
-		await page.waitForTimeout(100)
 	}
 
 	/** The open dropdowns (the grid's cell dropdown panel). */
-	const dropdowns = (page: Page) => gridLocator(page, 'grid').locator('.wg__dropdown:visible').count()
+	const dropdowns = (page: Page) => gridLocator(page, 'grid').locator('.wg__dropdown:visible')
 
 	test('text edit → another cell\'s date trigger: saves the text, opens the picker there', async ({ page }) => {
 		await openTypedEdit(page, 3, 2, 'typed')
 		await cell(page, 'grid', 5, 1).locator('.wg__date-trigger').click()
-		await page.waitForTimeout(300)
-		expect(await snap(page, 'grid', 3, 2)).toEqual({ picker: 1, editing: ['5:1'], focus: '5:1/editor', value: 'typed', events: ['cell-edit-start(3.note)', 'row-change(3.note=typed)', 'cell-edit-start(5.due)'] })
+		await expectSettled(() => snap(page, 'grid', 3, 2), { picker: 1, editing: ['5:1'], focus: '5:1/editor', value: 'typed', events: ['cell-edit-start(3.note)', 'row-change(3.note=typed)', 'cell-edit-start(5.due)'] })
 	})
 
 	test('text edit → another cell\'s select toggle: saves the text, opens the dropdown there', async ({ page }) => {
 		await openTypedEdit(page, 3, 2, 'typed')
 		await cell(page, 'grid', 5, 3).locator('.wg__select-toggle').click()
-		await page.waitForTimeout(300)
-		expect(await snap(page, 'grid', 3, 2)).toEqual({ picker: 0, editing: ['5:3'], focus: '5:3/editor', value: 'typed', events: ['cell-edit-start(3.note)', 'row-change(3.note=typed)', 'cell-edit-start(5.tag)'] })
-		expect(await dropdowns(page)).toBe(1)
+		await expectSettled(() => snap(page, 'grid', 3, 2), { picker: 0, editing: ['5:3'], focus: '5:3/editor', value: 'typed', events: ['cell-edit-start(3.note)', 'row-change(3.note=typed)', 'cell-edit-start(5.tag)'] })
+		await expect(dropdowns(page)).toHaveCount(1)
 	})
 
 	test('typed date → another cell\'s date trigger: saves the date, opens the picker there', async ({ page }) => {
@@ -371,15 +381,13 @@ test.describe('date editor: another cell\'s in-cell button saves the open edit',
 		// row 2: above the picker. Row 6's trigger is under the open picker: no user can click it, and
 		// Playwright's actionability retry would scroll the grid first (a scroll with no move: cancel)
 		await cell(page, 'grid', 2, 1).locator('.wg__date-trigger').click()
-		await page.waitForTimeout(300)
-		expect(await snap(page, 'grid', 3, 1)).toEqual({ picker: 1, editing: ['2:1'], focus: '2:1/editor', value: TYPED, events: ['cell-edit-start(3.due)', `row-change(3.due=${TYPED})`, 'cell-edit-start(2.due)'] })
+		await expectSettled(() => snap(page, 'grid', 3, 1), { picker: 1, editing: ['2:1'], focus: '2:1/editor', value: TYPED, events: ['cell-edit-start(3.due)', `row-change(3.due=${TYPED})`, 'cell-edit-start(2.due)'] })
 	})
 
 	test('typed date → another cell\'s select toggle: saves the date, opens the dropdown there', async ({ page }) => {
 		await openTypedEdit(page, 3, 1, TYPED)
 		await cell(page, 'grid', 2, 3).locator('.wg__select-toggle').click() // row 2: above the picker
-		await page.waitForTimeout(300)
-		expect(await snap(page, 'grid', 3, 1)).toEqual({ picker: 0, editing: ['2:3'], focus: '2:3/editor', value: TYPED, events: ['cell-edit-start(3.due)', `row-change(3.due=${TYPED})`, 'cell-edit-start(2.tag)'] })
-		expect(await dropdowns(page)).toBe(1)
+		await expectSettled(() => snap(page, 'grid', 3, 1), { picker: 0, editing: ['2:3'], focus: '2:3/editor', value: TYPED, events: ['cell-edit-start(3.due)', `row-change(3.due=${TYPED})`, 'cell-edit-start(2.tag)'] })
+		await expect(dropdowns(page)).toHaveCount(1)
 	})
 })

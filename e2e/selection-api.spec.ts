@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows, loadFixture } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows, loadFixture, expectUnchanged } from './fixtures'
 
 /**
  * Selection API + `cellSelectionMode` — `selectRow` (replace / toggle / range),
@@ -111,16 +111,14 @@ test.describe('cellSelectionMode', () => {
 	test("'none': a drag selects nothing, no event", async ({ page }) => {
 		await onGrid(page, el => el.setAttribute('cell-selection-mode', 'none'))
 		await drag(page, [0, 1], [2, 2])
-		await page.waitForTimeout(100)
-		await expect(inRange(page)).toHaveCount(0)
+		expect(await expectUnchanged(() => inRange(page).count())).toBe(0)
 		expect(await domEvents(page, 'cell-selection-change')).toEqual([])
 	})
 
 	test("'shift': a plain drag does not select, a Shift+drag does", async ({ page }) => {
 		await onGrid(page, el => { el.cellSelectionMode = 'shift' })
 		await drag(page, [0, 1], [2, 2])
-		await page.waitForTimeout(100)
-		await expect(inRange(page)).toHaveCount(0)
+		expect(await expectUnchanged(() => inRange(page).count())).toBe(0)
 		await drag(page, [1, 0], [3, 1], true)
 		await expect(inRange(page)).toHaveCount(6)
 	})

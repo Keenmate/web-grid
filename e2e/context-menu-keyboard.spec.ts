@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, gridLocator, cell, header, menuRoot, dispatchContextMenu, loadFixture } from './fixtures'
+import { test, expect, Page, Locator, gridLocator, cell, header, menuRoot, dispatchContextMenu, loadFixture, expectUnchanged } from './fixtures'
 
 /**
  * Keyboard, ARIA and dismiss behaviour of the cell / header menus (core
@@ -72,7 +72,7 @@ test.describe('cell menu — keyboard (contextmenu.html #grid)', () => {
 	// G21: the browser raises its own `contextmenu` for the keyboard (Chromium: the ContextMenu key on keyup,
 	// Shift+F10 unless its keydown was prevented; `button` -1). Core openMenu swallows it while the menu it
 	// belongs to is open — no native menu on top, no re-open. A real right-click still opens the grid's menu.
-	test('Shift+F10 / ContextMenu key: no native menu on top of the grid menu; a right-click still works (G21)', async ({ page }) => {
+	test('Shift+F10 / ContextMenu key: no native menu on top of the grid menu; a right-click still works (G21)', async ({ page, browserName }) => {
 		await page.evaluate(() => {
 			const w = (window as any).fixture
 			w.nativeMenus = []
@@ -88,9 +88,9 @@ test.describe('cell menu — keyboard (contextmenu.html #grid)', () => {
 			await page.keyboard.press(key)
 			await expect(menuRoot(page)).toBeVisible()
 			await expect.poll(() => focusedItem(page, 'grid')).toBe('view')
-			await page.waitForTimeout(100)
-			const events = await nativeMenus()
-			if (key === 'ContextMenu') expect(events.length).toBeGreaterThan(0)  // Chromium fires it on keyup
+			// Chromium fires a native contextmenu on the key's keyup (Firefox under Playwright fires none)
+			if (key === 'ContextMenu' && browserName === 'chromium') await expect.poll(async () => (await nativeMenus()).length).toBeGreaterThan(0)
+			const events = await expectUnchanged(nativeMenus)  // a late native contextmenu would show up here too
 			expect(events.every((e: { button: number; isPrevented: boolean }) => e.button !== 2 && e.isPrevented)).toBe(true)
 			await expect(menuRoot(page)).toHaveCount(1)
 			await page.keyboard.press('Escape')
