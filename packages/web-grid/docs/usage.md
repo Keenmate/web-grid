@@ -470,6 +470,7 @@ goes through core `renderIcon` (SPEC §12.33), first match wins:
 | Name | Where | Grid's own icon |
 |---|---|---|
 | `add`, `delete` | row toolbar / inline row actions | built-in names → the theme's `--base-icon-add` / `--base-icon-delete` (+ / trash can) |
+| `close` | the ✕ of the phone editor sheets (dropdown, date) — core sheet header | built-in name → `--wg-sheet-close-icon` / `--base-icon-close` |
 | `duplicate`, `move-up`, `move-down` | row toolbar / inline row actions | SVG |
 | `expand-node`, `collapse-node` | cell menu (tree) | `▾` `▸` |
 | `expand-subtree`, `collapse-subtree`, `expand-all`, `collapse-all` | cell menu (tree) | `⇊` `⇈` `⤓` `⤒` |

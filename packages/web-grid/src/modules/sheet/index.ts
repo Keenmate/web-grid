@@ -34,12 +34,14 @@ export interface SheetHeaderOptions {
 	closeCallback: () => void
 	/** A search field (combobox / autocomplete): its placeholder + initial text. */
 	search?: { placeholder: string; value: string }
+	/** The grid element: the close button is then the icon `close` (core renderIcon — `el.icons.close` / page icons replace it). */
+	host?: Element | null
 }
 
 /**
  * Build the sheet header: core's `.km-sheet-header` (+ `.wg__sheet-header`) with the title
  * (`.km-sheet-title wg__sheet-title`), the close button (`.km-sheet-close wg__sheet-close`: no
- * text, the ✕ is core's masked `--base-icon-close`) and the optional `.wg__sheet-search` input
+ * text, the ✕ is the icon `close`, replaceable through the grid's `icons`) and the optional `.wg__sheet-search` input
  * on its own row. Core's `SHEET_CHROME_CSS` is adopted when the session starts (`startSheetModal`).
  */
 export function buildSheetHeader(options: SheetHeaderOptions): HTMLElement {
@@ -47,6 +49,7 @@ export function buildSheetHeader(options: SheetHeaderOptions): HTMLElement {
 		title: options.title,
 		closeLabel: options.closeLabel,
 		closeCallback: options.closeCallback,
+		host: options.host,
 	})
 	header.classList.add('wg__sheet-header')
 	title?.classList.add('wg__sheet-title')

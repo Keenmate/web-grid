@@ -365,6 +365,7 @@ function enterDropdownSheet<T>(ctx: GridHost<T>, panel: HTMLElement): void {
 		closeLabel: ctx[GRID_ENGINE].labels['ariaLabels.closeSheet'],
 		closeCallback: () => closeDropdownSheet(ctx, panel),
 		search: typed ? { placeholder: ctx[GRID_ENGINE].labels['placeholders.search'], value: typed.value } : undefined,
+		host: ctx.shadow.host,
 	})
 	// The sheet's search types into the cell's own input: the grid filters / searches as before
 	const search = header.querySelector('.wg__sheet-search') as HTMLInputElement | null

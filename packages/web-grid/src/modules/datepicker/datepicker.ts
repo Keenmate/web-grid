@@ -586,6 +586,8 @@ export class DatePicker {
 			title,
 			closeLabel: this.options.sheetCloseLabel ?? 'Close',
 			closeCallback: () => this.closeAs('close'),
+			// The grid element (the picker lives in its shadow root): the ✕ follows the grid's `icons`
+			host: (() => { const root = this.element!.getRootNode(); return root instanceof ShadowRoot ? root.host : null })(),
 		})
 		const panel = this.element
 		// Un-anchored first (core puts back the inline position it found), then the anchored
