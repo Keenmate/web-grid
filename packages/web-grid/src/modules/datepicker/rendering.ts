@@ -366,11 +366,11 @@ export function updateRollingSelectorSelection(
 
 /**
  * Scroll the rolling year / month lists so the selected items sit in the middle — inside each list only
- * (core scrollIntoContainer, instant: the lists just opened), never the page.
+ * (core scrollIntoContainer, 'instant': the lists just opened — 'auto' would follow the list's CSS smooth scroll), never the page.
  */
 export function scrollRollingSelectorToSelection(container: HTMLElement): void {
 	for (const selected of container.querySelectorAll<HTMLElement>('[data-year].wg-datepicker__rolling-item--selected, [data-month].wg-datepicker__rolling-item--selected')) {
 		const list = selected.parentElement
-		if (list) scrollIntoContainer(selected, { block: 'center', container: list, behavior: 'auto' })
+		if (list) scrollIntoContainer(selected, { block: 'center', container: list, behavior: 'instant' })
 	}
 }

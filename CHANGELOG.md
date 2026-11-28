@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 A major: the callback, event and item API below is breaking, so
 `^1.x` consumers (web-grid-showcase `^1.0.0`) must not auto-pull it.
 
+### Fixed — the date picker's year / month lists open centred in Safari (2026-11-29)
+- The rolling year / month lists scrolled to the selection with `behavior: 'auto'`, which follows the lists' CSS
+  smooth scroll: WebKit animated from the top (the selected year sat ~220px off-centre right after opening).
+  The opening position is now `'instant'`.
+
 ### Added — the sheet close button follows `icons` (core 1.0.0-rc28 `createSheetHeader({ host })`) (2026-11-28)
 - The phone editor sheets' ✕ (dropdown, date) is the icon `close` (core `renderIcon`): `el.icons` / `window.components.icons` / the icon hooks replace it;
   unset → the same built-in ✕ as before (the `--*-sheet-close-icon` variable still applies).
