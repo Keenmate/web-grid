@@ -113,7 +113,7 @@ export function createColumnReorder<T>(ctx: GridHost<T>, host: HTMLElement): Poi
 			ctx.shadow.querySelector('.wg')?.appendChild(indicator)
 			state.dropIndicator = indicator
 		},
-		moveCallback: ({ x, y }) => {
+		onDragMove: ({ x, y }) => {
 			if (!state) return
 			placeGhost(x, y)
 			const dropIndex = findDropIndex(ctx, x)
@@ -122,7 +122,7 @@ export function createColumnReorder<T>(ctx: GridHost<T>, host: HTMLElement): Poi
 				updateDropIndicator(ctx, state.dropIndicator, dropIndex)
 			}
 		},
-		dropCallback: () => {
+		onDrop: () => {
 			if (!state) return
 			const { field, fromIndex, currentDropIndex: toIndex } = state
 			cleanup()
@@ -146,7 +146,7 @@ export function createColumnReorder<T>(ctx: GridHost<T>, host: HTMLElement): Poi
 				flags.isJustCompleted = false
 			})
 		},
-		cancelCallback: () => cleanup()
+		onDragCancel: () => cleanup()
 	})
 }
 

@@ -507,7 +507,7 @@ export class DatePicker {
 			},
 			shouldCloseOnResize: false,
 			overlayGroup: this.options.overlayGroup,
-			closeCallback: (reason) => this.handlePopoverClose(popover, reason),
+			onClose: (reason) => this.handlePopoverClose(popover, reason),
 		})
 		this.popover = popover
 		popover.open()

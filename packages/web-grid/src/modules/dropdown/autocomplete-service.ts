@@ -19,8 +19,8 @@ export class AutocompleteService {
 	#hooks: AutocompleteHooks | null = null
 	readonly #runner: AsyncRunner = createAsyncRunner({
 		debounceMs: () => this.#debounceMs,
-		loadingChangeCallback: (isLoading) => this.#hooks?.onLoadingChange(isLoading),
-		errorCallback: (error) => this.#hooks?.onError(error)
+		onLoadingChange: (isLoading) => this.#hooks?.onLoadingChange(isLoading),
+		onError: (error) => this.#hooks?.onError(error)
 	})
 
 	/** True while an async search is running — the dropdown shows "Searching…". */

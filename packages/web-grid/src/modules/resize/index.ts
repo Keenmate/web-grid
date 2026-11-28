@@ -80,10 +80,10 @@ export function createColumnResize<T>(ctx: GridHost<T>, host: HTMLElement): Poin
 			ctx.shadow.querySelector('.wg')?.classList.add('wg--resizing')
 			source.classList.add('wg__resize-handle--active')
 		},
-		moveCallback: ({ x }) => {
+		onDragMove: ({ x }) => {
 			if (state) previewWidth(ctx, state, widthAt(state, x))
 		},
-		dropCallback: ({ x }) => {
+		onDrop: ({ x }) => {
 			if (!state) return
 			const { field, startWidth } = state
 			const newWidthStr = `${widthAt(state, x)}px`
@@ -103,7 +103,7 @@ export function createColumnResize<T>(ctx: GridHost<T>, host: HTMLElement): Poin
 			// Persisted UI state (storage-key + persist-column-widths; core state store)
 			if (ctx[GRID_ENGINE].shouldPersistColumnWidths) ctx[GRID_ENGINE].savePersistedState()
 		},
-		cancelCallback: () => {
+		onDragCancel: () => {
 			// Escape / a cancelled pointer: back to the width it had
 			if (state) previewWidth(ctx, state, state.startWidth)
 			state = null

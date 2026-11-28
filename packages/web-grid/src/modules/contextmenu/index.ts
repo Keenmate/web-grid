@@ -75,7 +75,7 @@ export function openGridMenu<T, Ctx>(host: GridHost<T>, spec: GridMenuSpec<Ctx>)
 		returnFocusTo: spec.returnFocusTo ?? null,
 		shouldFocusFirst: spec.shouldFocusFirst,
 		title: spec.title,
-		closeCallback: () => {
+		onClose: () => {
 			if (host.menu === menu) host.menu = null
 		}
 	})

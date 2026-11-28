@@ -160,7 +160,7 @@ export function renderDropdown<T>(
 		// and so does the overlay the grid lives in ('parent'); both save the edit. Escape / outside
 		// clicks stay the grid's own.
 		overlayGroup: ctx.overlayGroup || undefined,
-		closeCallback: (reason) => onDropdownClose(ctx, dropdown, reason, edited),
+		onClose: (reason) => onDropdownClose(ctx, dropdown, reason, edited),
 	})
 	popovers.set(dropdown, popover)
 	popover.open()

@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 A major: the callback, event and item API below is breaking, so
 `^1.x` consumers (web-grid-showcase `^1.0.0`) must not auto-pull it.
 
+### Internal — core 1.0.0-rc28 option renames (rulebook D-NC-26 revised) (2026-11-28)
+- Core option fields renamed in core rc28 (`on*` = an event, `*Callback` = the component relies on it): context menu `openMenu` `onClose`, cell dropdown / datepicker `createPopover` `onClose`, autocomplete `createAsyncRunner` `onLoadingChange` / `onError`, column reorder / resize `createPointerDrag` `onDragMove` / `onDrop` / `onDragCancel`. No behaviour change.
+
 ### Changed — cleanup round (2026-11-28)
 - Docs: the browser floor is Chrome / Edge 123+, Firefox 128+, Safari 18+ (README, release notes, `ai/basic-setup.txt`)
   — core rc27's menu / dialog / sheet fallbacks use CSS relative colours (`oklch(from …)`); was Firefox 120+ / Safari 17.5+.
