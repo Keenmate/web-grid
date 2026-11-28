@@ -27,6 +27,10 @@
 	<pre data-testid="column-order-log"></pre>
 
 	<script type="module">
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		ensureFixtureHooks()
+
 		import '@keenmate/web-grid'
 		import { installEventLog } from './event-log.js'
 
@@ -53,12 +57,12 @@
 		installEventLog(late, 'column-order', ['column-reorder'])
 
 		// #cb — the page keeps the state (in-memory sink, pre-seeded: city first + a foreign key)
-		window.__loadCalls = []
-		window.__saveCalls = []
-		window.__sink = window.__seed ?? { columnOrder: [{ field: 'city', order: 0 }, { field: 'id', order: 1 }, { field: 'name', order: 2 }, { field: 'qty', order: 3 }], note: 'kept' }
+		window.fixture.loadCalls = []
+		window.fixture.saveCalls = []
+		window.fixture.sink = window.fixture.seed ?? { columnOrder: [{ field: 'city', order: 0 }, { field: 'id', order: 1 }, { field: 'name', order: 2 }, { field: 'qty', order: 3 }], note: 'kept' }
 		const cb = document.getElementById('cb')
-		cb.loadStateCallback = (ctx) => { window.__loadCalls.push({ key: ctx.key, hasContext: ctx.element === cb && !!ctx.controller }); return window.__sink }
-		cb.saveStateCallback = (ctx) => { window.__saveCalls.push({ key: ctx.key, state: ctx.state }); window.__sink = ctx.state }
+		cb.loadStateCallback = (ctx) => { window.fixture.loadCalls.push({ key: ctx.key, hasContext: ctx.element === cb && !!ctx.controller }); return window.fixture.sink }
+		cb.saveStateCallback = (ctx) => { window.fixture.saveCalls.push({ key: ctx.key, state: ctx.state }); window.fixture.sink = ctx.state }
 		cb.columns = columns()
 		cb.items = items()
 
@@ -70,6 +74,8 @@
 		locked.columns = columns()
 		locked.items = items()
 		installEventLog(locked, 'column-order', ['column-reorder'])
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

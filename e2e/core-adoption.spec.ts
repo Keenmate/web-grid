@@ -1,4 +1,4 @@
-import { test, expect, gridLocator, cell, readClipboard } from './fixtures'
+import { test, expect, gridLocator, cell, readClipboard, loadFixture, attachClipboardRecorder } from './fixtures'
 
 /**
  * Core helpers the grid goes through (core-adoption pass, core 1.0.0-rc25): what the grid gets
@@ -9,20 +9,10 @@ import { test, expect, gridLocator, cell, readClipboard } from './fixtures'
 
 test.describe('copyText fallback (test/copy.html)', () => {
 	test.beforeEach(async ({ page }) => {
-		await page.addInitScript(() => {
-			let text = ''
-			Object.defineProperty(navigator, 'clipboard', {
-				configurable: true,
-				value: { writeText: () => Promise.reject(new Error('denied')), readText: async () => text }
-			})
-			document.execCommand = ((command: string) => {
-				if (command !== 'copy') return false
-				const area = document.activeElement as HTMLTextAreaElement
-				text = area.value.slice(area.selectionStart, area.selectionEnd)
-				return true
-			}) as typeof document.execCommand
-		})
-		await page.goto('/test/copy.html')
+		await attachClipboardRecorder(page)
+		await loadFixture(page, 'copy')
+		// The Clipboard API refuses; the recorder's execCommand('copy') fallback still records.
+		await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('denied')) })
 		await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 	})
 
@@ -44,7 +34,7 @@ test.describe('copyText fallback (test/copy.html)', () => {
 
 test.describe('page-wide locale (test/datepicker.html)', () => {
 	test('the date editor names months in window.components.locale', async ({ page }) => {
-		await page.goto('/test/datepicker.html')
+		await loadFixture(page, 'datepicker')
 		await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 		await page.evaluate(() => { (window as unknown as { components: { locale: unknown } }).components.locale = { locale: 'de-DE' } })
 		await cell(page, 0, 2).click()
@@ -55,20 +45,20 @@ test.describe('page-wide locale (test/datepicker.html)', () => {
 
 test.describe('autocomplete search through createAsyncRunner (test/dropdowns.html)', () => {
 	test('only the latest answer is shown; the replaced request is aborted', async ({ page }) => {
-		await page.goto('/test/dropdowns.html')
+		await loadFixture(page, 'dropdowns')
 		await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 		// The first term answers late (and would win a naive race); the second answers at once.
 		await page.evaluate(() => {
 			const grid = document.querySelector('web-grid') as unknown as { columns: Array<Record<string, any>> }
-			const w = window as unknown as { __aborted: string[] }
-			w.__aborted = []
+			const w = (window as any).fixture as { aborted: string[] }
+			w.aborted = []
 			grid.columns = grid.columns.map((c) => c.field !== 'assignee' ? c : {
 				...c,
 				editorOptions: {
 					...c.editorOptions,
 					debounceMs: 0,
 					searchCallback: ({ term, signal }: { term: string; signal: AbortSignal }) => {
-						signal.addEventListener('abort', () => w.__aborted.push(term))
+						signal.addEventListener('abort', () => w.aborted.push(term))
 						const delay = term === 'x' ? 600 : 10
 						return new Promise((r) => setTimeout(() => r([{ value: `${term}-result`, label: `${term}-result` }]), delay))
 					}
@@ -83,30 +73,30 @@ test.describe('autocomplete search through createAsyncRunner (test/dropdowns.htm
 		await expect(options.filter({ hasText: 'xy-result' })).toBeVisible()
 		await page.waitForTimeout(800) // the late 'x' answer arrives — and is dropped
 		await expect(options.filter({ hasText: 'x-result' }).filter({ hasNotText: 'xy' })).toHaveCount(0)
-		expect(await page.evaluate(() => (window as unknown as { __aborted: string[] }).__aborted)).toContain('x')
+		expect(await page.evaluate(() => (window as any).fixture.aborted)).toContain('x')
 	})
 })
 
 test.describe('shortcuts through core /actions (test/shortcuts.html)', () => {
 	test('Mod+… is Ctrl off Apple; the help shows core-formatted keys', async ({ page }) => {
-		await page.goto('/test/shortcuts.html')
+		await loadFixture(page, 'shortcuts')
 		await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 		await page.evaluate(() => {
 			const grid = document.querySelector('web-grid') as unknown as { rowShortcuts: unknown[] }
-			const w = window as unknown as { __hits: number[] }
-			w.__hits = []
-			grid.rowShortcuts = [{ shortcut: 'Mod+Shift+Delete', id: 'x', text: 'Mod row', onClick: (ctx: { rowIndex: number }) => w.__hits.push(ctx.rowIndex) }]
+			const w = (window as any).fixture as { hits: number[] }
+			w.hits = []
+			grid.rowShortcuts = [{ shortcut: 'Mod+Shift+Delete', id: 'x', text: 'Mod row', onClick: (ctx: { rowIndex: number }) => w.hits.push(ctx.rowIndex) }]
 		})
 		await expect(gridLocator(page).locator('.wg__shortcuts-help-key')).toHaveText('Ctrl+Shift+Del')
 		await cell(page, 1, 1).click()
 		await page.keyboard.press('Control+Shift+Delete')
-		await expect.poll(() => page.evaluate(() => (window as unknown as { __hits: number[] }).__hits)).toEqual([1])
+		await expect.poll(() => page.evaluate(() => (window as any).fixture.hits)).toEqual([1])
 	})
 })
 
 test.describe('icons through core renderIcon (test/edit-modes.html)', () => {
 	test('editButtonIcon: a built-in name is a masked glyph, markup is raw, anything else is text', async ({ page }) => {
-		await page.goto('/test/edit-modes.html')
+		await loadFixture(page, 'edit-modes')
 		await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 		const btn = cell(page, 0, 0).locator('.wg__edit-button')
 		const set = (icon: string) => page.evaluate((i) => {
@@ -125,7 +115,7 @@ test.describe('icons through core renderIcon (test/edit-modes.html)', () => {
 
 test.describe('render callbacks through core renderSlotHtml (test/basic.html)', () => {
 	test('renderCellCallback: a string is HTML, null = the built-in (escaped) text, false = empty, a node is serialized', async ({ page }) => {
-		await page.goto('/test/basic.html')
+		await loadFixture(page, 'basic')
 		await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 		await page.evaluate(() => {
 			const grid = document.querySelector('web-grid') as unknown as { columns: Array<Record<string, any>>; items: Array<Record<string, any>> }
@@ -152,7 +142,7 @@ test.describe('render callbacks through core renderSlotHtml (test/basic.html)', 
 
 test.describe('scroll kept across a DOM move (test/basic.html)', () => {
 	test('a scrolled grid moved to another parent comes back at the same scroll position', async ({ page }) => {
-		await page.goto('/test/basic.html')
+		await loadFixture(page, 'basic')
 		await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 		const result = await page.evaluate(async () => {
 			const grid = document.querySelector('web-grid') as HTMLElement & { items: unknown[] }
@@ -177,7 +167,7 @@ test.describe('scroll kept across a DOM move (test/basic.html)', () => {
 
 test.describe('dropdown ARIA through core createActiveDescendant (test/dropdowns.html)', () => {
 	test('combobox + listbox: options are role=option, aria-activedescendant follows the highlight, closing collapses', async ({ page }) => {
-		await page.goto('/test/dropdowns.html')
+		await loadFixture(page, 'dropdowns')
 		await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 		await cell(page, 0, 3).click() // product — combobox
 		await page.keyboard.press('F2')

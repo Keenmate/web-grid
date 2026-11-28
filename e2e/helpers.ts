@@ -6,7 +6,8 @@
  * so the grid id is optional everywhere — `cell(page, 0, 1)` targets `#grid`,
  * `cell(page, 'otherGrid', 0, 1)` a named grid.
  */
-import { expect, type Locator, type Page } from '@playwright/test'
+import { expect, getRecordedTimeline, clearRecordings } from '@keenmate/web-components-devkit/playwright'
+import type { Locator, Page } from '@playwright/test'
 
 // =============================================================================
 // Locators
@@ -82,109 +83,31 @@ export async function openToolbarOn(page: Page, locator: Locator): Promise<void>
 }
 
 // =============================================================================
-// Color math — runs in the test runner (not in the browser)
-// =============================================================================
-
-export interface RGBA {
-	r: number
-	g: number
-	b: number
-	a: number
-}
-
-export function parseColor(s: string): RGBA {
-	// Handles:
-	//   rgb(r, g, b)              0-255 channels
-	//   rgba(r, g, b, a)          0-255 channels, alpha 0-1
-	//   rgb(r g b / a)            modern syntax, 0-255 channels
-	//   color(srgb r g b)         modern color() notation, 0-1 channels
-	//   color(srgb r g b / a)     modern color() notation with alpha
-	//   oklch(l c h [/ a])        what the contract's relative-color formulas resolve to
-	//   transparent               special keyword
-	if (s === 'transparent' || s === 'rgba(0, 0, 0, 0)') {
-		return { r: 0, g: 0, b: 0, a: 0 }
-	}
-	const oklchMatch = s.match(/oklch\(([^)]+)\)/i)
-	if (oklchMatch) {
-		const parts = oklchMatch[1].split(/[\s/]+/).filter(Boolean).map(Number)
-		const [l, c, h] = parts
-		const a = parts.length >= 4 ? parts[3] : 1
-		return { ...oklchToRgb(l, c, h), a }
-	}
-	const colorFnMatch = s.match(/color\(\s*srgb\s+([^)]+)\)/i)
-	if (colorFnMatch) {
-		const parts = colorFnMatch[1].split(/[\s/]+/).filter(Boolean).map(Number)
-		const [r, g, b] = parts
-		const a = parts.length >= 4 ? parts[3] : 1
-		return { r: Math.round(r * 255), g: Math.round(g * 255), b: Math.round(b * 255), a }
-	}
-	const rgbMatch = s.match(/rgba?\(([^)]+)\)/i)
-	if (rgbMatch) {
-		const parts = rgbMatch[1].split(/[\s,/]+/).filter(Boolean).map(Number)
-		const [r, g, b] = parts
-		const a = parts.length >= 4 ? parts[3] : 1
-		return { r, g, b, a }
-	}
-	throw new Error(`Unparseable color: ${s}`)
-}
-
-/** OKLCH -> sRGB 0-255 (Björn Ottosson's OKLab matrices), clamped to the gamut. */
-function oklchToRgb(l: number, c: number, h: number): { r: number; g: number; b: number } {
-	const hr = (h * Math.PI) / 180
-	const A = c * Math.cos(hr)
-	const B = c * Math.sin(hr)
-	const l_ = (l + 0.3963377774 * A + 0.2158037573 * B) ** 3
-	const m_ = (l - 0.1055613458 * A - 0.0638541728 * B) ** 3
-	const s_ = (l - 0.0894841775 * A - 1.291485548 * B) ** 3
-	const lin = [
-		4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_,
-		-1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_,
-		-0.0041960863 * l_ - 0.7034186147 * m_ + 1.707614701 * s_,
-	]
-	const [r, g, b] = lin.map((v) => {
-		const e = v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055
-		return Math.round(Math.min(1, Math.max(0, e)) * 255)
-	})
-	return { r, g, b }
-}
-
-/** Standard alpha-over composite. bg is assumed opaque (a=1). */
-export function composite(fg: RGBA, bg: RGBA): RGBA {
-	const a = fg.a
-	return {
-		r: Math.round(fg.r * a + bg.r * (1 - a)),
-		g: Math.round(fg.g * a + bg.g * (1 - a)),
-		b: Math.round(fg.b * a + bg.b * (1 - a)),
-		a: 1
-	}
-}
-
-/** sRGB → linear → relative luminance (WCAG 2.1 formula). */
-export function relativeLuminance({ r, g, b }: RGBA): number {
-	const toLin = (c: number) => {
-		const cs = c / 255
-		return cs <= 0.03928 ? cs / 12.92 : Math.pow((cs + 0.055) / 1.055, 2.4)
-	}
-	return 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b)
-}
-
-export function contrastRatio(a: RGBA, b: RGBA): number {
-	const la = relativeLuminance(a)
-	const lb = relativeLuminance(b)
-	const lighter = Math.max(la, lb)
-	const darker = Math.min(la, lb)
-	return (lighter + 0.05) / (darker + 0.05)
-}
-
-// =============================================================================
 // Event log (fixtures that use test/event-log.js)
 // =============================================================================
 
 export type LoggedEvent = { type: string; via: 'event' | 'twin'; grid: string; detail: any }
 
-/** Events recorded by `installEventLog` (JSON-safe copies), optionally filtered by type. */
+const GRID_TARGET = /^<web-grid#(.+)>$/
+const TWIN_CALL = /^(.+)\.on([A-Z]\w*)$/
+const kebab = (pascal: string) => pascal.replace(/[A-Z]/g, (c, i) => (i ? '-' : '') + c.toLowerCase())
+
+/**
+ * Events and `on*` twin calls recorded by `installEventLog` (test/event-log.js), in the order they
+ * happened, optionally of one type. Spec-side recorders (on the page) are left out.
+ */
 export async function eventsOf(page: Page, type?: string): Promise<LoggedEvent[]> {
-	return page.evaluate((t) => (window as any).__eventsJson(t), type)
+	const logged: LoggedEvent[] = []
+	for (const entry of await getRecordedTimeline(page)) {
+		if (entry.kind === 'event') {
+			const grid = entry.currentTarget.match(GRID_TARGET)?.[1]
+			if (grid) logged.push({ type: entry.name, via: 'event', grid, detail: entry.detail })
+		} else {
+			const twin = entry.name.match(TWIN_CALL)
+			if (twin) logged.push({ type: kebab(twin[2]), via: 'twin', grid: twin[1], detail: entry.args[0] })
+		}
+	}
+	return type ? logged.filter((e) => e.type === type) : logged
 }
 
 /** Only the DOM-event copies (`via: 'event'`) of a type, optionally from one grid. */
@@ -194,9 +117,9 @@ export async function domEvents(page: Page, type: string, gridId?: string): Prom
 		.map(e => e.detail)
 }
 
-/** Reset the event log of a fixture page. */
-export async function clearEvents(page: Page, area: string): Promise<void> {
-	await page.evaluate((a) => (window as any).clearEventLog(a), area)
+/** Reset the recorded events and calls (and the page's logs). */
+export async function clearEvents(page: Page, _area?: string): Promise<void> {
+	await clearRecordings(page)
 }
 
 /** Run `fn(grid)` in the page against `web-grid#<id>` and return its (serializable) result. */

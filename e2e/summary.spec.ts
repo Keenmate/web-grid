@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, onGrid, waitForRows, editCell } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, onGrid, waitForRows, editCell, loadFixture } from './fixtures'
 
 /**
  * Summary — `renderSummaryCallback` (ctx: items / allItems / totalItems /
@@ -9,20 +9,20 @@ import { test, expect, type Page, gridLocator, cell, onGrid, waitForRows, editCe
  * summary-position="bottom-right".
  */
 
-const PAGE = '/test/summary.html'
+const PAGE = 'summary'
 
 const summary = (page: Page) => gridLocator(page).locator('.wg__summary')
 const text = (page: Page) => gridLocator(page).getByTestId('sum')
 const nextBtn = (page: Page) => gridLocator(page).locator('.wg__pagination-btn[data-action="next"]')
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await waitForRows(page)
 })
 
 test('renders the callback HTML with the page context', async ({ page }) => {
 	await expect(text(page)).toHaveText('page=1 size=3 shown=3 all=7 total=7 sum=6 meta=-')
-	expect(await page.evaluate(() => (window as any).lastSummaryCtx)).toEqual({ hasController: true })
+	expect(await page.evaluate(() => (window as any).fixture.lastSummaryCtx)).toEqual({ hasController: true })
 	await expect(summary(page)).toHaveClass(/wg__summary--right/)
 	await expect(gridLocator(page).locator('.wg__bottom-area .wg__summary')).toHaveCount(1)
 })
@@ -43,9 +43,9 @@ test('totalItems (server mode) feeds ctx.totalItems', async ({ page }) => {
 })
 
 test('re-renders after an edit (the commit is surgical — no full render)', async ({ page }) => {
-	const before = await page.evaluate(() => (window as any).summaryCalls)
+	const before = await page.evaluate(() => (window as any).fixture.summaryCalls)
 	await editCell(page, cell(page, 0, 1), '10')
-	await expect.poll(() => page.evaluate(() => (window as any).summaryCalls)).toBeGreaterThan(before)
+	await expect.poll(() => page.evaluate(() => (window as any).fixture.summaryCalls)).toBeGreaterThan(before)
 	await expect(text(page)).toHaveCount(1)
 })
 

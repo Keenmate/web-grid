@@ -10,8 +10,8 @@
 	<h1>one tab stop fixture</h1>
 	<p>Targeted by <code>e2e/tab-stop.spec.ts</code>. The grid is ONE tab stop in every editTrigger mode;
 	controls inside cells are reached with Enter / F2. Each grid sits between two buttons
-	(<code>#b0</code> … <code>#b6</code>). Action clicks in <code>window.__actions</code>, cell-widget clicks in
-	<code>window.__widgets</code>.</p>
+	(<code>#b0</code> … <code>#b6</code>). Action clicks in <code>window.fixture.actions</code>, cell-widget clicks in
+	<code>window.fixture.widgets</code>.</p>
 
 	<button type="button" id="b0">b0</button>
 	<!-- navigate grid with an inline actions column, an 'always' select column and a renderCellCallback column -->
@@ -30,8 +30,12 @@
 	<button type="button" id="b6">b6</button>
 
 	<script type="module">
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		ensureFixtureHooks()
+
 		import '@keenmate/web-grid'
-		import './engine-handle.js'  // test-only window.__wgEngineOf
+		import './engine-handle.js'  // test-only window.fixture.wgEngineOf
 
 		/*
 		 *  every grid: 6 rows { id: r+1, name: 'Row r+1', status: 'open', qty: r*10 }
@@ -42,8 +46,8 @@
 		 *  #dblclickGrid / #clickGrid / #readonlyGrid (preset read-only) / #matrixGrid (preset input-matrix):
 		 *               col 0=id (read-only) 1=name 2=qty
 		 */
-		window.__actions = []
-		window.__widgets = []
+		window.fixture.actions = []
+		window.fixture.widgets = []
 		const statusOptions = [
 			{ value: 'open', label: 'Open' },
 			{ value: 'done', label: 'Done' }
@@ -71,10 +75,10 @@
 		widgetGrid.isRowToolbarShown = true
 		widgetGrid.toolbarPosition = 'inline'
 		widgetGrid.rowToolbar = [{ id: 'ping', text: 'Ping', icon: '•' }, { id: 'pong', text: 'Pong', icon: '◦' }]
-		widgetGrid.onAction = ({ id, row }) => window.__actions.push(['widgetGrid', id, row.id])
+		widgetGrid.onAction = ({ id, row }) => window.fixture.actions.push(['widgetGrid', id, row.id])
 		widgetGrid.addEventListener('click', (e) => {
 			const go = e.composedPath().find(n => n instanceof HTMLElement && n.classList?.contains('go'))
-			if (go) window.__widgets.push(Number(go.dataset.id))
+			if (go) window.fixture.widgets.push(Number(go.dataset.id))
 		})
 
 		const buttonGrid = document.getElementById('buttonGrid')
@@ -85,7 +89,7 @@
 		buttonGrid.isRowToolbarShown = true
 		buttonGrid.toolbarTrigger = 'button'
 		buttonGrid.rowToolbar = [{ id: 'ping', text: 'Ping', icon: '•' }, 'delete']
-		buttonGrid.onAction = ({ id, action, row }) => window.__actions.push(['buttonGrid', id ?? action, row.id])
+		buttonGrid.onAction = ({ id, action, row }) => window.fixture.actions.push(['buttonGrid', id ?? action, row.id])
 
 		for (const [id, setup] of [
 			['dblclickGrid', g => { g.isEditingEnabled = true; g.editTrigger = 'dblclick' }],
@@ -98,6 +102,8 @@
 			g.columns = basic
 			setup(g)
 		}
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

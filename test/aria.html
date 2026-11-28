@@ -26,6 +26,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		/*
 		 *  #grid: col idx 0 id (read-only) | 1 name (text editor) | 2 email | 3 role
@@ -78,6 +79,8 @@
 		treeGrid.pathMember = 'path'
 		treeGrid.expandLevel = 1
 		treeGrid.isTreeDataSorted = true
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

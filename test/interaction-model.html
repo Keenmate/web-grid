@@ -13,7 +13,7 @@
 		row toolbar, cell / header context menus and shortcuts; the <code>action</code>
 		event + <code>beforeActionCallback</code>; the row built-ins; lazy submenus; the
 		menu-open hooks; <code>on*</code> twins; <code>el.controller</code>. Everything
-		is logged to <code>window.__log</code>.
+		is logged to <code>window.fixture.log</code>.
 	</p>
 
 	<h2>#grid — toolbar + cell menu + header menu + shortcuts</h2>
@@ -23,13 +23,17 @@
 	<web-grid id="tree"></web-grid>
 
 	<script type="module">
-		import '@keenmate/web-grid'
-		import './engine-handle.js'  // test-only window.__wgEngineOf
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
-		window.__log = []
-		window.__details = []
-		window.__vetoBuiltIns = false
-		const log = (s) => window.__log.push(s)
+		ensureFixtureHooks()
+
+		import '@keenmate/web-grid'
+		import './engine-handle.js'  // test-only window.fixture.wgEngineOf
+
+		window.fixture.log = []
+		window.fixture.details = []
+		window.fixture.vetoBuiltIns = false
+		const log = (s) => window.fixture.log.push(s)
 
 		const seed = () => [
 			{ id: 1, name: 'Alpha', qty: 10 },
@@ -49,8 +53,8 @@
 				title: 'Qty',
 				width: '80px',
 				getCellClassCallback: (ctx) => {
-					if (ctx.rowIndex === 0 && !window.__cellCtx) {
-						window.__cellCtx = {
+					if (ctx.rowIndex === 0 && !window.fixture.cellCtx) {
+						window.fixture.cellCtx = {
 							keys: Object.keys(ctx),
 							hasController: Array.isArray(ctx.controller?.items),
 							elementIsHost: ctx.element === grid
@@ -109,12 +113,12 @@
 
 		grid.beforeActionCallback = (d) => {
 			log('before:' + d.action + (d.id ? ':' + d.id : '') + ':' + d.source)
-			if (window.__vetoBuiltIns && d.action !== 'custom') return false
+			if (window.fixture.vetoBuiltIns && d.action !== 'custom') return false
 		}
 		grid.onAction = (d) => log('onAction:' + d.action)
 		grid.addEventListener('action', (e) => {
 			log('event:' + e.detail.action)
-			window.__details.push({
+			window.fixture.details.push({
 				json: JSON.parse(JSON.stringify(e.detail, (k, v) => (['item', 'sourceEvent', 'triggerElement', 'row', 'column'].includes(k) ? undefined : v))),
 				rowName: e.detail.row?.name,
 				hasController: Array.isArray(e.detail.controller?.items),
@@ -124,11 +128,11 @@
 		})
 
 		// menu-open hooks: `false` → no grid menu; an array → shown instead
-		window.__menuMode = 'normal'
+		window.fixture.menuMode = 'normal'
 		grid.beforeContextMenuOpenCallback = (ctx) => {
 			log('menu-open:' + ctx.field + ':' + ctx.rowIndex)
-			if (window.__menuMode === 'cancel') return false
-			if (window.__menuMode === 'replace') return [{ id: 'only', text: 'Only item' }]
+			if (window.fixture.menuMode === 'cancel') return false
+			if (window.fixture.menuMode === 'replace') return [{ id: 'only', text: 'Only item' }]
 		}
 		grid.beforeHeaderMenuOpenCallback = (ctx) => log('header-open:' + ctx.field + ':' + ctx.colIndex)
 
@@ -150,6 +154,8 @@
 		tree.pathMember = 'path'
 		tree.contextMenu = ['expand', 'collapse', 'expand-all', 'collapse-all']
 		tree.onExpandedChange = (d) => log('expanded:' + d.paths.length)
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

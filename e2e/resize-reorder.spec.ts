@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, gridLocator, header, dispatchContextMenu } from './fixtures'
+import { test, expect, Page, Locator, gridLocator, header, dispatchContextMenu, loadFixture } from './fixtures'
 
 /**
  * E2E coverage for column resize + drag-to-reorder
@@ -20,7 +20,7 @@ import { test, expect, Page, Locator, gridLocator, header, dispatchContextMenu }
  * 5 px threshold before a ghost appears.
  */
 
-const PAGE = '/test/resize-reorder.html'
+const PAGE = 'resize-reorder'
 
 function resizeHandle(page: Page, gridId: string, field: string): Locator {
 	return gridLocator(page, gridId).locator(`.wg__resize-handle[data-field="${field}"]`)
@@ -90,7 +90,7 @@ async function getHeaderFieldOrder(page: Page, gridId: string): Promise<string[]
 }
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page, 'grid').locator('tbody tr').first()).toBeVisible()
 })
 

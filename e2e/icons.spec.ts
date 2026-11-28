@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, waitForRows, openToolbarOn, openContextMenu, menuRoot } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, waitForRows, openToolbarOn, openContextMenu, menuRoot, loadFixture } from './fixtures'
 
 /**
  * Icons through core renderIcon (SPEC §12.33) with the grid as host: the element's own
@@ -10,18 +10,18 @@ import { test, expect, type Page, gridLocator, cell, waitForRows, openToolbarOn,
  * col 1 status (select; option icons check / mine / both / page / fa-solid fa-star / markup / emoji).
  */
 
-const PAGE = '/test/icons.html'
+const PAGE = 'icons'
 const dropdown = (page: Page) => gridLocator(page).locator('.wg__dropdown')
 const optionIcon = (page: Page, label: string) =>
 	dropdown(page).locator('.wg__dropdown-option', { hasText: label }).locator('.wg__dropdown-option-icon')
 type Call = { name: string; component: string; prefix?: string; option?: string | null; hasElement?: boolean }
 const calls = (page: Page) => page.evaluate(() => ({
-	element: (window as unknown as { __elementCalls: Call[] }).__elementCalls,
-	page: (window as unknown as { __pageCalls: Call[] }).__pageCalls
+	element: (window as any).fixture.elementCalls,
+	page: (window as any).fixture.pageCalls
 }))
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await waitForRows(page)
 })
 
@@ -146,7 +146,7 @@ test.describe('page-wide icon hook changed later → repaint in place', () => {
 	})
 
 	test('a cached consumer chevron render that draws page icons is re-run', async ({ page }) => {
-		await page.goto('/test/display-options.html')
+		await loadFixture(page, 'display-options')
 		await expect(gridLocator(page, 'tree').locator('tbody tr').first()).toBeVisible()
 		await page.evaluate(() => {
 			const tree = document.getElementById('tree') as unknown as { renderChevronCallback: unknown }

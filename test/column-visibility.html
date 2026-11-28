@@ -30,6 +30,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		/*
 		 * Seed: 5 rows × 6 columns. Column order in HTML matches state-panel
@@ -116,6 +117,8 @@
 			grid.columns = [...grid.columns]
 			refreshState()
 		})
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

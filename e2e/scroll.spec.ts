@@ -1,4 +1,4 @@
-import { test, expect, gridLocator, cell, onGrid, type Page } from './fixtures'
+import { test, expect, gridLocator, cell, onGrid, type Page, loadFixture } from './fixtures'
 
 /**
  * The grid's own scrolls (rulebook D-CA-5 = A): keyboard moves and `scrollToRow()` scroll
@@ -10,10 +10,10 @@ import { test, expect, gridLocator, cell, onGrid, type Page } from './fixtures'
  * #virtual (virtual scroll); 60 rows each, columns id / name.
  */
 
-const PAGE = '/test/scroll.html'
+const PAGE = 'scroll'
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	for (const id of ['grid', 'below', 'virtual']) await expect(gridLocator(page, id).locator('tbody tr').first()).toBeVisible()
 })
 
@@ -104,9 +104,9 @@ test.describe('scrollToRow — a jump', () => {
 test.describe('keyboard moves', () => {
 	test('scroll only the grid container (the page stays put) and run beforeScrollCallback with the cell', async ({ page }) => {
 		await onGrid(page, (el: any) => {
-			;(window as any).__seen = []
+			;(window as any).fixture.seen = []
 			el.beforeScrollCallback = (ctx: any) => {
-				(window as any).__seen.push({ source: ctx.source, rowIndex: ctx.rowIndex, field: ctx.field, block: ctx.options.block })
+				(window as any).fixture.seen.push({ source: ctx.source, rowIndex: ctx.rowIndex, field: ctx.field, block: ctx.options.block })
 			}
 		})
 		await cell(page, 0, 1).click()
@@ -115,7 +115,7 @@ test.describe('keyboard moves', () => {
 		expect(await page.evaluate(() => window.scrollY)).toBe(0)
 		const off = await rowOffset(page, 'grid', 12)
 		expect(off!.bottom).toBeGreaterThanOrEqual(-1)
-		const seen = await page.evaluate(() => (window as any).__seen)
+		const seen = await page.evaluate(() => (window as any).fixture.seen)
 		expect(seen.length).toBeGreaterThan(0)
 		expect(seen.at(-1)).toEqual({ source: 'keyboard', rowIndex: 12, field: 'name', block: 'nearest' })
 	})

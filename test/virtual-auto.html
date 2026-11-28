@@ -7,9 +7,10 @@
 	<link rel="stylesheet" href="test-fixtures.css">
 	<script>
 		// Every input-rejected event (bubbles from the grids), recorded before they upgrade.
-		window.rejected = []
+		// A classic script runs before the module: it makes window.fixture itself (ensureFixtureHooks keeps it).
+		(window.fixture ??= {}).rejected = []
 		document.addEventListener('input-rejected', (e) => {
-			window.rejected.push({ id: e.target.id, configKey: e.detail?.configKey, value: e.detail?.value })
+			window.fixture.rejected.push({ id: e.target.id, configKey: e.detail?.configKey, value: e.detail?.value })
 		})
 	</script>
 </head>
@@ -19,7 +20,7 @@
 		Targeted by <code>e2e/virtual-auto.spec.ts</code>. Virtual scroll is off by default;
 		<code>enable-virtual-scroll="auto"</code> (property <code>null</code>) opts in to automatic: virtual once the
 		row count reaches <code>virtual-scroll-threshold</code>. Rows are set by the spec through
-		<code>window.setRows(n, id)</code>. Reload resets all state.
+		<code>window.fixture.setRows(n, id)</code>. Reload resets all state.
 	</p>
 
 	<h2>#grid — no enable-virtual-scroll (default off), default threshold (100)</h2>
@@ -36,6 +37,9 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		ensureFixtureHooks()
 
 		const columns = [
 			{ field: 'id',   title: 'ID',   width: '70px' },
@@ -44,13 +48,15 @@
 		const generate = (count) => Array.from({ length: count }, (_, i) => ({ id: i + 1, name: `Row ${i + 1}` }))
 
 		/** Replace the rows of `#<id>` (default `#grid`) with `n` generated ones. */
-		window.setRows = (n, id = 'grid') => { document.getElementById(id).items = generate(n) }
+		window.fixture.setRows = (n, id = 'grid') => { document.getElementById(id).items = generate(n) }
 
 		for (const id of ['grid', 'auto', 'forcedOn', 'forcedOff']) {
 			const grid = document.getElementById(id)
 			grid.columns = columns
 			grid.items = generate(10)
 		}
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

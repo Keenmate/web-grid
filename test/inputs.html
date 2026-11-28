@@ -12,8 +12,14 @@
 	<code>&lt;web-grid id="t"&gt;</code> elements on the fly with the attributes under test.</p>
 
 	<script type="module">
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		ensureFixtureHooks()
+
 		import '@keenmate/web-grid'
-		import './engine-handle.js'  // test-only window.__wgEngineOf
+		import './engine-handle.js'  // test-only window.fixture.wgEngineOf
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

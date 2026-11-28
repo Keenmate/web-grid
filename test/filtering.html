@@ -17,6 +17,9 @@
 	<script type="module">
 		import '@keenmate/web-grid'
 		import { installEventLog } from './event-log.js'
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		ensureFixtureHooks()
 
 		/*
 		 *  row | id | name           | city    | salary
@@ -30,7 +33,7 @@
 		 * salary has a filterCallback: ">N" / "<N" compare, a bare number is equality,
 		 * a lone ">" / "<" is incomplete → null (filter ignored).
 		 */
-		window.seed = () => [
+		window.fixture.seed = () => [
 			{ id: 1, name: 'Alice Johnson', city: 'Prague', salary: 85000 },
 			{ id: 2, name: 'Bob Smith', city: 'Brno', salary: 72000 },
 			{ id: 3, name: 'Carol Williams', city: 'Prague', salary: 92000 },
@@ -39,9 +42,9 @@
 			{ id: 6, name: 'Frank Lee', city: 'Prague', salary: 88000 }
 		]
 
-		window.filterCalls = []
+		window.fixture.filterCalls = []
 		const grid = document.getElementById('grid')
-		grid.items = window.seed()
+		grid.items = window.fixture.seed()
 		grid.columns = [
 			{ field: 'id', title: 'ID', width: '60px' },
 			{ field: 'name', title: 'Name', width: '160px' },
@@ -49,7 +52,7 @@
 			{
 				field: 'salary', title: 'Salary', width: '100px',
 				filterCallback: (ctx) => {
-					window.filterCalls.push({ field: ctx.field, filterValue: ctx.filterValue, id: ctx.row.id, hasController: !!ctx.controller })
+					window.fixture.filterCalls.push({ field: ctx.field, filterValue: ctx.filterValue, id: ctx.row.id, hasController: !!ctx.controller })
 					const m = /^\s*([<>]?)\s*(\d*)\s*$/.exec(ctx.filterValue)
 					if (!m) return false
 					const [, op, num] = m
@@ -62,6 +65,8 @@
 			}
 		]
 		installEventLog(grid, 'filtering', ['filter-change', 'data-request'])
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Locator } from './fixtures'
+import { test, expect, type Page, type Locator, loadFixture } from './fixtures'
 import { openToolbarOn as hoverToolbarTrigger, dispatchContextMenu } from './helpers'
 
 /**
@@ -14,7 +14,7 @@ import { openToolbarOn as hoverToolbarTrigger, dispatchContextMenu } from './hel
  * Fixture: test/interaction-model.html.
  */
 
-const PAGE = '/test/interaction-model.html'
+const PAGE = 'interaction-model'
 
 const grid = (page: Page) => page.locator('web-grid#grid')
 const tree = (page: Page) => page.locator('web-grid#tree')
@@ -22,8 +22,8 @@ const row = (page: Page, i: number) => grid(page).locator(`tr[data-row-index="${
 const cell = (page: Page, r: number, c: number, g = grid(page)) => g.locator(`.wg__cell[data-row="${r}"][data-col="${c}"]`)
 const toolbar = (page: Page) => grid(page).locator('.wg__toolbar-container .wg__toolbar')
 const menu = (page: Page) => page.locator('.km-menu:not(.km-menu--submenu)')
-const log = (page: Page) => page.evaluate(() => (window as any).__log as string[])
-const clearLog = (page: Page) => page.evaluate(() => { (window as any).__log = []; (window as any).__details = [] })
+const log = (page: Page) => page.evaluate(() => (window as any).fixture.log as string[])
+const clearLog = (page: Page) => page.evaluate(() => { (window as any).fixture.log = []; (window as any).fixture.details = [] })
 const names = (page: Page) => grid(page).evaluate((el: any) => el.items.map((r: any) => r.name))
 
 async function openToolbarOn(page: Page, locator: Locator): Promise<void> {
@@ -42,7 +42,7 @@ async function contextMenuOn(page: Page, locator: Locator): Promise<void> {
 }
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(row(page, 0)).toBeVisible()
 	await clearLog(page)
 })
@@ -68,7 +68,7 @@ test.describe('row toolbar — core action items', () => {
 		await expect(toolbar(page).locator('[data-id="flag"]')).toHaveClass(/wg__toolbar-btn--toggled/)
 		await toolbar(page).locator('[data-id="flag"]').click()
 		await expect.poll(() => log(page)).toEqual(['before:custom:flag:row-toolbar', 'onClick:flag:Gamma', 'onAction:custom', 'event:custom'])
-		const [d] = await page.evaluate(() => (window as any).__details)
+		const [d] = await page.evaluate(() => (window as any).fixture.details)
 		expect(d.json).toMatchObject({ action: 'custom', id: 'flag', source: 'row-toolbar', rowIndex: 2 })
 		expect(d.rowName).toBe('Gamma')
 		expect(d.hasController).toBe(true)
@@ -132,7 +132,7 @@ test.describe('row toolbar — core action items', () => {
 	})
 
 	test('beforeActionCallback returning false cancels the event and the built-in', async ({ page }) => {
-		await page.evaluate(() => { (window as any).__vetoBuiltIns = true })
+		await page.evaluate(() => { (window as any).fixture.vetoBuiltIns = true })
 		await openToolbarOn(page, row(page, 1))
 		await toolbar(page).locator('[data-action="delete"]').click()
 		await page.waitForTimeout(50)
@@ -192,7 +192,7 @@ test.describe('cell context menu', () => {
 		expect(await log(page)).toEqual(['menu-open:name:1'])
 		await menu(page).locator('[data-id="rename"]').click()
 		await expect.poll(() => log(page)).toEqual(['menu-open:name:1', 'before:custom:rename:context-menu', 'onClick:rename:Beta:name', 'onAction:custom', 'event:custom'])
-		const [d] = await page.evaluate(() => (window as any).__details)
+		const [d] = await page.evaluate(() => (window as any).fixture.details)
 		expect(d.json).toMatchObject({ source: 'context-menu', field: 'name', colIndex: 1, rowIndex: 1, value: 'Beta' })
 		await expect(menu(page)).toHaveCount(0)
 	})
@@ -221,12 +221,12 @@ test.describe('cell context menu', () => {
 	})
 
 	test('beforeContextMenuOpenCallback: false → no grid menu; an array → shown instead', async ({ page }) => {
-		await page.evaluate(() => { (window as any).__menuMode = 'cancel' })
+		await page.evaluate(() => { (window as any).fixture.menuMode = 'cancel' })
 		await contextMenuOn(page, cell(page, 0, 1))
 		await page.waitForTimeout(50)
 		await expect(menu(page)).toHaveCount(0)
 
-		await page.evaluate(() => { (window as any).__menuMode = 'replace' })
+		await page.evaluate(() => { (window as any).fixture.menuMode = 'replace' })
 		await contextMenuOn(page, cell(page, 0, 1))
 		await expect(menu(page).locator('.km-menu__item')).toHaveCount(1)
 		await expect(menu(page)).toContainText('Only item')
@@ -295,7 +295,7 @@ test.describe('shortcuts', () => {
 
 test.describe('contexts, twins, controller', () => {
 	test('per-cell callbacks get one ctx with a non-enumerable controller + element', async ({ page }) => {
-		const seen = await page.evaluate(() => (window as any).__cellCtx)
+		const seen = await page.evaluate(() => (window as any).fixture.cellCtx)
 		expect(seen.hasController).toBe(true)
 		expect(seen.elementIsHost).toBe(true)
 		expect(seen.keys).toEqual(['row', 'rowIndex', 'column', 'colIndex', 'field', 'value'])
@@ -339,7 +339,7 @@ test.describe('contexts, twins, controller', () => {
 
 	test('the engine is private: no `el.engine`, no string- or symbol-keyed member holds it', async ({ page }) => {
 		const r = await grid(page).evaluate((el: any) => {
-			const engine = (window as any).__wgEngineOf(el)  // test-only handle (test/engine-handle.js)
+			const engine = (window as any).fixture.wgEngineOf(el)  // test-only handle (test/engine-handle.js)
 			const keys = new Set<string | symbol>()
 			for (let o = el; o && o !== HTMLElement.prototype; o = Object.getPrototypeOf(o)) Reflect.ownKeys(o).forEach(k => keys.add(k))
 			const holders = [...keys].filter(k => { try { return el[k] === engine } catch { return false } }).map(String)
@@ -379,7 +379,7 @@ test.describe('open gaps (interaction-model-plan follow-ups)', () => {
 		await page.keyboard.press('Alt+ArrowDown')
 		await expect.poll(() => names(page)).toEqual(['Alpha', 'Gamma', 'Beta', 'Delta'])
 		await expect(cell(page, 2, 1)).toBeFocused({ timeout: 1500 })
-		expect(await grid(page).evaluate((el: any) => (window as any).__wgEngineOf(el).focusedCell)).toMatchObject({ rowIndex: 2, colIndex: 1 })
+		expect(await grid(page).evaluate((el: any) => (window as any).fixture.wgEngineOf(el).focusedCell)).toMatchObject({ rowIndex: 2, colIndex: 1 })
 		// repeated: the same row keeps moving
 		await page.keyboard.press('Alt+ArrowDown')
 		await expect.poll(() => names(page)).toEqual(['Alpha', 'Gamma', 'Delta', 'Beta'])
@@ -418,13 +418,13 @@ test.describe('action event after the built-in (listener sees the result)', () =
 	async function recordInAction(page: Page): Promise<void> {
 		await page.evaluate(() => {
 			const g = document.getElementById('grid') as any
-			;(window as any).__seenInAction = []
+			;(window as any).fixture.seenInAction = []
 			g.addEventListener('action', (e: CustomEvent) => {
-				;(window as any).__seenInAction.push({ action: e.detail.action, names: g.items.map((r: any) => r.name) })
+				;(window as any).fixture.seenInAction.push({ action: e.detail.action, names: g.items.map((r: any) => r.name) })
 			})
 		})
 	}
-	const seen = (page: Page) => page.evaluate(() => (window as any).__seenInAction)
+	const seen = (page: Page) => page.evaluate(() => (window as any).fixture.seenInAction)
 
 	test('add: the new row is already in items', async ({ page }) => {
 		await recordInAction(page)

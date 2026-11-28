@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, gridLocator, cell, header, menuRoot, dispatchContextMenu } from './fixtures'
+import { test, expect, Page, Locator, gridLocator, cell, header, menuRoot, dispatchContextMenu, loadFixture } from './fixtures'
 
 /**
  * Keyboard, ARIA and dismiss behaviour of the cell / header menus (core
@@ -49,7 +49,7 @@ async function rightClick(page: Page, locator: Locator) {
 
 test.describe('cell menu — keyboard (contextmenu.html #grid)', () => {
 	test.beforeEach(async ({ page }) => {
-		await page.goto('/test/contextmenu.html')
+		await loadFixture(page, 'contextmenu')
 		await expect(gridLocator(page, 'grid').locator('tbody tr').first()).toBeVisible()
 	})
 
@@ -74,16 +74,16 @@ test.describe('cell menu — keyboard (contextmenu.html #grid)', () => {
 	// belongs to is open — no native menu on top, no re-open. A real right-click still opens the grid's menu.
 	test('Shift+F10 / ContextMenu key: no native menu on top of the grid menu; a right-click still works (G21)', async ({ page }) => {
 		await page.evaluate(() => {
-			const w = window as any
-			w.__nativeMenus = []
+			const w = (window as any).fixture
+			w.nativeMenus = []
 			// window capture runs before core's document capture listener; read defaultPrevented after dispatch
-			window.addEventListener('contextmenu', (e) => { w.__nativeMenus.push(e) }, true)
+			window.addEventListener('contextmenu', (e) => { w.nativeMenus.push(e) }, true)
 		})
-		const nativeMenus = () => page.evaluate(() => (window as any).__nativeMenus.map((e: MouseEvent) => ({ button: e.button, isPrevented: e.defaultPrevented })))
+		const nativeMenus = () => page.evaluate(() => (window as any).fixture.nativeMenus.map((e: MouseEvent) => ({ button: e.button, isPrevented: e.defaultPrevented })))
 		const openLog = page.locator('[data-testid="cell-menu-open-log"]')
 
 		for (const key of ['Shift+F10', 'ContextMenu']) {
-			await page.evaluate(() => { (window as any).__nativeMenus = [] })
+			await page.evaluate(() => { (window as any).fixture.nativeMenus = [] })
 			await focusCellByClick(page, 'grid', 0, COL_NAME)
 			await page.keyboard.press(key)
 			await expect(menuRoot(page)).toBeVisible()
@@ -202,7 +202,7 @@ test.describe('cell menu — keyboard (contextmenu.html #grid)', () => {
 
 test.describe('header menu — keyboard, toggles, column-visibility submenu (column-visibility.html)', () => {
 	test.beforeEach(async ({ page }) => {
-		await page.goto('/test/column-visibility.html')
+		await loadFixture(page, 'column-visibility')
 		await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 	})
 

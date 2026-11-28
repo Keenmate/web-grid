@@ -16,14 +16,18 @@
 	<web-grid id="grid" enable-editing edit-trigger="navigate" style="max-width: 600px;"></web-grid>
 
 	<script type="module">
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		ensureFixtureHooks()
+
 		import '@keenmate/web-grid'
 
 		/* col 0 name (text, edit button)  1 status (select; option icons: one per resolution rule) */
 		const grid = document.getElementById('grid')
-		window.__elementCalls = []
-		window.__pageCalls = []
+		window.fixture.elementCalls = []
+		window.fixture.pageCalls = []
 		window.components.renderIconCallback = (name, ctx) => {
-			window.__pageCalls.push({ name, component: ctx.component, hasElement: ctx.element === grid })
+			window.fixture.pageCalls.push({ name, component: ctx.component, hasElement: ctx.element === grid })
 			return name === 'both' || name === 'page' ? `<b class="from-page">${name}</b>` : null
 		}
 		const status = [
@@ -37,7 +41,7 @@
 		]
 		grid.idMember = 'id'
 		grid.renderIconCallback = (name, ctx) => {
-			window.__elementCalls.push({ name, component: ctx.component, prefix: ctx.prefix, option: ctx.option?.value ?? null })
+			window.fixture.elementCalls.push({ name, component: ctx.component, prefix: ctx.prefix, option: ctx.option?.value ?? null })
 			return name.startsWith('mine') || name === 'both' ? `<b class="from-element">${name}</b>` : null
 		}
 		grid.editButtonIcon = 'mine-edit'
@@ -49,6 +53,8 @@
 			{ id: 1, name: 'Alpha', status: 'builtin' },
 			{ id: 2, name: 'Beta', status: 'element' }
 		]
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

@@ -16,8 +16,11 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
-		window.summaryCalls = 0
+		ensureFixtureHooks()
+
+		window.fixture.summaryCalls = 0
 		const grid = document.getElementById('grid')
 		grid.idMember = 'id'
 		grid.columns = [
@@ -26,8 +29,8 @@
 		]
 		grid.items = Array.from({ length: 7 }, (_, i) => ({ id: i + 1, qty: i + 1 }))
 		grid.renderSummaryCallback = (ctx) => {
-			window.summaryCalls++
-			window.lastSummaryCtx = { hasController: !!ctx.controller }
+			window.fixture.summaryCalls++
+			window.fixture.lastSummaryCtx = { hasController: !!ctx.controller }
 			// ctx.drafts: every unsaved draft (also on other pages) → sum what the user sees
 			const draftOf = new Map(ctx.drafts.map(d => [d.row, d.draftRow]))
 			const sum = ctx.items.reduce((s, r) => s + Number((draftOf.get(r) ?? r).qty), 0)
@@ -37,6 +40,8 @@
 			return `<span data-testid="sum">page=${ctx.currentPage} size=${ctx.pageSize} shown=${ctx.items.length} all=${ctx.allItems.length} total=${ctx.totalItems} sum=${sum} meta=${meta}</span>` +
 				` <span data-testid="drafts">drafts=${ctx.drafts.length} delta=${delta}</span>`
 		}
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

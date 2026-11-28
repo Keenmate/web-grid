@@ -45,6 +45,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		/*
 		 * Shared 10-row seed. Every grid uses a subset of these fields:
@@ -200,6 +201,8 @@
 			document.querySelector('[data-testid="header-menu-log"]').textContent =
 				`Menu opened: ${ctx.field} (index ${ctx.colIndex}, frozen ${ctx.isFrozen}, sort ${ctx.sortDirection || 'none'})`
 		}
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

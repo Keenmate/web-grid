@@ -1,4 +1,4 @@
-import { test, expect, devices, Page, Locator, gridLocator, cell, header, clickMenuItem, dispatchContextMenu as dispatchContextMenuAt } from './fixtures'
+import { test, expect, devices, Page, Locator, gridLocator, cell, header, clickMenuItem, dispatchContextMenu as dispatchContextMenuAt, loadFixture } from './fixtures'
 
 /**
  * E2E coverage for the context menu module (test/contextmenu.html).
@@ -22,7 +22,7 @@ import { test, expect, devices, Page, Locator, gridLocator, cell, header, clickM
  *   row 3 (Desk,   stock=3,   active=false) → Restock visible, Delete ENABLED
  */
 
-const PAGE = '/test/contextmenu.html'
+const PAGE = 'contextmenu'
 
 const COL = { id: 0, name: 1, category: 2, price: 3, stock: 4, active: 5 } as const
 
@@ -43,7 +43,7 @@ async function dispatchContextMenu(page: Page, locator: Locator) {
 }
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page, 'grid').locator('tbody tr').first()).toBeVisible()
 })
 

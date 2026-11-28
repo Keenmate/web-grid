@@ -11,7 +11,7 @@
 	<p>Targeted by <code>e2e/keyboard.spec.ts</code>. 25 rows, navigate mode, click cell-selection,
 	row numbers, a <code>#before</code> / <code>#after</code> button around the grid (one tab stop);
 	<code>rangeShortcuts</code> Ctrl+Shift+S (sum) and Ctrl+Shift+X (disabled). Events in
-	<code>keyboard-log</code>, shortcut calls in <code>window.__shortcuts</code>.</p>
+	<code>keyboard-log</code>, shortcut calls in <code>window.fixture.shortcuts</code>.</p>
 
 	<button type="button" id="before">before</button>
 	<web-grid id="grid" enable-editing edit-trigger="navigate" cell-selection-mode="click" show-row-numbers
@@ -20,14 +20,18 @@
 	<pre data-testid="keyboard-log"></pre>
 
 	<script type="module">
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		ensureFixtureHooks()
+
 		import '@keenmate/web-grid'
-		import './engine-handle.js'  // test-only window.__wgEngineOf
+		import './engine-handle.js'  // test-only window.fixture.wgEngineOf
 		import { installEventLog } from './event-log.js'
 
 		/*  25 rows: id = i+1, name = "Row NN", qty = (i+1)*10 (number editor), note = "n<i+1>"
 		 *  col: 0=id (read-only) 1=name (text) 2=qty (number) 3=note (text)
 		 */
-		window.__shortcuts = []
+		window.fixture.shortcuts = []
 		const grid = document.getElementById('grid')
 		grid.idMember = 'id'
 		grid.columns = [
@@ -42,7 +46,7 @@
 		grid.rangeShortcuts = [
 			{
 				id: 'sum', text: 'Sum', shortcut: 'Ctrl+Shift+S',
-				onClick: (d) => window.__shortcuts.push({
+				onClick: (d) => window.fixture.shortcuts.push({
 					id: 'sum',
 					rowIndices: d.rowIndices,
 					rows: (d.rows || []).map(r => r.id),
@@ -50,9 +54,11 @@
 					cellRange: d.cellRange ? [d.cellRange.startRowIndex, d.cellRange.startColIndex, d.cellRange.endRowIndex, d.cellRange.endColIndex] : null
 				})
 			},
-			{ id: 'off', text: 'Off', shortcut: 'Ctrl+Shift+X', getIsDisabledCallback: () => true, onClick: () => window.__shortcuts.push({ id: 'off' }) }
+			{ id: 'off', text: 'Off', shortcut: 'Ctrl+Shift+X', getIsDisabledCallback: () => true, onClick: () => window.fixture.shortcuts.push({ id: 'off' }) }
 		]
 		installEventLog(grid, 'keyboard', ['row-change', 'cell-edit-start', 'action', 'cell-selection-change'])
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

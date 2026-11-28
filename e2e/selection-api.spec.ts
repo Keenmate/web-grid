@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows, loadFixture } from './fixtures'
 
 /**
  * Selection API + `cellSelectionMode` — `selectRow` (replace / toggle / range),
@@ -10,7 +10,7 @@ import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEve
  * navigate mode, row numbers; cols 0=id, 1=name, 2=qty. Default mode 'click'.
  */
 
-const PAGE = '/test/selection-api.html'
+const PAGE = 'selection-api'
 
 const selectedRowEls = (page: Page) => gridLocator(page).locator('tr.wg__row--selected')
 const inRange = (page: Page) => gridLocator(page).locator('.wg__cell--in-range')
@@ -29,7 +29,7 @@ async function drag(page: Page, from: [number, number], to: [number, number], sh
 }
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await waitForRows(page)
 	await clearEvents(page, 'selection-api')
 })

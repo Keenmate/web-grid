@@ -51,6 +51,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		/*
 		 * Shared 6-row seed. Columns: id, title, priority, status, assignee.
@@ -211,6 +212,8 @@
 				standardAction4(detail)
 			}
 		}
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

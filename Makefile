@@ -5,7 +5,7 @@
 # redefined there wins, with a make "overriding recipe" warning). Per-developer
 # overrides (container runner, image name, port) go in .makefile.env.
 
-.PHONY: help setup dev kill-port build build-examples preview-examples package publish-dry publish publish-rc clean check-version check-vars doctor check-pages sync test test-e2e test-e2e-ui test-e2e-headed test-e2e-install image-build image-run image-stop image-logs image-push image-clean
+.PHONY: help setup dev kill-port build build-examples preview-examples package publish-dry publish publish-rc clean check-version check-vars doctor check-pages sync test test-e2e test-e2e-all test-e2e-ui test-e2e-headed test-e2e-install image-build image-run image-stop image-logs image-push image-clean
 
 -include .makefile.env
 DOCKER_RUNNER  ?= podman
@@ -101,8 +101,11 @@ sync: ## Regenerate devkit-owned files (Dockerfile, nginx.conf, Makefile, …)
 test: ## Run unit tests
 	npm test
 
-test-e2e: ## Run Playwright e2e tests (headless)
+test-e2e: ## Run Playwright e2e tests in Chromium (headless)
 	npm run test:e2e
+
+test-e2e-all: ## Run Playwright e2e tests in every project: Chromium, Firefox, WebKit
+	npm run test:e2e:all
 
 test-e2e-ui: ## Run Playwright e2e tests in UI mode
 	npm run test:e2e:ui
@@ -110,7 +113,7 @@ test-e2e-ui: ## Run Playwright e2e tests in UI mode
 test-e2e-headed: ## Run Playwright e2e tests headed
 	npm run test:e2e:headed
 
-test-e2e-install: ## Install the chromium browser binary (one-time)
+test-e2e-install: ## Install the Chromium, Firefox and WebKit browser binaries (one-time)
 	npm run test:e2e:install
 
 # ── Container image (examples site) ──────────────────────────────────────────

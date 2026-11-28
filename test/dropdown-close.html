@@ -25,8 +25,12 @@
 	<div style="height: 2000px"></div>
 
 	<script type="module">
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		ensureFixtureHooks()
+
 		import '@keenmate/web-grid'
-		import './engine-handle.js'  // test-only window.__wgEngineOf
+		import './engine-handle.js'  // test-only window.fixture.wgEngineOf
 		import { installEventLog } from './event-log.js'
 
 		/*
@@ -48,7 +52,7 @@
 			note: 'n' + r,
 			tag: 'open'
 		}))
-		window.__seed = seed
+		window.fixture.seed = seed
 
 		const statusOptions = [
 			{ value: 'open', label: 'Open' },
@@ -99,6 +103,8 @@
 		const names = ['row-change', 'cell-edit-start', 'cell-edit-cancel']
 		installEventLog(grid, 'grid', names)
 		installEventLog(vgrid, 'vgrid', names)
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, header, onGrid, waitForRows, dragSelect, readClipboard, editCell } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, header, onGrid, waitForRows, dragSelect, readClipboard, editCell, loadFixture, attachClipboardRecorder, setClipboardFailing } from './fixtures'
 
 /**
  * Copy — Ctrl+C on a focused cell / cell range / row selection / column
@@ -10,30 +10,14 @@ import { test, expect, type Page, gridLocator, cell, header, onGrid, waitForRows
  * Banana's note is null.
  */
 
-// The spec never touches the real system clipboard (it is the developer's): every browser gets an
-// in-page clipboard — navigator.clipboard.writeText / readText and the document.execCommand('copy')
-// fallback core's copyText() uses when the Clipboard API refuses (it copies the selected text).
-// `window.__execCopyFails = true` makes that fallback fail too.
+// The spec never touches the real system clipboard (it is the developer's): every browser gets the
+// devkit's clipboard recorder — navigator.clipboard.writeText / readText and the
+// document.execCommand('copy') fallback core's copyText() uses when the Clipboard API refuses.
 test.beforeEach(async ({ page }) => {
-	await page.addInitScript(() => {
-		let text = ''
-		Object.defineProperty(navigator, 'clipboard', {
-			configurable: true,
-			value: {
-				writeText: async (value: string) => { text = String(value) },
-				readText: async () => text
-			}
-		})
-		document.execCommand = ((command: string) => {
-			if (command !== 'copy' || (window as unknown as { __execCopyFails?: boolean }).__execCopyFails) return false
-			const active = document.activeElement as HTMLTextAreaElement | null
-			text = active && 'value' in active ? active.value.slice(active.selectionStart ?? 0, active.selectionEnd ?? undefined) : String(document.getSelection() ?? '')
-			return true
-		}) as typeof document.execCommand
-	})
+	await attachClipboardRecorder(page)
 })
 
-const PAGE = '/test/copy.html'
+const PAGE = 'copy'
 const rowNumber = (page: Page, r: number) => gridLocator(page).locator(`.wg__row-number[data-row-number="${r}"]`)
 
 /** Put a sentinel on the clipboard so a no-op copy is detectable. */
@@ -48,7 +32,7 @@ async function copied(page: Page): Promise<string> {
 }
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await waitForRows(page)
 	await primeClipboard(page)
 })
@@ -211,12 +195,10 @@ test.describe('API', () => {
 	})
 
 	test('a clipboard failure resolves false instead of throwing', async ({ page }) => {
+		await setClipboardFailing(page, true) // the Clipboard API rejects, and the execCommand fallback fails too
 		const ok = await onGrid(page, el => {
-			const orig = navigator.clipboard.writeText
-			navigator.clipboard.writeText = () => Promise.reject(new Error('denied'))
-			;(window as unknown as { __execCopyFails?: boolean }).__execCopyFails = true // the fallback fails too
 			el.selectRow(0)
-			return el.copySelectedRowsToClipboard().finally(() => { navigator.clipboard.writeText = orig })
+			return el.copySelectedRowsToClipboard()
 		})
 		expect(ok).toBe(false)
 	})

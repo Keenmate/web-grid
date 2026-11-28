@@ -1,4 +1,4 @@
-import { test, expect, type Page, cell, waitForRows, readClipboard } from './fixtures'
+import { test, expect, type Page, cell, waitForRows, readClipboard, loadFixture, attachClipboardRecorder } from './fixtures'
 
 /**
  * `renderCellCallback` in every column type — the README order: renderCellCallback >
@@ -7,18 +7,12 @@ import { test, expect, type Page, cell, waitForRows, readClipboard } from './fix
  * getCopyValueCallback > getDisplayValueCallback > the built-in text.
  *
  * Fixture: test/render-cell.html (see its header for the columns). The spec never touches the
- * real clipboard: an in-page navigator.clipboard (as copy.spec.ts).
+ * real clipboard: the devkit's clipboard recorder (as copy.spec.ts).
  */
 
 test.beforeEach(async ({ page }) => {
-	await page.addInitScript(() => {
-		let text = ''
-		Object.defineProperty(navigator, 'clipboard', {
-			configurable: true,
-			value: { writeText: async (value: string) => { text = String(value) }, readText: async () => text }
-		})
-	})
-	await page.goto('/test/render-cell.html')
+	await attachClipboardRecorder(page)
+	await loadFixture(page, 'render-cell')
 	await waitForRows(page)
 })
 

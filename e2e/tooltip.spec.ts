@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, header, onGrid, waitForRows, editCell, openToolbarOn } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, header, onGrid, waitForRows, editCell, openToolbarOn, loadFixture } from './fixtures'
 
 /**
  * Tooltips — column `getTooltipCallback` / `tooltipMember` / `isTooltipHtml`,
@@ -10,7 +10,7 @@ import { test, expect, type Page, gridLocator, cell, header, onGrid, waitForRows
  * 3=code (validated, column validation tooltip), 4=qty (validated).
  */
 
-const PAGE = '/test/tooltip.html'
+const PAGE = 'tooltip'
 
 const tip = (page: Page) => gridLocator(page).locator('.wg__tooltip')
 const tipContent = (page: Page) => gridLocator(page).locator('.wg__tooltip .wg__tooltip-content')
@@ -22,7 +22,7 @@ async function hover(page: Page, target: ReturnType<typeof cell>) {
 }
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await waitForRows(page)
 })
 
@@ -149,16 +149,16 @@ test.describe('content is resolved when the tooltip opens', () => {
 		await expect(tipContent(page)).toHaveText('s1: before')
 		await page.mouse.move(5, 5)
 		await expect(tip(page)).toHaveCount(0)
-		await page.evaluate(() => { (window as any).tooltipState = 'after' })
+		await page.evaluate(() => { (window as any).fixture.tooltipState = 'after' })
 		await hover(page, cell(page, 0, 5))
 		await expect(tipContent(page)).toHaveText('s1: after')
 	})
 
 	test('a callback that returns nothing at show time shows no tooltip', async ({ page }) => {
 		await onGrid(page, el => { el.columns = el.columns.map((c: any) => c.field === 'state'
-			? { ...c, getTooltipCallback: () => (window as any).tooltipState === 'off' ? null : 'on' } : c) })
+			? { ...c, getTooltipCallback: () => (window as any).fixture.tooltipState === 'off' ? null : 'on' } : c) })
 		await expect(cell(page, 0, 5)).toHaveAttribute('data-tooltip', 'on')
-		await page.evaluate(() => { (window as any).tooltipState = 'off' })
+		await page.evaluate(() => { (window as any).fixture.tooltipState = 'off' })
 		await hover(page, cell(page, 0, 5))
 		await page.waitForTimeout(200)
 		await expect(tip(page)).toHaveCount(0)
@@ -251,7 +251,7 @@ test.describe('core createTooltip: keyboard focus, Escape, ARIA', () => {
 
 test.describe('other tooltip targets', () => {
 	test('a locked row without row numbers: its cells show the row lock tooltip', async ({ page }) => {
-		await page.goto('/test/row-locking.html')
+		await loadFixture(page, 'row-locking')
 		await waitForRows(page)
 		await onGrid(page, el => { el.isRowNumbersShown = false })
 		await hover(page, cell(page, 1, 1))
@@ -259,7 +259,7 @@ test.describe('other tooltip targets', () => {
 	})
 
 	test('a floating toolbar button shows its rich tooltip (title + shortcut) at once', async ({ page }) => {
-		await page.goto('/test/toolbar.html')
+		await loadFixture(page, 'toolbar')
 		await expect(gridLocator(page, 'grid').locator('tbody tr').first()).toBeVisible()
 		await openToolbarOn(page, gridLocator(page, 'grid').locator('tr[data-row-index="0"]'))
 		const btn = gridLocator(page, 'grid').locator('.wg__toolbar-container .wg__toolbar-btn').first()

@@ -1,4 +1,4 @@
-import { test, expect, type Page, cell, onGrid, gridLocator, waitForRows } from './fixtures'
+import { test, expect, type Page, cell, onGrid, gridLocator, waitForRows, loadFixture } from './fixtures'
 
 /**
  * The grid is ONE tab stop (ARIA grid pattern, roving tabindex) in EVERY editTrigger mode, and
@@ -16,10 +16,10 @@ import { test, expect, type Page, cell, onGrid, gridLocator, waitForRows } from 
  *    col 0=id (read-only) 1=name 2=qty.
  */
 
-const PAGE = '/test/tab-stop.html'
+const PAGE = 'tab-stop'
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	for (const id of ['widgetGrid', 'buttonGrid', 'dblclickGrid', 'clickGrid', 'readonlyGrid', 'matrixGrid']) await waitForRows(page, id)
 })
 
@@ -45,7 +45,7 @@ const gridFocus = (page: Page, id: string) => onGrid(page, (el: any) => {
 const pageFocus = (page: Page) => page.evaluate(() => document.activeElement?.id ?? '')
 
 const focusedCell = (page: Page, id: string) => onGrid(page, (el: any) => {
-	const f = (window as any).__wgEngineOf(el).focusedCell
+	const f = (window as any).fixture.wgEngineOf(el).focusedCell
 	return f ? [f.rowIndex, f.colIndex] : null
 }, id)
 
@@ -82,7 +82,7 @@ test.describe('controls inside cells are no tab stops (#widgetGrid, navigate)', 
 		await page.keyboard.press('Shift+Tab')
 		expect(await gridFocus(page, 'widgetGrid')).toBe('button:pong')
 		await page.keyboard.press('Enter')
-		await expect.poll(() => page.evaluate(() => (window as any).__actions)).toEqual([['widgetGrid', 'pong', 2]])
+		await expect.poll(() => page.evaluate(() => (window as any).fixture.actions)).toEqual([['widgetGrid', 'pong', 2]])
 		await page.keyboard.press('Escape')
 		expect(await gridFocus(page, 'widgetGrid')).toBe('lead 1')
 		await page.keyboard.press('F2')
@@ -132,7 +132,7 @@ test.describe('controls inside cells are no tab stops (#widgetGrid, navigate)', 
 		await page.keyboard.press('Tab')
 		expect(await gridFocus(page, 'widgetGrid')).toBe('button:2')   // the row's "go" button (data-id)
 		await page.keyboard.press('Enter')
-		await expect.poll(() => page.evaluate(() => (window as any).__widgets)).toEqual([2])
+		await expect.poll(() => page.evaluate(() => (window as any).fixture.widgets)).toEqual([2])
 		await page.keyboard.press('Tab')
 		expect(await gridFocus(page, 'widgetGrid')).toBe('a')
 		await page.keyboard.press('Escape')
@@ -142,7 +142,7 @@ test.describe('controls inside cells are no tab stops (#widgetGrid, navigate)', 
 
 	test('mouse: an inline action button still fires on click', async ({ page }) => {
 		await gridLocator(page, 'widgetGrid').locator('td.wg__inline-actions-cell').nth(4).locator('[data-id="ping"]').click()
-		await expect.poll(() => page.evaluate(() => (window as any).__actions)).toEqual([['widgetGrid', 'ping', 5]])
+		await expect.poll(() => page.evaluate(() => (window as any).fixture.actions)).toEqual([['widgetGrid', 'ping', 5]])
 	})
 })
 

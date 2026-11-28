@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows, editorIn } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows, editorIn, loadFixture } from './fixtures'
 
 /**
  * New (empty) row — `isNewRowEnabled`, `newRowPosition`, `newRowIndicator`,
@@ -9,7 +9,7 @@ import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEve
  * cols 0=id (read-only), 1=name, 2=qty.
  */
 
-const PAGE = '/test/new-row.html'
+const PAGE = 'new-row'
 
 const rows = (page: Page) => gridLocator(page).locator('tbody tr.wg__row')
 const emptyRow = (page: Page) => gridLocator(page).locator('tr.wg__row--empty-row')
@@ -35,7 +35,7 @@ async function pasteText(page: Page, text: string) {
 }
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await waitForRows(page)
 	await clearEvents(page, 'new-row')
 })

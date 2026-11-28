@@ -16,6 +16,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		const grid = document.getElementById('parity')
 		grid.columns = [
@@ -26,6 +27,8 @@
 			{ id: 1, name: 'Alice Johnson' },
 			{ id: 2, name: 'Bob Smith' }
 		]
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

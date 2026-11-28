@@ -1,4 +1,4 @@
-import { test, expect, Page, gridLocator } from './fixtures'
+import { test, expect, Page, gridLocator, loadFixture } from './fixtures'
 
 /**
  * E2E coverage for height modes (test/height-modes.html). Two grids:
@@ -13,10 +13,10 @@ import { test, expect, Page, gridLocator } from './fixtures'
  * the actual layout maths is browser-driven.
  */
 
-const PAGE = '/test/height-modes.html'
+const PAGE = 'height-modes'
 
 async function gotoHeightModes(page: Page) {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page, 'containerGrid').locator('tbody tr').first()).toBeVisible()
 	await expect(gridLocator(page, 'fullGrid').locator('tbody tr').first()).toBeVisible()
 }

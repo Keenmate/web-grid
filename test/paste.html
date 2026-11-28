@@ -36,8 +36,12 @@
 	</div>
 
 	<script type="module">
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		ensureFixtureHooks()
+
 		import '@keenmate/web-grid'
-		import './engine-handle.js'  // test-only window.__wgEngineOf
+		import './engine-handle.js'  // test-only window.fixture.wgEngineOf
 
 		/*
 		 * Deterministic seed — 4 rows, 5 columns.
@@ -123,6 +127,8 @@
 		document.getElementById('validate').addEventListener('change', (e) => {
 			grid.shouldValidateOnPaste = e.target.checked
 		})
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

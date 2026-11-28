@@ -1,4 +1,4 @@
-import { test, expect, Page, gridLocator, cell } from './fixtures'
+import { test, expect, Page, gridLocator, cell, loadFixture } from './fixtures'
 
 /**
  * E2E coverage for the date editor (test/datepicker.html).
@@ -16,7 +16,7 @@ import { test, expect, Page, gridLocator, cell } from './fixtures'
  * is deterministic.
  */
 
-const PAGE = '/test/datepicker.html'
+const PAGE = 'datepicker'
 const GRID = 'web-grid#grid'
 
 const COL = { id: 0, name: 1, iso: 2, eu: 3, ts: 4 } as const
@@ -40,7 +40,7 @@ function commitLogRow(page: Page, n: number) {
 }
 
 async function gotoDp(page: Page) {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 }
 

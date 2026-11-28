@@ -34,6 +34,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		/*
 		 * Both grids share an 8-field, 10-row dataset. Columns carry explicit
@@ -118,6 +119,8 @@
 		grid2.items = wideData.map((r, i) => ({ ...r, status: i % 3 === 0 ? 'On Leave' : 'Active' }))
 		grid2.isRowNumbersShown = true
 		grid2.isStickyRowNumbers = true
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

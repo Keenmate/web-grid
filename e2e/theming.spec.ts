@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, parseColor, relativeLuminance, composite, type RGBA } from './fixtures'
+import { test, expect, Page, Locator, getRenderedColors, getRelativeLuminance, loadFixture } from './fixtures'
 
 /**
  * E2E coverage for /test/theming.html — one card per dark-mode signal,
@@ -26,7 +26,7 @@ import { test, expect, Page, Locator, parseColor, relativeLuminance, composite, 
  *   9. OS prefers-color-scheme="dark"    → DARK   (new browser context)
  */
 
-const PAGE = '/test/theming.html'
+const PAGE = 'theming'
 
 // ── helpers ─────────────────────────────────────────────────────────────────
 
@@ -41,35 +41,13 @@ function firstCell(card: Locator): Locator {
 }
 
 /**
- * Walk up the cell's ancestry (crossing the shadow boundary) collecting every
- * background-color, then composite bottom-up. Web-grid cells are transparent —
- * their visible colour comes from the row / tbody / .wg container behind them.
+ * Luminance of what is painted behind the cell — web-grid cells are transparent, their visible
+ * colour comes from the row / tbody / .wg container behind them (devkit getRenderedColors).
  */
 async function cellLuminance(card: Locator): Promise<number> {
 	const cell = firstCell(card)
 	await cell.waitFor()
-	const bgStack = await cell.evaluate(el => {
-		const stack: string[] = []
-		let node: Node | null = el
-		while (node) {
-			if (node instanceof HTMLElement) {
-				stack.push(getComputedStyle(node).backgroundColor)
-				if (node === document.body) break
-			}
-			if (node instanceof ShadowRoot) { node = node.host; continue }
-			node = node.parentNode
-		}
-		return stack
-	})
-
-	// Composite from the bottom (body / outermost) upward to the cell.
-	let bg: RGBA = { r: 0, g: 0, b: 0, a: 1 }
-	for (const s of bgStack.slice().reverse()) {
-		const layer = parseColor(s)
-		if (layer.a === 0) continue
-		bg = layer.a >= 1 ? layer : composite(layer, bg)
-	}
-	return relativeLuminance(bg)
+	return getRelativeLuminance((await getRenderedColors(cell)).background)
 }
 
 async function expectLight(card: Locator, label: string): Promise<void> {
@@ -90,7 +68,7 @@ async function expectDark(card: Locator, label: string): Promise<void> {
 
 test.describe('Theming — dark-mode signals on <web-grid>', () => {
 	test.beforeEach(async ({ page }) => {
-		await page.goto(PAGE)
+		await loadFixture(page, PAGE)
 		// First card's tbody must be visible before any assertion (ensures all
 		// custom elements have upgraded).
 		await scenarioCard(page, 'baseline-light').locator('tbody tr').first().waitFor()
@@ -144,7 +122,7 @@ test.describe('Theming — dark-mode signals on <web-grid>', () => {
 		// Playwright emulates OS preference via the browser context.
 		const context = await browser.newContext({ colorScheme: 'dark' })
 		const page = await context.newPage()
-		await page.goto(PAGE)
+		await loadFixture(page, PAGE)
 		const card = scenarioCard(page, 'baseline-light')
 		await card.locator('tbody tr').first().waitFor()
 		await expectDark(card, 'baseline-light under OS dark')

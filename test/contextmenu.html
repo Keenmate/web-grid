@@ -39,6 +39,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		/*
 		 * Shared seed — 6 rows × cols (id, name, category, price, stock, active).
@@ -197,6 +198,8 @@
 			headerLog.textContent =
 				`open: ${ctx.field} index=${ctx.colIndex} sort=${ctx.sortDirection || 'none'}`
 		}
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

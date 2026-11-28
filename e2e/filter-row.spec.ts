@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows, loadFixture } from './fixtures'
 
 /**
  * Built-in filter row (NOTES.md #4) — grid `isFilterable` + `column.isFilterable`
@@ -12,7 +12,7 @@ import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEve
  * server filtering).
  */
 
-const PAGE = '/test/filter-row.html'
+const PAGE = 'filter-row'
 
 const filterRow = (page: Page, id = 'grid') => gridLocator(page, id).locator('thead tr.wg__filter-row')
 const input = (page: Page, field: string, id = 'grid') => filterRow(page, id).locator(`input.wg__filter-input[data-field="${field}"]`)
@@ -20,7 +20,7 @@ const rowCount = (page: Page, id = 'grid') => gridLocator(page, id).locator('tbo
 const pageInfo = (page: Page, id = 'grid') => gridLocator(page, id).locator('.wg__pagination-info')
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await waitForRows(page)
 	await waitForRows(page, 'server')
 	await clearEvents(page, 'filter-row')
@@ -194,7 +194,7 @@ test.describe('server pagination', () => {
 		await clearEvents(page, 'filter-row')
 		await input(page, 'city', 'server').fill('prague')
 		await page.keyboard.press('Enter')
-		expect(await page.evaluate(() => (window as any).lastPageChange)).toEqual({ trigger: 'filter', fromPage: 2, toPage: 1 })
+		expect(await page.evaluate(() => (window as any).fixture.lastPageChange)).toEqual({ trigger: 'filter', fromPage: 2, toPage: 1 })
 		expect(await domEvents(page, 'data-request', 'server')).toEqual([expect.objectContaining({ trigger: 'filter', page: 1 })])
 		await expect(pageInfo(page, 'server')).toContainText('Page 1 of 2')
 		await expect(pageInfo(page, 'server')).toContainText('Items: 5')

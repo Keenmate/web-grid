@@ -22,6 +22,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		const flat = document.getElementById('flat')
 		flat.idMember = 'id'
@@ -42,6 +43,8 @@
 			{ path: '1.1.1', name: 'Leaf' },
 			{ path: '2', name: 'Other' }
 		]
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

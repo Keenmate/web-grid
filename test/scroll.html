@@ -21,6 +21,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		// 60 rows x 2 columns (id, name) — row i: { id: i + 1, name: 'Row ' + (i + 1) }
 		const items = Array.from({ length: 60 }, (_, i) => ({ id: i + 1, name: 'Row ' + (i + 1) }))
@@ -30,6 +31,8 @@
 			el.columns = columns
 			el.items = items.map(r => ({ ...r }))
 		}
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

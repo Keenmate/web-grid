@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, eventsOf, clearEvents, waitForRows } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, eventsOf, clearEvents, waitForRows, loadFixture, attachEventRecorder, getRecordedEvents } from './fixtures'
 
 /**
  * Filtering through the API — `isFilteringEnabled`, `filters`, `setFilter`,
@@ -11,13 +11,13 @@ import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, eventsOf
  * filters are driven through the element API (the filter row: filter-row.spec.ts).
  */
 
-const PAGE = '/test/filtering.html'
+const PAGE = 'filtering'
 
 const rowCount = (page: Page) => gridLocator(page).locator('tbody tr.wg__row')
 const names = (page: Page) => onGrid(page, el => el.displayItems.map((r: any) => r.name))
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await waitForRows(page)
 	await expect(rowCount(page)).toHaveCount(6)
 })
@@ -109,30 +109,29 @@ test.describe('client filtering', () => {
 test.describe('filter-change event', () => {
 	test('fires once per change with { filters }; the on* twin gets the same detail first', async ({ page }) => {
 		await clearEvents(page, 'filtering')
+		// Is the event's detail the object the twin got? A fact at dispatch time (test/event-log.js).
+		await attachEventRecorder(page, ['filter-change'], { mapDetail: (detail: any) => (window as any).fixture.isTwinDetail(detail) })
 		await onGrid(page, el => el.setFilter('name', 'al'))
 		const all = await eventsOf(page, 'filter-change')
 		expect(all.map(e => e.via)).toEqual(['twin', 'event'])
 		expect(all[0].detail).toEqual({ filters: { name: 'al' } })
 		expect(all[1].detail).toEqual({ filters: { name: 'al' } })
-		const same = await page.evaluate(() => {
-			const ev = (window as any).__events.filter((e: any) => e.type === 'filter-change')
-			return ev[0].detail === ev[1].detail
-		})
-		expect(same).toBe(true)
+		const isSameDetail = await getRecordedEvents(page, { name: 'filter-change', currentTarget: '[#document]' })
+		expect(isSameDetail.map(e => e.detail)).toEqual([true])
 	})
 
 	test('detail carries the controller + element (non-enumerable)', async ({ page }) => {
 		await clearEvents(page, 'filtering')
-		await onGrid(page, el => el.setFilter('city', 'brno'))
-		const info = await page.evaluate(() => {
-			const d = (window as any).__events.find((e: any) => e.type === 'filter-change' && e.via === 'event').detail
-			return {
-				keys: Object.keys(d),
-				isHost: d.element === document.getElementById('grid'),
-				filters: d.controller?.filters ?? null
-			}
+		await attachEventRecorder(page, ['filter-change'], {
+			mapDetail: (detail: any, event: Event) => ({
+				keys: Object.keys(detail),
+				isHost: detail.element === event.target,
+				filters: detail.controller?.filters ?? null
+			})
 		})
-		expect(info).toEqual({ keys: ['filters'], isHost: true, filters: { city: 'brno' } })
+		await onGrid(page, el => el.setFilter('city', 'brno'))
+		const info = await getRecordedEvents(page, { name: 'filter-change', currentTarget: '[#document]' })
+		expect(info.map(e => e.detail)).toEqual([{ keys: ['filters'], isHost: true, filters: { city: 'brno' } }])
 	})
 
 	test('the detail is a snapshot — later changes do not mutate it', async ({ page }) => {
@@ -175,9 +174,9 @@ test.describe('column filterCallback', () => {
 	})
 
 	test('receives { row, field, filterValue } + the grid context', async ({ page }) => {
-		await page.evaluate(() => { (window as any).filterCalls = [] })
+		await page.evaluate(() => { (window as any).fixture.filterCalls = [] })
 		await onGrid(page, el => el.setFilter('salary', '>90000'))
-		const calls = await page.evaluate(() => (window as any).filterCalls)
+		const calls = await page.evaluate(() => (window as any).fixture.filterCalls)
 		expect(calls.length).toBeGreaterThanOrEqual(6)
 		expect(calls[0]).toMatchObject({ field: 'salary', filterValue: '>90000', hasController: true })
 		expect(new Set(calls.map((c: any) => c.id))).toEqual(new Set([1, 2, 3, 4, 5, 6]))

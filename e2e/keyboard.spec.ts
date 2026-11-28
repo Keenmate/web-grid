@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows, editorIn, dragSelect } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows, editorIn, dragSelect, loadFixture } from './fixtures'
 
 /**
  * Keyboard navigation in navigate mode — Home / End / PageUp / PageDown and their
@@ -11,16 +11,16 @@ import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEve
  * #after button around the grid (navigate mode = ONE tab stop, roving tabindex).
  */
 
-const PAGE = '/test/keyboard.html'
+const PAGE = 'keyboard'
 
 const focused = (page: Page) => onGrid(page, el => {
-	const f = (window as any).__wgEngineOf(el).focusedCell
+	const f = (window as any).fixture.wgEngineOf(el).focusedCell
 	return f ? [f.rowIndex, f.colIndex] : null
 })
 const gotoDialog = (page: Page) => gridLocator(page).locator('.wg__goto-dialog')
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await waitForRows(page)
 	await clearEvents(page, 'keyboard')
 })
@@ -344,7 +344,7 @@ test.describe('rangeShortcuts', () => {
 	test('fire on a dragged cell range with { cellRange, cells }', async ({ page }) => {
 		await dragSelect(page, 0, 1, 2, 2)
 		await page.keyboard.press('Control+Shift+S')
-		await expect.poll(() => page.evaluate(() => (window as any).__shortcuts)).toEqual([
+		await expect.poll(() => page.evaluate(() => (window as any).fixture.shortcuts)).toEqual([
 			{ id: 'sum', rowIndices: [], rows: [], cells: 6, cellRange: [0, 1, 2, 2] }
 		])
 		const actions = await domEvents(page, 'action')
@@ -356,7 +356,7 @@ test.describe('rangeShortcuts', () => {
 		await rn(2).click()
 		await rn(4).click({ modifiers: ['Shift'] })
 		await page.keyboard.press('Control+Shift+S')
-		await expect.poll(() => page.evaluate(() => (window as any).__shortcuts)).toEqual([
+		await expect.poll(() => page.evaluate(() => (window as any).fixture.shortcuts)).toEqual([
 			{ id: 'sum', rowIndices: [2, 3, 4], rows: [3, 4, 5], cells: 0, cellRange: null }
 		])
 	})
@@ -365,7 +365,7 @@ test.describe('rangeShortcuts', () => {
 		await dragSelect(page, 0, 1, 1, 1)
 		await page.keyboard.press('Control+Shift+X')
 		await page.waitForTimeout(150)
-		expect(await page.evaluate(() => (window as any).__shortcuts)).toEqual([])
+		expect(await page.evaluate(() => (window as any).fixture.shortcuts)).toEqual([])
 		expect(await domEvents(page, 'action')).toEqual([])
 	})
 
@@ -373,6 +373,6 @@ test.describe('rangeShortcuts', () => {
 		await cell(page, 0, 1).click()
 		await page.keyboard.press('Control+Shift+S')
 		await page.waitForTimeout(150)
-		expect(await page.evaluate(() => (window as any).__shortcuts)).toEqual([])
+		expect(await page.evaluate(() => (window as any).fixture.shortcuts)).toEqual([])
 	})
 })

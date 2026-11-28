@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, gridLocator, cell } from './fixtures'
+import { test, expect, Page, Locator, gridLocator, cell, loadFixture } from './fixtures'
 
 /**
  * E2E coverage for the fill-handle (Excel-like autofill) fixture
@@ -17,7 +17,7 @@ import { test, expect, Page, Locator, gridLocator, cell } from './fixtures'
  * for the drag itself. Targets are identified by data-row + data-col on cells.
  */
 
-const PAGE = '/test/fill-handle.html'
+const PAGE = 'fill-handle'
 
 function fillHandle(page: Page, gridId: string): Locator {
 	return gridLocator(page, gridId).locator('.wg__fill-handle')
@@ -88,7 +88,7 @@ async function dragFillTo(page: Page, gridId: string, toRowIndex: number, toColI
 }
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page, 'grid').locator('tbody tr').first()).toBeVisible()
 })
 
@@ -256,13 +256,13 @@ test.describe('fill with reordered + hidden columns — #grid', () => {
 				{ field: 'name', order: 2 }, { field: 'id', order: 3 }, { field: 'status', order: 4 }
 			])
 			await el.whenSettled?.()
-			el.beforeFillCallback = (ctx: any) => { (window as any).__fill = { sourceCell: { ...ctx.sourceCell }, targetCells: ctx.targetCells.map((t: any) => ({ ...t })) } }
+			el.beforeFillCallback = (ctx: any) => { (window as any).fixture.fill = { sourceCell: { ...ctx.sourceCell }, targetCells: ctx.targetCells.map((t: any) => ({ ...t })) } }
 		})
 		const order = await gridLocator(page, 'grid').locator('tbody tr[data-row-index="0"] td.wg__cell[data-col]')
 			.evaluateAll(els => els.map(el => (el as HTMLElement).dataset.col))
 		expect(order).toEqual(['2', '4', '1', '0', '5'])
 	}
-	const fillDetail = (page: Page) => page.evaluate(() => (window as any).__fill)
+	const fillDetail = (page: Page) => page.evaluate(() => (window as any).fixture.fill)
 
 	test('dragging down from name fills name (not the column at that screen slot)', async ({ page }) => {
 		await setup(page)

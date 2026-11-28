@@ -1,14 +1,19 @@
 /*
- * Shared event-log helper for e2e fixture pages.
+ * Shared event recording for e2e fixture pages — the devkit recorders (rulebook testing.md).
  *
- * installEventLog(grid, area, names) — for every event name, listens on the grid
- * AND wires the camelCase `on*` twin; appends `type:<json detail>` lines to
- * `<pre data-testid="<area>-log">` (created if missing) and pushes
- * `{ type, via: 'event' | 'twin', detail }` to `window.__events`.
+ * installEventLog(grid, area, names) — for every event name, records the grid's DOM event
+ * (attachEventRecorder → window.fixture.events) and wires the camelCase `on*` twin to a call
+ * recorder named `<grid id>.<onX>` (createCallRecorder → window.fixture.calls); both print to
+ * `<pre data-testid="<area>-log">` (created if missing). Specs read them through eventsOf() /
+ * domEvents() (e2e/helpers.ts), in the order they happened, and reset them with clearEvents().
  *
- * JSON.stringify skips the non-enumerable `controller` / `element` context keys;
- * the raw detail objects stay in `window.__events` for identity checks.
+ * Details are recorded as JSON-safe copies (toPlain: the non-enumerable `controller` / `element`
+ * context keys are skipped). Identity — "the twin got the very object the event carries" — is a
+ * fact at dispatch time: window.fixture.isTwinDetail(detail) answers it in a spec-side
+ * recorder's mapDetail.
  */
+import { attachEventRecorder, createCallRecorder, ensureFixtureHooks } from '@keenmate/web-components-devkit/fixtures'
+
 const ALL_EVENTS = [
 	'row-change', 'cell-edit-start', 'cell-edit-cancel', 'validation-error', 'focus-change', 'row-delete',
 	'cell-selection-change', 'row-selection-change', 'column-selection-change', 'data-request', 'filter-change', 'column-resize', 'column-reorder',
@@ -16,6 +21,11 @@ const ALL_EVENTS = [
 ]
 
 const camel = (name) => 'on' + name.replace(/(^|-)([a-z])/g, (_, __, c) => c.toUpperCase())
+
+/** Details the `on*` twins were called with, for window.fixture.isTwinDetail(). */
+const twinDetails = new WeakSet()
+
+ensureFixtureHooks().isTwinDetail = (detail) => twinDetails.has(detail)
 
 /** JSON-safe deep copy: drops functions / DOM nodes / events, Sets → arrays, Dates → ISO strings, true cycles → undefined. */
 function toPlain(v, ancestors = []) {
@@ -34,42 +44,23 @@ function toPlain(v, ancestors = []) {
 	return out
 }
 
-function safeJson(detail) {
-	try {
-		return JSON.stringify(toPlain(detail))
-	} catch {
-		return String(detail)
-	}
-}
-
 export function installEventLog(grid, area, names = ALL_EVENTS) {
-	window.__events = window.__events || []
-	let pre = document.querySelector(`[data-testid="${area}-log"]`)
-	if (!pre) {
-		pre = document.createElement('pre')
-		pre.dataset.testid = `${area}-log`
+	const logTestId = `${area}-log`
+	if (!document.querySelector(`[data-testid="${logTestId}"]`)) {
+		const pre = document.createElement('pre')
+		pre.dataset.testid = logTestId
 		document.body.appendChild(pre)
 	}
+	attachEventRecorder(grid, names, {
+		logTestId,
+		mapDetail: (detail) => toPlain(detail),
+		renderLogLine: (name, detail) => `${name}:${JSON.stringify(detail)}`
+	})
 	for (const name of names) {
-		grid.addEventListener(name, (e) => {
-			window.__events.push({ type: name, via: 'event', detail: e.detail, grid: grid.id })
-			pre.textContent += `${name}:${safeJson(e.detail)}\n`
-		})
+		const record = createCallRecorder(`${grid.id}.${camel(name)}`, undefined, { logTestId, mapArgs: (detail) => [toPlain(detail)] })
 		grid[camel(name)] = (detail) => {
-			window.__events.push({ type: name, via: 'twin', detail, grid: grid.id })
+			twinDetails.add(detail)
+			record(detail)
 		}
 	}
 }
-
-export function clearEventLog(area) {
-	window.__events = []
-	const pre = document.querySelector(`[data-testid="${area}-log"]`)
-	if (pre) pre.textContent = ''
-}
-
-window.clearEventLog = clearEventLog
-
-/** `[{ type, via, detail }]` (JSON-safe) for the given event type, or all when omitted. */
-window.__eventsJson = (type) => (window.__events || [])
-	.filter((e) => !type || e.type === type)
-	.map(({ type, via, detail, grid }) => ({ type, via, grid, detail: toPlain(detail) }))

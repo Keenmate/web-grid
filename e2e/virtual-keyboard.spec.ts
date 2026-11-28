@@ -1,4 +1,4 @@
-import { test, expect, Page, cell, onGrid, gridLocator } from './fixtures'
+import { test, expect, Page, cell, onGrid, gridLocator, loadFixture } from './fixtures'
 
 /**
  * Keyboard moves in a VIRTUAL grid past the rendered window (test/virtual-scroll.html,
@@ -10,11 +10,11 @@ import { test, expect, Page, cell, onGrid, gridLocator } from './fixtures'
  * Run in the default dblclick mode and navigate mode (both: one tab stop, roving tabindex).
  */
 
-const PAGE = '/test/virtual-scroll.html'
+const PAGE = 'virtual-scroll'
 const GRID = 'editGrid'
 
 async function gotoGrid(page: Page, editTrigger: string) {
-	await page.goto(`${PAGE}?editTrigger=${editTrigger}`)
+	await loadFixture(page, `${PAGE}?editTrigger=${editTrigger}`)
 	await expect(cell(page, GRID, 0, 0)).toBeVisible()
 }
 

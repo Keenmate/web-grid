@@ -1,4 +1,4 @@
-import { test, expect, Page, gridLocator, cell, header, menuRoot, dispatchContextMenu } from './fixtures'
+import { test, expect, Page, gridLocator, cell, header, menuRoot, dispatchContextMenu, loadFixture } from './fixtures'
 
 /**
  * The context menus' CSS-variable chain (web-components-core SPEC §12.13):
@@ -9,7 +9,7 @@ import { test, expect, Page, gridLocator, cell, header, menuRoot, dispatchContex
  * Fixture: /test/contextmenu.html (no --base-* theme loaded).
  */
 
-const PAGE = '/test/contextmenu.html'
+const PAGE = 'contextmenu'
 const COL_NAME = 1
 
 async function openCellMenu(page: Page) {
@@ -48,7 +48,7 @@ const setGrid = (page: Page, id: string, name: string, value: string) =>
 
 test.describe('context menu — CSS variable chain', () => {
 	test.beforeEach(async ({ page }) => {
-		await page.goto(PAGE)
+		await loadFixture(page, PAGE)
 		await expect(gridLocator(page, 'grid').locator('tbody tr').first()).toBeVisible()
 	})
 

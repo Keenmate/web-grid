@@ -16,8 +16,12 @@
 		show-shortcuts-help sort-mode="single" style="max-width: 600px;"></web-grid>
 
 	<script type="module">
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		ensureFixtureHooks()
+
 		import '@keenmate/web-grid'
-		import './engine-handle.js'  // test-only window.__wgEngineOf
+		import './engine-handle.js'  // test-only window.fixture.wgEngineOf
 
 		const grid = document.getElementById('grid')
 		grid.idMember = 'id'
@@ -34,6 +38,8 @@
 		grid.rowToolbar = ['add', 'delete', 'duplicate', 'move-up', 'move-down']
 		grid.headerContextMenu = ['sort-asc', 'sort-desc', 'clear-sort', 'hide-column', 'freeze-column', 'column-visibility']
 		grid.rowShortcuts = [{ shortcut: 'Ctrl+D', action: 'duplicate' }]
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

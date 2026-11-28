@@ -17,6 +17,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 		/*
 		 * #grid — cols:
 		 *  0=id (read-only)
@@ -53,6 +54,8 @@
 			{ id: 1, status: 'a', tier: 'g', due: '2026-03-05', done: true, qty: 1500, size: 's' },
 			{ id: 2, status: 'p', tier: 's', due: '2026-11-01', done: false, qty: 2, size: 'l' }
 		]
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

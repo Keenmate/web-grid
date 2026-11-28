@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, header, onGrid, waitForRows, openToolbarOn, openContextMenu, menuRoot } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, header, onGrid, waitForRows, openToolbarOn, openContextMenu, menuRoot, loadFixture } from './fixtures'
 
 /**
  * i18n — `labels` across the row toolbar, header context menu, pagination,
@@ -8,7 +8,7 @@ import { test, expect, type Page, gridLocator, cell, header, onGrid, waitForRows
  * pagination (page-size 2, 3 rows), shortcuts help, a combobox.
  */
 
-const PAGE = '/test/i18n.html'
+const PAGE = 'i18n'
 
 const CS = {
 	'tooltips.rowActions': 'Akce řádku',
@@ -31,7 +31,7 @@ const toolbar = (page: Page) => gridLocator(page).locator('.wg__toolbar-containe
 const pag = (page: Page) => gridLocator(page).locator('.wg__pagination')
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await waitForRows(page)
 })
 
@@ -92,7 +92,7 @@ test('header-menu ctx.labels is a frozen { text, html } view (never the grid\'s 
 		const el = document.getElementById('grid') as any
 		el.labels = cs
 		el.beforeHeaderMenuOpenCallback = (ctx: any) => {
-			(window as any).__seen = {
+			(window as any).fixture.seen = {
 				keys: Object.keys(ctx.labels).sort(),
 				isFrozen: Object.isFrozen(ctx.labels),
 				text: ctx.labels.text('menuItems.sortAsc'),
@@ -103,7 +103,7 @@ test('header-menu ctx.labels is a frozen { text, html } view (never the grid\'s 
 	}, CS)
 	await openContextMenu(page, header(page, 'name'))
 	await expect(menuRoot(page)).toContainText('Seřadit vzestupně')
-	expect(await page.evaluate(() => (window as any).__seen)).toEqual({
+	expect(await page.evaluate(() => (window as any).fixture.seen)).toEqual({
 		keys: ['html', 'text'], isFrozen: true, text: 'Seřadit vzestupně', html: 'Strana &lt;b&gt; z 2', raw: null
 	})
 })
@@ -144,7 +144,7 @@ test('a partial labels object resolves per key; a full web-grid.* key works too'
 	expect(await onGrid(page, el => {
 		el.labels = { 'menuItems.hideColumn': 'Skrýt', 'web-grid.menuItems.sortDesc': 'Sestupně' }
 		el.flush()
-		const l = (window as any).__wgEngineOf(el).labels  // the resolved (merged) texts; el.labels reads back what was assigned
+		const l = (window as any).fixture.wgEngineOf(el).labels  // the resolved (merged) texts; el.labels reads back what was assigned
 		return [l['menuItems.hideColumn'], l['menuItems.sortDesc'], l['menuItems.sortAsc'], l['menuItems.addRow'], l['buttons.nextPage'], el.labels]
 	})).toEqual(['Skrýt', 'Sestupně', 'Sort Ascending', 'Add row', '▶', { 'menuItems.hideColumn': 'Skrýt', 'web-grid.menuItems.sortDesc': 'Sestupně' }])
 })
@@ -257,7 +257,7 @@ test.describe('page-wide labels (core /locale: window.components.locale)', () =>
 			el.translateCallback = ({ key }: { key: string }) => (key === 'web-grid.labels.perPage' ? 'early' : null)
 			document.body.append(el)
 			await el.whenReady()
-			const text = (window as any).__wgEngineOf(el).labels['labels.perPage']
+			const text = (window as any).fixture.wgEngineOf(el).labels['labels.perPage']
 			el.remove()
 			return text
 		})
@@ -281,7 +281,7 @@ test.describe('escaping (core /locale split: content → labels.html, attributes
 		const html = await onGrid(page, el => {
 			el.labels = { 'labels.pageInfo': '<b>{ctx.currentPage}</b> / {ctx.totalPages}' }
 			el.flush()
-			return (window as any).__wgEngineOf(el).labelHtml('labels.pageInfo', { ctx: { currentPage: '<img src=x>', totalPages: 2 } })
+			return (window as any).fixture.wgEngineOf(el).labelHtml('labels.pageInfo', { ctx: { currentPage: '<img src=x>', totalPages: 2 } })
 		})
 		expect(html).toBe('<b>&lt;img src=x&gt;</b> / 2')
 	})

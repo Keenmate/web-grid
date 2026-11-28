@@ -1,4 +1,4 @@
-import { test, expect, gridLocator, onGrid } from './fixtures'
+import { test, expect, gridLocator, onGrid, loadFixture } from './fixtures'
 
 /**
  * Properties assigned before `<web-grid>` is defined (core rc20 rescue): the grid's own
@@ -9,7 +9,7 @@ import { test, expect, gridLocator, onGrid } from './fixtures'
  */
 
 test.beforeEach(async ({ page }) => {
-	await page.goto('/test/pre-upgrade.html')
+	await loadFixture(page, 'pre-upgrade')
 	await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 })
 

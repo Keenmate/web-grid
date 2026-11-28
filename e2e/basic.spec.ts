@@ -1,4 +1,4 @@
-import { test, expect, Page, gridLocator, cell } from './fixtures'
+import { test, expect, Page, gridLocator, cell, loadFixture, attachFixtureInitScript } from './fixtures'
 
 /**
  * Basic-usage smoke tests against the dedicated fixture page
@@ -11,7 +11,7 @@ import { test, expect, Page, gridLocator, cell } from './fixtures'
  * the comment block in basic.html for the full seed-data table.
  */
 
-const PAGE = '/test/basic.html'
+const PAGE = 'basic'
 const GRID = 'web-grid#grid'
 
 // Column indices in the fixture: 0=id, 1=name, 2=email, 3=salary, 4=status.
@@ -30,7 +30,7 @@ function sortIndicatorByHeaderText(page: Page, text: string) {
 }
 
 async function gotoBasic(page: Page) {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 }
 
@@ -367,23 +367,23 @@ test.describe('row focus event', () => {
 test.describe('document listeners', () => {
 	test('a full rebuild does not add another document mouseup listener', async ({ page }) => {
 		// Count capture-phase document mouseup listeners (adds minus removes) from before the grid loads.
-		await page.addInitScript(() => {
-			const w = window as unknown as { __mouseups: number }
-			w.__mouseups = 0
+		await attachFixtureInitScript(page, (hooks) => {
+			const w = hooks as { mouseups: number }
+			w.mouseups = 0
 			const add = document.addEventListener.bind(document)
 			const remove = document.removeEventListener.bind(document)
 			const isCapture = (o: unknown) => o === true || (typeof o === 'object' && !!o && (o as { capture?: boolean }).capture === true)
 			document.addEventListener = ((type: string, fn: EventListener, o?: unknown) => {
-				if (type === 'mouseup' && isCapture(o)) w.__mouseups++
+				if (type === 'mouseup' && isCapture(o)) w.mouseups++
 				return add(type, fn, o as AddEventListenerOptions)
 			}) as typeof document.addEventListener
 			document.removeEventListener = ((type: string, fn: EventListener, o?: unknown) => {
-				if (type === 'mouseup' && isCapture(o)) w.__mouseups--
+				if (type === 'mouseup' && isCapture(o)) w.mouseups--
 				return remove(type, fn, o as EventListenerOptions)
 			}) as typeof document.removeEventListener
 		})
 		await gotoBasic(page)
-		const count = () => page.evaluate(() => (window as unknown as { __mouseups: number }).__mouseups)
+		const count = () => page.evaluate(() => (window as any).fixture.mouseups)
 		const before = await count()
 		// A table-border-only flip rebuilds the whole table (attachEventListeners runs again)
 		for (let i = 0; i < 4; i++) {

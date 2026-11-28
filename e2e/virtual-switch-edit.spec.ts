@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, loadFixture } from './fixtures'
 
 /**
  * An open cell edit while `items` changes so the grid switches between normal and virtual rendering
@@ -11,7 +11,7 @@ import { test, expect, type Page, gridLocator, cell } from './fixtures'
  * Columns: 0 id · 1 note (text) · 2 tag (select) · 3 due (date). Each test edits row 3 with F2.
  */
 
-const PAGE = '/test/virtual-switch-edit.html'
+const PAGE = 'virtual-switch-edit'
 const ROW = 3
 
 type Snap = { virtual: boolean; editing: string[]; focus: string; dropdown: number; picker: number; value: string; events: string[] }
@@ -26,10 +26,10 @@ async function snap(page: Page, col: number): Promise<Snap> {
 		const focus = td
 			? `${td.dataset.row}:${td.dataset.col}${a === td ? '' : '/editor'}`
 			: a?.classList.contains('wg') ? 'grid' : `${a?.tagName.toLowerCase()}`
-		const pending = (window as unknown as { __wgEngineOf(el: Element): { editingCell: { rowIndex: number; field: string } | null } }).__wgEngineOf(g).editingCell
+		const pending = ((window as any).fixture.wgEngineOf(g).editingCell as { rowIndex: number; field: string } | null)
 		const target = root.querySelector(`td.wg__cell[data-row="${row}"][data-col="${col}"]`)
 		const input = target?.querySelector('input') as HTMLInputElement | null
-		type Logged = { type: string; via: string; grid: string; detail: { rowIndex: number; field: string; newValue?: unknown } }
+		type Logged = { name: string; currentTarget: string; detail: { rowIndex: number; field: string; newValue?: unknown } }
 		return {
 			virtual: !!root.querySelector('.wg.wg--virtual-scroll'),
 			editing: [...root.querySelectorAll<HTMLElement>('.wg__cell--editing')].map((c) => `${c.dataset.row}:${c.dataset.col}`)
@@ -38,20 +38,20 @@ async function snap(page: Page, col: number): Promise<Snap> {
 			dropdown: root.querySelectorAll('.wg__dropdown').length,
 			picker: root.querySelectorAll('.wg-datepicker').length,
 			value: input ? `input:${input.value}` : (target?.textContent ?? '').replace('▼', '').trim(),
-			events: (((window as unknown as { __events?: Logged[] }).__events) ?? [])
-				.filter((e) => e.via === 'event')
-				.map((e) => e.type === 'row-change'
-					? `${e.type}(${e.detail.rowIndex}.${e.detail.field}=${e.detail.newValue})`
-					: `${e.type}(${e.detail.rowIndex}.${e.detail.field})`)
+			events: (((window as any).fixture.events as Logged[] | undefined) ?? [])
+				.filter((e) => e.currentTarget.startsWith('<web-grid#'))
+				.map((e) => e.name === 'row-change'
+					? `${e.name}(${e.detail.rowIndex}.${e.detail.field}=${e.detail.newValue})`
+					: `${e.name}(${e.detail.rowIndex}.${e.detail.field})`)
 		}
 	}, [ROW, col] as const)
 }
 
-const setRows = (page: Page, n: number) => page.evaluate((n) => (window as unknown as { setRows(n: number): void }).setRows(n), n)
+const setRows = (page: Page, n: number) => page.evaluate((n) => (window as any).fixture.setRows(n), n)
 
 /** Load with `rows` rows, F2 on row 3's `col`, optionally type `text` into its input. */
 async function openEdit(page: Page, rows: number, col: number, text?: string): Promise<void> {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page).locator('tbody tr.wg__row').first()).toBeVisible()
 	if (rows !== 10) await setRows(page, rows)
 	await expect.poll(async () => (await snap(page, col)).virtual).toBe(rows >= 20)
@@ -139,7 +139,7 @@ test.describe('open edit, virtual → normal without the edited row (40 → 2 ro
 })
 
 test('the original values are untouched by a switch alone', async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page).locator('tbody tr.wg__row').first()).toBeVisible()
 	await setRows(page, 40)
 	for (const col of [1, 2, 3]) expect((await snap(page, col)).value).toBe(ORIGINAL[col])

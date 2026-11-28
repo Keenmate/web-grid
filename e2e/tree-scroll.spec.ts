@@ -1,4 +1,4 @@
-import { test, expect, Page } from './fixtures'
+import { test, expect, Page, loadFixture } from './fixtures'
 
 /**
  * E2E coverage for tree-mode combined with virtual + infinite scroll
@@ -13,7 +13,7 @@ import { test, expect, Page } from './fixtures'
  * appears only after the simulated fetch resolves.
  */
 
-const PAGE = '/test/tree-scroll.html'
+const PAGE = 'tree-scroll'
 
 function vsGrid(page: Page) {
 	return page.locator('web-grid#vsGrid')
@@ -24,7 +24,7 @@ function isGrid(page: Page) {
 }
 
 async function gotoTreeScroll(page: Page) {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	// Wait for the virtual-scroll first paint + tree expansion.
 	await expect(page.locator('[data-testid="vs-rendered-rows"]')).not.toHaveText('?')
 	await expect(page.locator('[data-testid="vs-rendered-rows"]')).not.toHaveText('0')

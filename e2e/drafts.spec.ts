@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, header, onGrid, domEvents, eventsOf, clearEvents, waitForRows, editCell, editorIn } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, header, onGrid, domEvents, eventsOf, clearEvents, waitForRows, editCell, editorIn, loadFixture, attachEventRecorder, getRecordedEvents } from './fixtures'
 
 /**
  * Drafts — an edit writes to a per-row draft (the `items` stay untouched);
@@ -10,14 +10,14 @@ import { test, expect, type Page, gridLocator, cell, header, onGrid, domEvents, 
  * 10..40; columns 0=id (read-only), 1=name (text, sortable), 2=qty (number).
  */
 
-const PAGE = '/test/drafts.html'
+const PAGE = 'drafts'
 const NAME = 1
 const QTY = 2
 
 const rowNumber = (page: Page, r: number) => gridLocator(page).locator(`.wg__row-number[data-row-number="${r}"]`)
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await waitForRows(page)
 	await clearEvents(page, 'drafts')
 })
@@ -169,13 +169,13 @@ test.describe('row-change', () => {
 	})
 
 	test('fires once per commit; the on* twin runs first with the same object', async ({ page }) => {
+		// Is the event's detail the object the twin got? A fact at dispatch time (test/event-log.js).
+		await attachEventRecorder(page, ['row-change'], { mapDetail: (detail: any) => (window as any).fixture.isTwinDetail(detail) })
 		await editCell(page, cell(page, 0, QTY), '11')
 		const all = await eventsOf(page, 'row-change')
 		expect(all.map(e => e.via)).toEqual(['twin', 'event'])
-		expect(await page.evaluate(() => {
-			const ev = (window as any).__events.filter((e: any) => e.type === 'row-change')
-			return ev[0].detail === ev[1].detail
-		})).toBe(true)
+		const isSameDetail = await getRecordedEvents(page, { name: 'row-change', currentTarget: '[#document]' })
+		expect(isSameDetail.map(e => e.detail)).toEqual([true])
 	})
 
 	test('committing the unchanged value fires no row-change', async ({ page }) => {
@@ -200,7 +200,7 @@ test.describe('getDrafts / never pruned (NOTES.md #7, #20)', () => {
 		await onGrid(page, el => { el.items = [{ id: 7, name: 'Eta', qty: 70 }] })
 		expect(await onGrid(page, el => el.getDrafts().map((d: any) => d.draftRow.name))).toEqual(['Beta 2'])
 		// … and comes back with fresh data: the draft follows it (by id)
-		await onGrid(page, el => { el.items = (window as any).seed() })
+		await onGrid(page, el => { el.items = (window as any).fixture.seed() })
 		await expect(cell(page, 1, NAME)).toHaveText('Beta 2')
 		expect(await onGrid(page, el => el.getDrafts()[0].row === el.items[1])).toBe(true)
 	})
@@ -239,7 +239,7 @@ test.describe('getDrafts / never pruned (NOTES.md #7, #20)', () => {
 	test('server paging with ids does not warn', async ({ page }) => {
 		const warnings: string[] = []
 		page.on('console', m => { if (m.type() === 'warning') warnings.push(m.text()) })
-		await onGrid(page, el => { el.paginationMode = 'server'; el.items = (window as any).seed() })
+		await onGrid(page, el => { el.paginationMode = 'server'; el.items = (window as any).fixture.seed() })
 		await page.waitForTimeout(50)
 		expect(warnings).toEqual([])
 	})

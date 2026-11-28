@@ -29,11 +29,14 @@
 	<script type="module">
 		import '@keenmate/web-grid'
 		import { installEventLog } from './event-log.js'
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		ensureFixtureHooks()
 
 		const NAMES = ['Alice Johnson', 'Bob Smith', 'Carol Williams', 'David Brown', 'Eva Martinez', 'Frank Lee',
 			'Gina Novak', 'Hugo Dvorak', 'Ivana Kral', 'Jan Svoboda', 'Karel Cerny', 'Lucie Vesela', 'Martin Pokorny']
 		const CITIES = ['Prague', 'Brno', 'Ostrava']
-		window.seed = () => NAMES.map((name, i) => ({ id: i + 1, name, city: CITIES[i % 3], salary: 60000 + i * 3000 }))
+		window.fixture.seed = () => NAMES.map((name, i) => ({ id: i + 1, name, city: CITIES[i % 3], salary: 60000 + i * 3000 }))
 
 		const salaryFilter = (ctx) => {
 			const m = /^\s*([<>]?)\s*(\d*)\s*$/.exec(ctx.filterValue)
@@ -55,7 +58,7 @@
 		const grid = document.getElementById('grid')
 		grid.columns = columns
 		grid.pageSizes = [4, 8]
-		grid.items = window.seed()
+		grid.items = window.fixture.seed()
 		installEventLog(grid, 'filter-row', ['filter-change', 'data-request'])
 
 		// Server mode: the "server" filters + pages; the grid only gets one page.
@@ -63,7 +66,7 @@
 		server.columns = columns.map(c => ({ ...c, filterCallback: undefined }))
 		server.pageSizes = [4, 8]
 		const query = (filters, page, pageSize) => {
-			const rows = window.seed().filter(r => Object.entries(filters).every(([f, v]) => String(r[f]).toLowerCase().includes(v.toLowerCase())))
+			const rows = window.fixture.seed().filter(r => Object.entries(filters).every(([f, v]) => String(r[f]).toLowerCase().includes(v.toLowerCase())))
 			return { total: rows.length, rows: rows.slice((page - 1) * pageSize, page * pageSize) }
 		}
 		const load = () => {
@@ -74,10 +77,12 @@
 		load()
 		server.addEventListener('data-request', load)
 		server.beforePageChangeCallback = (ctx) => {
-			window.lastPageChange = { trigger: ctx.trigger, fromPage: ctx.fromPage, toPage: ctx.toPage }
+			window.fixture.lastPageChange = { trigger: ctx.trigger, fromPage: ctx.fromPage, toPage: ctx.toPage }
 			if (document.getElementById('block-server').checked) return false
 		}
 		installEventLog(server, 'filter-row', ['filter-change', 'data-request'])
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

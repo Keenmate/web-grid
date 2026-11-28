@@ -12,15 +12,19 @@
 		Targeted by <code>e2e/virtual-switch-edit.spec.ts</code>. Automatic virtual scroll
 		(<code>enable-virtual-scroll="auto"</code>, threshold 20): replacing <code>items</code> while a cell edit
 		(text / select / date) is open switches the grid between normal and virtual rendering. Rows are set by the
-		spec through <code>window.setRows(n)</code>. Reload resets all state.
+		spec through <code>window.fixture.setRows(n)</code>. Reload resets all state.
 	</p>
 
 	<h2>#grid — automatic virtual scroll, threshold 20</h2>
 	<web-grid id="grid" enable-virtual-scroll="auto" virtual-scroll-threshold="20" style="max-width: 640px; max-height: 300px;"></web-grid>
 
 	<script type="module">
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		ensureFixtureHooks()
+
 		import '@keenmate/web-grid'
-		import './engine-handle.js'  // test-only window.__wgEngineOf
+		import './engine-handle.js'  // test-only window.fixture.wgEngineOf
 		import { installEventLog } from './event-log.js'
 
 		/*
@@ -34,7 +38,7 @@
 			due: `2026-06-${10 + (r % 10)}`
 		}))
 		/** Replace the rows with `n` generated ones (the kept rows hold the same data). */
-		window.setRows = (n) => { document.getElementById('grid').items = seed(n) }
+		window.fixture.setRows = (n) => { document.getElementById('grid').items = seed(n) }
 
 		const grid = document.getElementById('grid')
 		grid.columns = [
@@ -52,6 +56,8 @@
 		grid.editTrigger = 'navigate'
 
 		installEventLog(grid, 'grid', ['row-change', 'cell-edit-start', 'cell-edit-cancel'])
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

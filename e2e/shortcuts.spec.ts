@@ -1,4 +1,4 @@
-import { test, expect, Page, gridLocator, cell } from './fixtures'
+import { test, expect, Page, gridLocator, cell, loadFixture } from './fixtures'
 
 /**
  * E2E coverage for rowShortcuts (test/shortcuts.html) — a 6-row grid in
@@ -17,7 +17,7 @@ import { test, expect, Page, gridLocator, cell } from './fixtures'
  * See shortcuts.html for the seed table.
  */
 
-const PAGE = '/test/shortcuts.html'
+const PAGE = 'shortcuts'
 const GRID = 'web-grid#grid'
 
 function rows(page: Page) {
@@ -27,7 +27,7 @@ function rows(page: Page) {
 const shortcutLog = (page: Page) => page.locator('[data-testid="shortcut-log"]')
 
 async function gotoShortcuts(page: Page) {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(rows(page).first()).toBeVisible()
 }
 

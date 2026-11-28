@@ -38,6 +38,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		/*
 		 * Deterministic seed — 1000 rows, 4 columns for #grid.
@@ -165,6 +166,8 @@
 				updateInfiniteStats()
 			}
 		}
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

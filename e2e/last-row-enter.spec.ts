@@ -1,4 +1,4 @@
-import { test, expect, type Page, cell, gridLocator, waitForRows } from './fixtures'
+import { test, expect, type Page, cell, gridLocator, waitForRows, loadFixture } from './fixtures'
 
 /**
  * Excel parity: Enter in the editor of the LAST row commits the typed text and stays on
@@ -10,10 +10,10 @@ import { test, expect, type Page, cell, gridLocator, waitForRows } from './fixtu
  * [data-numbers] grids: col 1 = qty (number), one row.
  */
 
-const PAGE = '/test/type-paste.html'
+const PAGE = 'type-paste'
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await waitForRows(page, 'navigateGrid')
 })
 

@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows, loadFixture } from './fixtures'
 
 /**
  * Dropdown / checkbox flags — `dropdownToggleVisibility` (grid + column),
@@ -10,12 +10,12 @@ import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEve
  * 2=done (checkbox), 3=owner (select, column shouldOpenDropdownOnEnter: true).
  */
 
-const PAGE = '/test/dropdown-flags.html'
+const PAGE = 'dropdown-flags'
 const dropdown = (page: Page) => gridLocator(page).locator('.wg__dropdown')
 const display = (page: Page, r: number, c: number) => cell(page, r, c).locator('.wg__cell-dropdown-display')
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await waitForRows(page)
 	await clearEvents(page, 'dropdown-flags')
 })

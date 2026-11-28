@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, gridLocator, clickMenuItem, menuRoot, dispatchContextMenu } from './fixtures'
+import { test, expect, Page, Locator, gridLocator, clickMenuItem, menuRoot, dispatchContextMenu, loadFixture } from './fixtures'
 
 /**
  * Smoke tests for tree mode against the tree fixture (test/tree.html).
@@ -17,7 +17,7 @@ import { test, expect, Page, Locator, gridLocator, clickMenuItem, menuRoot, disp
  * engine — no manual shadow-root traversal needed.
  */
 
-const PAGE = '/test/tree.html'
+const PAGE = 'tree'
 const GRID = 'web-grid#grid'
 
 // Helpers ---------------------------------------------------------------------
@@ -31,7 +31,7 @@ async function visibleRowCount(page: Page): Promise<number> {
 }
 
 async function gotoTreeDemo(page: Page) {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	// Wait for the grid to render at least one row.
 	await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 }
@@ -281,7 +281,7 @@ test.describe('Tab navigation — heterogeneous tree (#navGrid)', () => {
 	}
 
 	test.beforeEach(async ({ page }) => {
-		await page.goto(PAGE)
+		await loadFixture(page, PAGE)
 		await expect(page.locator(NAV_GRID).locator('tbody tr').first()).toBeVisible()
 	})
 
@@ -330,7 +330,7 @@ test.describe('isRowEditable — Tab skips read-only rows (#rowGateGrid)', () =>
 	}
 
 	test.beforeEach(async ({ page }) => {
-		await page.goto(PAGE)
+		await loadFixture(page, PAGE)
 		await expect(page.locator(ROW_GATE_GRID).locator('tbody tr').first()).toBeVisible()
 	})
 
@@ -371,7 +371,7 @@ test.describe('column visibility — tree column locked (#cvGrid)', () => {
 	}
 
 	test('right-clicking the tree column header does NOT show "Hide column"', async ({ page }) => {
-		await page.goto(PAGE)
+		await loadFixture(page, PAGE)
 		await expect(page.locator(CV_GRID).locator('tbody tr').first()).toBeVisible()
 
 		await rightClickHeader(page, CV_GRID, 0)  // tree column "Organization"
@@ -382,7 +382,7 @@ test.describe('column visibility — tree column locked (#cvGrid)', () => {
 	})
 
 	test('right-clicking a non-tree column header DOES show "Hide column"', async ({ page }) => {
-		await page.goto(PAGE)
+		await loadFixture(page, PAGE)
 		await expect(page.locator(CV_GRID).locator('tbody tr').first()).toBeVisible()
 
 		await rightClickHeader(page, CV_GRID, 1)  // Headcount — not the tree column
@@ -408,7 +408,7 @@ test('one tree level indents by --base-tree-indent (1.6 × the 10px rem = 16px)'
 
 test.describe('tree filtering', () => {
 	test('a filter matches case- and accent-insensitively and keeps the ancestors of a match', async ({ page }) => {
-		await page.goto(PAGE)
+		await loadFixture(page, PAGE)
 		await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 		await page.locator(GRID).evaluate((el: any) => {
 			el.items = el.items.map((i: any) => i.path === '1.3.1' ? { ...i, location: 'São Paulo' } : i)

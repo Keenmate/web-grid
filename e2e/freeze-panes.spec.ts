@@ -1,4 +1,4 @@
-import { test, expect, Page, gridLocator, header } from './fixtures'
+import { test, expect, Page, gridLocator, header, loadFixture } from './fixtures'
 
 /**
  * E2E coverage for the frozen-columns fixture (test/freeze-panes.html).
@@ -23,7 +23,7 @@ import { test, expect, Page, gridLocator, header } from './fixtures'
  * Chromium itself; what we own is that we tag the right cells.
  */
 
-const PAGE = '/test/freeze-panes.html'
+const PAGE = 'freeze-panes'
 
 function bodyCell(page: Page, gridId: string, rowIndex: number, field: string) {
 	return gridLocator(page, gridId).locator(`.wg__cell[data-row="${rowIndex}"][data-field="${field}"]`)
@@ -36,7 +36,7 @@ function dataHeaderFields(page: Page, gridId: string) {
 }
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page, 'grid').locator('tbody tr').first()).toBeVisible()
 	await expect(gridLocator(page, 'grid2').locator('tbody tr').first()).toBeVisible()
 })

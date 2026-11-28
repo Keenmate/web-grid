@@ -21,6 +21,10 @@
 	</div>
 
 	<script type="module">
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		ensureFixtureHooks()
+
 		import '@keenmate/web-grid'
 
 		/* 4 rows; col 0=id 1=name 2=city 3=qty */
@@ -38,7 +42,9 @@
 			{ id: 3, name: 'Gamma', city: 'Ostrava', qty: 3 },
 			{ id: 4, name: 'Delta', city: 'Plzen', qty: 4 }
 		]
-		grid.rowToolbar = ['add', 'delete', { id: 'ping', text: 'Ping', icon: '•', onClick: () => { window.__pinged = (window.__pinged || 0) + 1 } }]
+		grid.rowToolbar = ['add', 'delete', { id: 'ping', text: 'Ping', icon: '•', onClick: () => { window.fixture.pinged = (window.fixture.pinged || 0) + 1 } }]
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

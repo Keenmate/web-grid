@@ -19,23 +19,27 @@
 	<web-grid id="grid" style="max-width: 720px; max-height: 320px;"></web-grid>
 
 	<script type="module">
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		ensureFixtureHooks()
+
 		import '@keenmate/web-grid'
-		import './engine-handle.js'  // test-only window.__wgEngineOf
+		import './engine-handle.js'  // test-only window.fixture.wgEngineOf
 		import { installEventLog } from './event-log.js'
 
 		/*
 		 *  col index:  0    1 a (text)   2 b (text)   3 c (text)   4 s (text, SYNC validate)
 		 *  row r:      id   'a<r>'       'b<r>'       'c<r>'       's<r>'
 		 *
-		 * Columns a / b / c validate ASYNC: the promise resolves after `window.__delays[value]` ms
-		 * (default `window.__delay`, 150 ms). A value starting with 'bad' → 'Not allowed'; 'up:x' → valid,
+		 * Columns a / b / c validate ASYNC: the promise resolves after `window.fixture.delays[value]` ms
+		 * (default `window.fixture.delay`, 150 ms). A value starting with 'bad' → 'Not allowed'; 'up:x' → valid,
 		 * transformed to 'X'. Column s validates SYNCHRONOUSLY with the same rules.
-		 * Every call is logged to `window.__validations` (`<row>.<field>=<value>`).
+		 * Every call is logged to `window.fixture.validations` (`<row>.<field>=<value>`).
 		 * Navigate mode, text editors.
 		 */
-		window.__delay = 150
-		window.__delays = {}
-		window.__validations = []
+		window.fixture.delay = 150
+		window.fixture.delays = {}
+		window.fixture.validations = []
 		const rule = (value) => {
 			const v = String(value ?? '')
 			if (v.startsWith('bad')) return 'Not allowed'
@@ -43,12 +47,12 @@
 			return null
 		}
 		const asyncValidate = ({ rowIndex, field, value }) => {
-			window.__validations.push(`${rowIndex}.${field}=${value}`)
-			const ms = window.__delays[value] ?? window.__delay
+			window.fixture.validations.push(`${rowIndex}.${field}=${value}`)
+			const ms = window.fixture.delays[value] ?? window.fixture.delay
 			return new Promise((resolve) => setTimeout(() => resolve(rule(value)), ms))
 		}
 		const syncValidate = ({ rowIndex, field, value }) => {
-			window.__validations.push(`${rowIndex}.${field}=${value}`)
+			window.fixture.validations.push(`${rowIndex}.${field}=${value}`)
 			return rule(value)
 		}
 
@@ -65,6 +69,8 @@
 		grid.editTrigger = 'navigate'
 
 		installEventLog(grid, 'grid', ['row-change', 'cell-edit-start', 'cell-edit-cancel', 'validation-error'])
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

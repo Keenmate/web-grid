@@ -1,4 +1,4 @@
-import { test, expect, Page, gridLocator, cell } from './fixtures'
+import { test, expect, Page, gridLocator, cell, loadFixture } from './fixtures'
 
 /**
  * Loading states draw through core renderLoader() (SPEC §12.14): the default
@@ -12,7 +12,7 @@ import { test, expect, Page, gridLocator, cell } from './fixtures'
 const ROW_GRID = 'web-grid#isGrid'
 
 async function holdLoadMore(page: Page) {
-	await page.goto('/test/tree-scroll.html')
+	await loadFixture(page, 'tree-scroll')
 	await expect(page.locator('[data-testid="vs-rendered-rows"]')).not.toHaveText('?')
 	await expect(page.locator('[data-testid="vs-rendered-rows"]')).not.toHaveText('0')
 	// Hold the request: no items appended until the test answers
@@ -52,11 +52,12 @@ test.describe('infinite-scroll row loader', () => {
 	test('page hook replaces it; instance renderLoadingCallback beats the page hook; cleanup runs', async ({ page }) => {
 		await holdLoadMore(page)
 		await page.evaluate(() => {
-			const w = window as any
-			w.__cleanups = []
-			w.components.renderLoadingCallback = ({ component, context, containerElement, label }: any) => {
+			const w = (window as any).fixture
+			const components = (window as any).components
+			w.cleanups = []
+			components.renderLoadingCallback = ({ component, context, containerElement, label }: any) => {
 				containerElement.innerHTML = `<i class="page-loader" data-ctx="${component}|${context}|${label}"></i>`
-				return () => w.__cleanups.push('page')
+				return () => w.cleanups.push('page')
 			}
 		})
 		await scrollToLoadMore(page)
@@ -65,7 +66,7 @@ test.describe('infinite-scroll row loader', () => {
 		// Answered → the row goes and the hook's cleanup runs
 		await page.locator(ROW_GRID).evaluate((el: any) => { el.hasMoreItems = false })
 		await expect(page.locator(`${ROW_GRID} .wg__loading-more-row`)).toHaveCount(0)
-		expect(await page.evaluate(() => (window as any).__cleanups)).toEqual(['page'])
+		expect(await page.evaluate(() => (window as any).fixture.cleanups)).toEqual(['page'])
 
 		// Instance hook wins over the page hook
 		await page.locator(ROW_GRID).evaluate((el: any) => {
@@ -85,17 +86,17 @@ test.describe('async dropdown search loader', () => {
 	const COL_ASSIGNEE = 4
 
 	async function holdSearch(page: Page, setup?: () => Promise<void>) {
-		await page.goto('/test/dropdowns.html')
+		await loadFixture(page, 'dropdowns')
 		await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 		await setup?.()
-		// Searches wait for window.__release()
+		// Searches wait for window.fixture.release()
 		await page.locator('web-grid#grid').evaluate((el: any) => {
-			const w = window as any
+			const w = (window as any).fixture
 			el.columns = el.columns.map((c: any) => c.field !== 'assignee' ? c : {
 				...c,
 				editorOptions: {
 					...c.editorOptions,
-					searchCallback: () => new Promise(resolve => { w.__release = () => resolve([]) }),
+					searchCallback: () => new Promise(resolve => { w.release = () => resolve([]) }),
 				},
 			})
 		})
@@ -112,7 +113,7 @@ test.describe('async dropdown search loader', () => {
 		await expect(searchIndicator(page)).toHaveAttribute('role', 'status')
 		await expect(searchIndicator(page)).toHaveAttribute('aria-label', 'Searching…')
 		await expect(searchIndicator(page).locator('.wg__loader')).toHaveCount(1)
-		await page.evaluate(() => (window as any).__release())
+		await page.evaluate(() => (window as any).fixture.release())
 		await expect(searchIndicator(page)).toBeHidden()
 		await expect(searchIndicator(page).locator('.wg__loader')).toHaveCount(0)
 		await expect(searchIndicator(page)).not.toHaveAttribute('role', 'status')

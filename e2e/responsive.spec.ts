@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures'
+import { test, expect, type Page, loadFixture } from './fixtures'
 
 /**
  * Responsive rules (web-components-core SPEC §6.7) on the grid's input table:
@@ -13,7 +13,7 @@ import { test, expect, type Page } from './fixtures'
  * side) and `breakpoint` (window width).
  */
 
-const PAGE = '/test/inputs.html'
+const PAGE = 'inputs'
 
 const ITEMS = Array.from({ length: 100 }, (_, i) => ({ id: i + 1, name: `Row ${i + 1}` }))
 const COLUMNS = [{ field: 'id', title: 'ID' }, { field: 'name', title: 'Name' }]
@@ -38,7 +38,7 @@ const read = <R>(page: Page, fn: (el: any) => R) =>
 const bodyRows = (page: Page) => page.locator('#t').locator('tbody tr[data-row-index]')
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await page.waitForFunction(() => !!customElements.get('web-grid'))
 	await page.evaluate(() => {
 		;(window as any).components['web-grid'].responsive = {
@@ -49,14 +49,14 @@ test.beforeEach(async ({ page }) => {
 
 test('a per-tag page rule applies to a grid without explicit values (no reflection)', async ({ page }) => {
 	await mount(page, '')
-	expect(await read(page, el => [el.pageSize, el.isStriped, (window as any).__wgEngineOf(el).pageSize])).toEqual([5, false, 5])
+	expect(await read(page, el => [el.pageSize, el.isStriped, (window as any).fixture.wgEngineOf(el).pageSize])).toEqual([5, false, 5])
 	expect(await read(page, el => [el.hasAttribute('page-size'), el.hasAttribute('striped')])).toEqual([false, false])
 	await expect(bodyRows(page)).toHaveCount(5)
 })
 
 test('an instance attribute beats the page rule; the rest of the rule still applies', async ({ page }) => {
 	await mount(page, 'page-size="20"')
-	expect(await read(page, el => [el.pageSize, el.isStriped, (window as any).__wgEngineOf(el).pageSize])).toEqual([20, false, 20])
+	expect(await read(page, el => [el.pageSize, el.isStriped, (window as any).fixture.wgEngineOf(el).pageSize])).toEqual([20, false, 20])
 	await expect(bodyRows(page)).toHaveCount(20)
 })
 

@@ -63,6 +63,13 @@ locally — every local fork is how they drifted apart.
 - **Controls persistence:**
   `import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples'`.
   **Landing page:** `renderExamplesIndex({ pages })` from the same module.
+- **e2e suites** follow the rulebook's `testing.md`: specs import `test` / `expect` from
+  `e2e/fixtures.ts` (which extends `@keenmate/web-components-devkit/playwright`), open fixture
+  pages with `loadFixture(page, '<area>')`, and the pages call `markFixtureReady()` from
+  `@keenmate/web-components-devkit/fixtures`. Page hooks live under `window.fixture`, events go
+  through `attachEventRecorder`; contrast, viewports, properties, the clipboard and waits
+  (`waitForAnimations`, `expectUnchanged` for "nothing happens") have shared helpers — never a
+  local copy, never `waitForTimeout`. `npm run test:e2e` = Chromium, `test:e2e:all` = every browser.
 - **Found a bug in a shared helper?** Fix it in `../web-components` (so every
   component gets it), not here. Say so in your summary if you can't.
 - **Never ship AI-assistant files:** `package.json` `files` must keep

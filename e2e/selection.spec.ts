@@ -1,4 +1,4 @@
-import { test, expect, Page, gridLocator, cell, header, dragSelect } from './fixtures'
+import { test, expect, Page, gridLocator, cell, header, dragSelect, loadFixture } from './fixtures'
 
 /**
  * E2E coverage for selection (test/selection.html) — an 8-row / 4-col grid
@@ -16,7 +16,7 @@ import { test, expect, Page, gridLocator, cell, header, dragSelect } from './fix
  * use expect.poll / a tolerant matcher.
  */
 
-const PAGE = '/test/selection.html'
+const PAGE = 'selection'
 const GRID = 'web-grid#grid'
 
 function rowNumber(page: Page, rowIndex: number) {
@@ -28,7 +28,7 @@ const selectedCells = (page: Page) => page.locator('[data-testid="selected-cells
 const focusedRow = (page: Page) => page.locator('[data-testid="focused-row"]')
 
 async function gotoSelection(page: Page) {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 }
 
@@ -278,8 +278,8 @@ test.describe('column selection with reordered + hidden columns', () => {
 				{ field: 'id', order: 2 }, { field: 'dept', order: 3 }
 			])
 			await el.whenSettled?.()
-			;(window as any).__colEvents = []
-			el.addEventListener('column-selection-change', (e: any) => (window as any).__colEvents.push(e.detail.fields))
+			;(window as any).fixture.colEvents = []
+			el.addEventListener('column-selection-change', (e: any) => (window as any).fixture.colEvents.push(e.detail.fields))
 		})
 		await expect(header(page, 'secret')).toHaveCount(0)
 	}
@@ -292,7 +292,7 @@ test.describe('column selection with reordered + hidden columns', () => {
 		columns: el.controller.getSelectedColumns().map((c: any) => `${c.colIndex}:${c.field}:${c.column === el.columns[c.colIndex]}`),
 		isIdSelected: el.controller.isColumnSelected(0),
 		isSalarySelected: el.controller.isColumnSelected(4),
-		events: (window as any).__colEvents
+		events: (window as any).fixture.colEvents
 	}))
 
 	test('controller.selectColumn(colIndex) selects that column (index into columns), not the on-screen slot', async ({ page }) => {

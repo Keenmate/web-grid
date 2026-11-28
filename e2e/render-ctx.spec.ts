@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, waitForRows } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, waitForRows, loadFixture } from './fixtures'
 
 /**
  * Render-callback ctx: every callback ctx the grid builds carries `labels` (core LabelsView), `isReadonly` and
@@ -17,14 +17,14 @@ const options = (page: Page) => gridLocator(page).locator('.wg__dropdown .wg__dr
 
 /** Tag the current table element so a later check proves it was kept (in-place re-render). */
 async function tagTable(page: Page, id = 'grid'): Promise<void> {
-	await page.evaluate((id) => { (window as any).__table = document.getElementById(id)!.shadowRoot!.querySelector('.wg__table') }, id)
+	await page.evaluate((id) => { (window as any).fixture.table = document.getElementById(id)!.shadowRoot!.querySelector('.wg__table') }, id)
 }
 async function isSameTable(page: Page, id = 'grid'): Promise<boolean> {
-	return page.evaluate((id) => (window as any).__table === document.getElementById(id)!.shadowRoot!.querySelector('.wg__table'), id)
+	return page.evaluate((id) => (window as any).fixture.table === document.getElementById(id)!.shadowRoot!.querySelector('.wg__table'), id)
 }
 
 test.beforeEach(async ({ page }) => {
-	await page.goto('/test/render-ctx.html')
+	await loadFixture(page, 'render-ctx')
 	await waitForRows(page)
 	await waitForRows(page, 'tree')
 })

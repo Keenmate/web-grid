@@ -1,20 +1,19 @@
-import { test, expect, type Page, gridLocator, cell } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, loadFixture } from './fixtures'
 
 /**
  * `overlay-group` (test/overlay-group.html): the cell dropdown and the date editor (col 2)
  * join the core overlay tree in the grid's group. #ga = group "a", #gb = group "b", #gd = unset (the default group). The other
- * overlay is a page createPopover() per group (`window.__pop.a / .b / .default`) — it opens without
+ * overlay is a page createPopover() per group (`window.fixture.pop.a / .b / .default`) — it opens without
  * taking focus, so the grid's own close-on-blur stays out of the way (two GRID dropdowns are never
  * open together: focusing the second grid blurs the first one's editor, which closes it).
  */
 
-const PAGE = '/test/overlay-group.html'
+const PAGE = 'overlay-group'
 
 type Pop = 'a' | 'b' | 'default'
-type Pops = { __pop: Record<string, { open(): void; isOpen: boolean }> }
 
 async function load(page: Page): Promise<void> {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page, 'ga').locator('tbody tr.wg__row').first()).toBeVisible()
 }
 
@@ -27,8 +26,8 @@ async function openDropdown(page: Page, id: string): Promise<void> {
 }
 
 const dropdowns = (page: Page, id: string) => gridLocator(page, id).locator('.wg__dropdown')
-const openPop = (page: Page, key: Pop) => page.evaluate((key) => (window as unknown as Pops).__pop[key].open(), key)
-const isPopOpen = (page: Page, key: Pop) => page.evaluate((key) => (window as unknown as Pops).__pop[key].isOpen, key)
+const openPop = (page: Page, key: Pop) => page.evaluate((key) => (window as any).fixture.pop[key].open(), key)
+const isPopOpen = (page: Page, key: Pop) => page.evaluate((key) => (window as any).fixture.pop[key].isOpen, key)
 
 test.describe('overlay-group', () => {
 	test('the attribute sets the property; unset = null', async ({ page }) => {

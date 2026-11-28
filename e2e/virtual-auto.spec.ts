@@ -1,4 +1,4 @@
-import { test, expect, Page, gridLocator, onGrid } from './fixtures'
+import { test, expect, Page, gridLocator, onGrid, loadFixture } from './fixtures'
 
 /**
  * Virtual scroll modes (test/virtual-auto.html). Default OFF: no `enable-virtual-scroll` renders every
@@ -10,10 +10,10 @@ import { test, expect, Page, gridLocator, onGrid } from './fixtures'
  * Virtual = the `.wg--virtual-scroll` container class; with many rows, spacer rows + only a window of real rows.
  */
 
-const PAGE = '/test/virtual-auto.html'
+const PAGE = 'virtual-auto'
 
 async function setRows(page: Page, n: number, id = 'grid') {
-	await page.evaluate(([n, id]) => (window as any).setRows(n, id), [n, id] as const)
+	await page.evaluate(([n, id]) => (window as any).fixture.setRows(n, id), [n, id] as const)
 }
 
 /** Whether `#<id>` renders virtually, plus how many real body rows it has. */
@@ -36,14 +36,14 @@ async function expectVirtual(page: Page, isVirtual: boolean, id = 'grid') {
 
 /** `#auto` took `enable-virtual-scroll="auto"` as a valid value: automatic (`null`), nothing refused. */
 async function expectAutoAccepted(page: Page) {
-	expect(await page.evaluate(() => (window as any).rejected)).toEqual([])
+	expect(await page.evaluate(() => (window as any).fixture.rejected)).toEqual([])
 	expect(await onGrid(page, (el: any) => el.isVirtualScrollEnabled, 'auto')).toBeNull()
 }
 
 const activeRow = (page: Page, id = 'grid') => onGrid(page, (el: any) => el.shadowRoot.activeElement?.getAttribute('data-row') ?? null, id)
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	for (const id of ['grid', 'auto', 'forcedOn', 'forcedOff']) {
 		await expect(gridLocator(page, id).locator('tbody tr.wg__row').first()).toBeVisible()
 	}
@@ -73,7 +73,7 @@ test('"auto" set later on a default grid switches it to automatic', async ({ pag
 	await onGrid(page, (el: any) => el.setAttribute('enable-virtual-scroll', 'auto'))
 	await expectVirtual(page, true)
 	expect(await onGrid(page, (el: any) => el.isVirtualScrollEnabled)).toBeNull()
-	expect(await page.evaluate(() => (window as any).rejected)).toEqual([])
+	expect(await page.evaluate(() => (window as any).fixture.rejected)).toEqual([])
 })
 
 test('"auto": items growing / shrinking across the threshold switches', async ({ page }) => {

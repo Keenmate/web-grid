@@ -29,6 +29,10 @@
 	<div id="pop-default" data-testid="pop-default" hidden>page overlay, default group</div>
 
 	<script type="module">
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		ensureFixtureHooks()
+
 		import '@keenmate/web-grid'
 		import { createPopover } from '@keenmate/web-components-core/positioning'
 
@@ -60,11 +64,11 @@
 		}
 		document.getElementById('ga').labels = { 'messages.loading': 'Načítám…' }
 
-		// window.__pop.<a|b|default>.open() / .isOpen — closes only through the overlay tree
+		// window.fixture.pop.<a|b|default>.open() / .isOpen — closes only through the overlay tree
 		const anchor = document.getElementById('anchor')
-		window.__pop = {}
+		window.fixture.pop = {}
 		for (const [key, group] of [['a', 'a'], ['b', 'b'], ['default', undefined]]) {
-			window.__pop[key] = createPopover({
+			window.fixture.pop[key] = createPopover({
 				reference: anchor,
 				panel: document.getElementById('pop-' + key),
 				overlayGroup: group,
@@ -75,6 +79,8 @@
 				returnFocusTo: null,
 			})
 		}
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

@@ -16,6 +16,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		/*
 		 *  col:  0=id  1=name   2=price (getCopyValueCallback → "12.50 EUR")  3=note
@@ -67,6 +68,8 @@
 			{ id: 1, status: 'a', due: '2026-03-05', size: 's', when: '2026-02-10', tier: 'g', qty: 1500 },
 			{ id: 2, status: 'p', due: null, size: 'l', when: '2026-11-01', tier: 's', qty: 2 }
 		]
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

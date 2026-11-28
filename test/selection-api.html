@@ -17,6 +17,7 @@
 	<script type="module">
 		import '@keenmate/web-grid'
 		import { installEventLog } from './event-log.js'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		/* 6 rows: id 1..6, name A..F, qty id*10; col 0=id 1=name 2=qty */
 		const grid = document.getElementById('grid')
@@ -28,6 +29,8 @@
 		]
 		grid.items = Array.from({ length: 6 }, (_, i) => ({ id: i + 1, name: 'ABCDEF'[i], qty: (i + 1) * 10 }))
 		installEventLog(grid, 'selection-api', ['cell-selection-change'])
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

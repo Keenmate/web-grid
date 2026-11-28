@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures'
+import { test, expect, type Page, loadFixture } from './fixtures'
 
 /**
  * A grid inside another component's shadow root keeps / restores cell focus exactly like a
@@ -32,7 +32,7 @@ for (const { name, isNested } of GRIDS) {
 		const focusedCellCount = (page: Page) => grid(page).locator('td.wg__cell--focused').count()
 
 		test.beforeEach(async ({ page }) => {
-			await page.goto('/test/nested-shadow.html')
+			await loadFixture(page, 'nested-shadow')
 			await expect(grid(page).locator('tbody tr')).toHaveCount(4)
 		})
 

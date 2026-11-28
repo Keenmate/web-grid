@@ -1,4 +1,4 @@
-import { test, expect, Page, gridLocator, cell } from './fixtures'
+import { test, expect, Page, gridLocator, cell, loadFixture } from './fixtures'
 
 /**
  * E2E coverage for the `preset` input (test/grid-modes.html). One grid +
@@ -14,7 +14,7 @@ import { test, expect, Page, gridLocator, cell } from './fixtures'
  * Column indices: 0=id (read-only), 1=name (text), 2=score (number).
  */
 
-const PAGE = '/test/grid-modes.html'
+const PAGE = 'grid-modes'
 const GRID = 'web-grid#grid'
 
 const resolved = (page: Page) => page.locator('[data-testid="resolved"]')
@@ -25,7 +25,7 @@ function modeButton(page: Page, mode: string) {
 }
 
 async function gotoGridModes(page: Page) {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 }
 

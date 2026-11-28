@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows, loadFixture } from './fixtures'
 
 /**
  * Pagination — client + server `paginationMode`, `pageSizes` selector,
@@ -10,7 +10,7 @@ import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEve
  * slice.
  */
 
-const PAGE = '/test/pagination.html'
+const PAGE = 'pagination'
 
 const pag = (page: Page, id = 'grid') => gridLocator(page, id).locator('.wg__pagination')
 const btn = (page: Page, action: string, id = 'grid') => pag(page, id).locator(`.wg__pagination-btn[data-action="${action}"]`)
@@ -18,7 +18,7 @@ const info = (page: Page, id = 'grid') => pag(page, id).locator('.wg__pagination
 const rows = (page: Page, id = 'grid') => gridLocator(page, id).locator('tbody tr.wg__row')
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await waitForRows(page)
 	await waitForRows(page, 'server')
 	await clearEvents(page, 'pagination')
@@ -122,7 +122,7 @@ test.describe('labels', () => {
 		await onGrid(page, el => {
 			el.paginationLayout = 'first|previous|page-info|next|last|page-size'
 			el.getPaginationLabelsCallback = (ctx: any) => {
-				;(window as any).__labelsCtx = { currentPage: ctx.currentPage, totalPages: ctx.totalPages, totalItems: ctx.totalItems, pageSize: ctx.pageSize, hasController: !!ctx.controller }
+				;(window as any).fixture.labelsCtx = { currentPage: ctx.currentPage, totalPages: ctx.totalPages, totalItems: ctx.totalItems, pageSize: ctx.pageSize, hasController: !!ctx.controller }
 				return { pageInfo: `Strana ${ctx.currentPage} z ${ctx.totalPages}`, itemCount: `${ctx.totalItems} položek`, next: 'Další', perPage: 'na stránku' }
 			}
 		})
@@ -131,7 +131,7 @@ test.describe('labels', () => {
 		await expect(btn(page, 'next')).toHaveText('Další')
 		await expect(btn(page, 'first')).toHaveText('⏮')  // not overridden → default
 		await expect(pag(page).locator('.wg__pagination-label')).toHaveText('na stránku')
-		expect(await page.evaluate(() => (window as any).__labelsCtx)).toEqual({ currentPage: 1, totalPages: 5, totalItems: 23, pageSize: 5, hasController: true })
+		expect(await page.evaluate(() => (window as any).fixture.labelsCtx)).toEqual({ currentPage: 1, totalPages: 5, totalItems: 23, pageSize: 5, hasController: true })
 	})
 
 	test('grid labels (labels.pageInfo / labels.itemCount templates) apply', async ({ page }) => {
@@ -183,18 +183,18 @@ test.describe('beforePageChangeCallback', () => {
 	/** Installs a hook recording its ctx; `answer` is what it returns (a Promise for 'async'). */
 	async function hook(page: Page, id: string, answer: unknown) {
 		await onGrid(page, (el, ) => {
-			const w = window as any
-			w.__pc = []
+			const w = (window as any).fixture
+			w.pc = []
 			el.beforePageChangeCallback = (ctx: any) => {
-				w.__pc.push({ trigger: ctx.trigger, fromPage: ctx.fromPage, toPage: ctx.toPage, drafts: ctx.drafts.length, hasController: !!ctx.controller })
-				const a = w.__pcAnswer
-				if (a === 'async') return new Promise(r => { w.__pcResolve = r })
+				w.pc.push({ trigger: ctx.trigger, fromPage: ctx.fromPage, toPage: ctx.toPage, drafts: ctx.drafts.length, hasController: !!ctx.controller })
+				const a = w.pcAnswer
+				if (a === 'async') return new Promise(r => { w.pcResolve = r })
 				return a
 			}
 		}, id)
-		await page.evaluate(a => { (window as any).__pcAnswer = a }, answer as any)
+		await page.evaluate(a => { (window as any).fixture.pcAnswer = a }, answer as any)
 	}
-	const calls = (page: Page) => page.evaluate(() => (window as any).__pc)
+	const calls = (page: Page) => page.evaluate(() => (window as any).fixture.pc)
 
 	test('pager buttons: ctx { trigger: page, fromPage, toPage, drafts }; nothing returned → continue', async ({ page }) => {
 		await hook(page, 'grid', undefined)
@@ -237,7 +237,7 @@ test.describe('beforePageChangeCallback', () => {
 		// even a forced click (disabled attribute removed) is ignored while pending
 		await onGrid(page, el => { const b = el.shadowRoot.querySelector('.wg__pagination-btn[data-action="next"]'); b.disabled = false; b.click() })
 		expect(await calls(page)).toHaveLength(1)
-		await page.evaluate(() => (window as any).__pcResolve())
+		await page.evaluate(() => (window as any).fixture.pcResolve())
 		await expect(info(page)).toContainText('Page 2 of 5')
 		await expect(btn(page, 'next')).toBeEnabled()
 		await expect(pag(page)).not.toHaveAttribute('aria-busy', 'true')
@@ -246,7 +246,7 @@ test.describe('beforePageChangeCallback', () => {
 	test('async false → stays and re-enables the pager', async ({ page }) => {
 		await hook(page, 'grid', 'async')
 		await btn(page, 'next').click()
-		await page.evaluate(() => (window as any).__pcResolve(false))
+		await page.evaluate(() => (window as any).fixture.pcResolve(false))
 		await expect(btn(page, 'next')).toBeEnabled()
 		await expect(info(page)).toContainText('Page 1 of 5')
 	})
@@ -263,14 +263,14 @@ test.describe('beforePageChangeCallback', () => {
 		await hook(page, 'server', false)
 		await onGrid(page, el => { el.sortMode = 'single' }, 'server')
 		await btn(page, 'next', 'server').click()   // hook says false → stays on 1
-		await page.evaluate(() => { (window as any).__pc = []; })
+		await page.evaluate(() => { (window as any).fixture.pc = []; })
 		await clearEvents(page, 'pagination')
 		await gridLocator(page, 'server').locator('thead th.wg__header[data-field="name"] .wg__sort-indicator').click()
 		expect(await calls(page)).toEqual([expect.objectContaining({ trigger: 'sort', fromPage: 1, toPage: 1 })])
 		expect(await onGrid(page, el => el.sort, 'server')).toEqual([])
 		expect(await domEvents(page, 'data-request', 'server')).toEqual([])
 		// allowed → sorted + data-request
-		await page.evaluate(() => { (window as any).__pcAnswer = undefined })
+		await page.evaluate(() => { (window as any).fixture.pcAnswer = undefined })
 		await gridLocator(page, 'server').locator('thead th.wg__header[data-field="name"] .wg__sort-indicator').click()
 		expect(await onGrid(page, el => el.sort, 'server')).toEqual([{ column: 'name', direction: 'asc' }])
 		expect(await domEvents(page, 'data-request', 'server')).toEqual([expect.objectContaining({ trigger: 'sort' })])

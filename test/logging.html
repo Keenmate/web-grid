@@ -15,6 +15,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		const grid = document.getElementById('grid')
 		grid.idMember = 'id'
@@ -23,6 +24,8 @@
 			{ field: 'name', title: 'Name', width: '140px', editor: 'text' }
 		]
 		grid.items = [{ id: 2, name: 'Beta' }, { id: 1, name: 'Alpha' }]
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

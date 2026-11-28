@@ -1,14 +1,14 @@
-import { test, expect, gridLocator, cell } from './fixtures'
+import { test, expect, gridLocator, cell, loadFixture } from './fixtures'
 
 /**
  * Two grids on one page (test/multi-instance.html): selection borders, the cell-range border and the
  * drag / fill state are per grid — one grid's selection never removes or orphans the other's.
  */
 
-const PAGE = '/test/multi-instance.html'
+const PAGE = 'multi-instance'
 
 async function gotoPage(page: import('@playwright/test').Page) {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(cell(page, 'a', 0, 1)).toBeVisible()
 	await expect(cell(page, 'b', 0, 1)).toBeVisible()
 }

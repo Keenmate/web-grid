@@ -19,6 +19,9 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		ensureFixtureHooks()
 		/*
 		 * #grid — cols:
 		 *  0=name   (text; renderCellCallback → <span class="r">L|ro=..|dis=..</span>, getTooltipCallback → "T:L|ro=..|dis=..")
@@ -26,17 +29,17 @@
 		 *            "L:<label>:opt=<isOptionDisabled>|dis=<isDisabled>"</div>)
 		 *  L = ctx.labels.text('menuItems.deleteRow') ('Delete row' in English)
 		 * Pager: getPaginationLabelsCallback → perPage "P:L|ro=..". Summary: <span class="s">S:L|ro=..|dis=..</span>.
-		 * 5 rows, page size 3. window.renderCalls counts the renderCellCallback runs.
+		 * 5 rows, page size 3. window.fixture.renderCalls counts the renderCellCallback runs.
 		 *
 		 * #tree — pathMember 'path', all expanded; renderChevronCallback → <b class="c">ro=..:<menuItems.expand></b> on a parent.
 		 */
-		window.renderCalls = 0
+		window.fixture.renderCalls = 0
 		const state = (c) => `${c.labels.text('menuItems.deleteRow')}|ro=${c.isReadonly}|dis=${c.isDisabled}`
 		const statuses = [{ value: 'a', label: 'Active' }, { value: 'p', label: 'Paused' }, { value: 'x', label: 'Gone', disabled: true }]
 		const grid = document.getElementById('grid')
 		grid.columns = [
 			{ field: 'name', title: 'Name', width: '260px',
-				renderCellCallback: (c) => { window.renderCalls++; return `<span class="r">${state(c)}</span>` },
+				renderCellCallback: (c) => { window.fixture.renderCalls++; return `<span class="r">${state(c)}</span>` },
 				getTooltipCallback: (c) => `T:${state(c)}` },
 			{ field: 'status', title: 'Status', width: '200px', editor: 'select',
 				editorOptions: {
@@ -60,6 +63,8 @@
 			{ path: '1', name: 'Root' },
 			{ path: '1.1', name: 'Child' }
 		]
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

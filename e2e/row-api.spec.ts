@@ -1,4 +1,4 @@
-import { test, expect, cell, onGrid, domEvents, clearEvents, waitForRows, editorIn, editCell } from './fixtures'
+import { test, expect, cell, onGrid, domEvents, clearEvents, waitForRows, editorIn, editCell, loadFixture } from './fixtures'
 
 /**
  * Row API — identity (`idMember`, default `'id'`, and `getIdCallback` — NOTES.md #11), `getRowId`, `findRowById`, `updateRowById`, `replaceRowById`,
@@ -8,10 +8,10 @@ import { test, expect, cell, onGrid, domEvents, clearEvents, waitForRows, editor
  * cols 0=id, 1=name, 2=qty, 3=code. idMember left at its default 'id'.
  */
 
-const PAGE = '/test/row-api.html'
+const PAGE = 'row-api'
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await waitForRows(page)
 	await clearEvents(page, 'row-api')
 })
@@ -30,8 +30,8 @@ test.describe('identity', () => {
 
 	test('getIdCallback wins over idMember and gets { row } + context', async ({ page }) => {
 		const r = await onGrid(page, el => {
-			el.getIdCallback = (ctx: any) => { (window as any).__idCtx = !!ctx.controller; return ctx.row.code }
-			return [el.getRowId(el.items[0]), el.getRowById('B-2')?.id, el.getRowById(2), (window as any).__idCtx]
+			el.getIdCallback = (ctx: any) => { (window as any).fixture.idCtx = !!ctx.controller; return ctx.row.code }
+			return [el.getRowId(el.items[0]), el.getRowById('B-2')?.id, el.getRowById(2), (window as any).fixture.idCtx]
 		})
 		expect(r).toEqual(['A-1', 2, null, true])
 	})

@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, gridLocator, header, clickMenuItem, dispatchContextMenu } from './fixtures'
+import { test, expect, Page, Locator, gridLocator, header, clickMenuItem, dispatchContextMenu, loadFixture } from './fixtures'
 
 /**
  * E2E coverage for column visibility (test/column-visibility.html).
@@ -15,7 +15,7 @@ import { test, expect, Page, Locator, gridLocator, header, clickMenuItem, dispat
  * and menu-driven mutations update the panel.
  */
 
-const PAGE = '/test/column-visibility.html'
+const PAGE = 'column-visibility'
 
 async function visibleFields(page: Page): Promise<string[]> {
 	const txt = (await page.locator('[data-testid="visible-fields"]').textContent()) || ''
@@ -66,7 +66,7 @@ async function clickSubmenuItem(page: Page, parentLabel: string, childLabel: str
 }
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 })
 

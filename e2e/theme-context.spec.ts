@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures'
+import { test, expect, type Page, loadFixture } from './fixtures'
 
 /**
  * Dark / light via @keenmate/web-components-core's theme context: core detects the
@@ -9,14 +9,14 @@ import { test, expect, type Page } from './fixtures'
  * no prefers-color-scheme rule (same as web-multiselect / web-treeview).
  */
 
-const PAGE = '/test/theme-context.html'
+const PAGE = 'theme-context'
 const HOSTS = ['web-grid']
 
 const scheme = (page: Page, sel: string) =>
 	page.locator(sel).first().evaluate((el) => getComputedStyle(el).colorScheme)
 
 async function open(page: Page) {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await page.locator(HOSTS[0]).first().waitFor({ state: 'attached' })
 }
 

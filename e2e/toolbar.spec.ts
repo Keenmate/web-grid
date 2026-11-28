@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, gridLocator, openToolbarOn, editorIn } from './fixtures'
+import { test, expect, Page, Locator, gridLocator, openToolbarOn, editorIn, loadFixture } from './fixtures'
 
 /**
  * E2E coverage for the row-toolbar fixture (test/toolbar.html). The page
@@ -18,7 +18,7 @@ import { test, expect, Page, Locator, gridLocator, openToolbarOn, editorIn } fro
  * always in effect.
  */
 
-const PAGE = '/test/toolbar.html'
+const PAGE = 'toolbar'
 
 function row(page: Page, gridId: string, rowIndex: number): Locator {
 	return gridLocator(page, gridId).locator(`tr[data-row-index="${rowIndex}"]`)
@@ -33,7 +33,7 @@ function activeToolbar(page: Page, gridId: string): Locator {
 }
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page, 'grid').locator('tbody tr').first()).toBeVisible()
 	await expect(gridLocator(page, 'grid3').locator('tbody tr').first()).toBeVisible()
 })
@@ -191,10 +191,10 @@ test.describe('cell-aware toolbar — #grid4', () => {
 	test('a shortcut on an open cell toolbar targets the row (and cell) at its current position after a move', async ({ page }) => {
 		const grid4 = gridLocator(page, 'grid4')
 		await grid4.evaluate((el: any) => {
-			(window as any).__probe = []
+			(window as any).fixture.probe = []
 			el.rowShortcuts = [
 				{ shortcut: 'Alt+ArrowDown', action: 'move-down' },
-				{ id: 'probe', shortcut: 'Alt+P', onClick: (ctx: any) => (window as any).__probe.push({ rowIndex: ctx.rowIndex, field: ctx.field, title: ctx.row.title }) },
+				{ id: 'probe', shortcut: 'Alt+P', onClick: (ctx: any) => (window as any).fixture.probe.push({ rowIndex: ctx.rowIndex, field: ctx.field, title: ctx.row.title }) },
 			]
 		})
 		await openToolbarOn(page, cellOnRow(page, 'grid4', 0, 'priority'))
@@ -210,7 +210,7 @@ test.describe('cell-aware toolbar — #grid4', () => {
 		await expect.poll(() => grid4.evaluate((el: any) => el.items[1].title)).toBe(title0)
 		await expect(toolbar).toBeVisible()
 		await page.keyboard.press('Alt+P')
-		await expect.poll(() => page.evaluate(() => (window as any).__probe)).toEqual([{ rowIndex: 1, field: 'priority', title: title0 }])
+		await expect.poll(() => page.evaluate(() => (window as any).fixture.probe)).toEqual([{ rowIndex: 1, field: 'priority', title: title0 }])
 	})
 
 	test('hovering the status cell swaps in status-specific items', async ({ page }) => {
@@ -254,21 +254,21 @@ test.describe('cell-aware toolbar — #grid4', () => {
 test.describe('row shortcuts on the toolbar row (document listener)', () => {
 	async function setup(page: Page, gridId: string) {
 		await gridLocator(page, gridId).evaluate((el: any) => {
-			const w = window as any
-			w.__probe = []
-			w.__keys = []
+			const w = (window as any).fixture
+			w.probe = []
+			w.keys = []
 			// The page's own listener after the grid's: did the key reach it, consumed or not?
-			window.addEventListener('keydown', (e) => { if (e.ctrlKey && !['Control', 'Shift'].includes(e.key)) w.__keys.push({ key: e.key, isPrevented: e.defaultPrevented }) })
+			window.addEventListener('keydown', (e) => { if (e.ctrlKey && !['Control', 'Shift'].includes(e.key)) w.keys.push({ key: e.key, isPrevented: e.defaultPrevented }) })
 			el.idMember = 'id'
 			el.isEditingEnabled = true
 			el.rowShortcuts = [
 				{ shortcut: 'Ctrl+Delete', action: 'delete' },
-				{ id: 'probe', shortcut: 'Ctrl+Shift+P', onClick: (ctx: any) => w.__probe.push(ctx.rowIndex) },
+				{ id: 'probe', shortcut: 'Ctrl+Shift+P', onClick: (ctx: any) => w.probe.push(ctx.rowIndex) },
 			]
 		})
 	}
-	const probe = (page: Page) => page.evaluate(() => (window as any).__probe)
-	const keys = (page: Page) => page.evaluate(() => (window as any).__keys)
+	const probe = (page: Page) => page.evaluate(() => (window as any).fixture.probe)
+	const keys = (page: Page) => page.evaluate(() => (window as any).fixture.keys)
 	const count = (page: Page, gridId: string) => gridLocator(page, gridId).evaluate((el: any) => el.items.length)
 
 	test('a shortcut runs on the open toolbar row with focus outside the grid, consuming the key', async ({ page }) => {

@@ -19,6 +19,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		/*
 		 * Deterministic seed — 6 rows, 6 columns.
@@ -178,6 +179,8 @@
 		grid.beforeContextMenuOpenCallback = (ctx) => {
 			logEvent('Context Menu', `opened at row ${ctx.rowIndex + 1}, column "${ctx.column.field}"`)
 		}
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

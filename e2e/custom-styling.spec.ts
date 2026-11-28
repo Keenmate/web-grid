@@ -1,4 +1,4 @@
-import { test, expect, Page, gridLocator, cell } from './fixtures'
+import { test, expect, Page, gridLocator, cell, loadFixture } from './fixtures'
 
 /**
  * E2E coverage for custom styling (test/custom-styling.html) — a 6-row grid
@@ -13,7 +13,7 @@ import { test, expect, Page, gridLocator, cell } from './fixtures'
  * See custom-styling.html for the seed table.
  */
 
-const PAGE = '/test/custom-styling.html'
+const PAGE = 'custom-styling'
 const GRID = 'web-grid#grid'
 
 function bodyRow(page: Page, rowIndex: number) {
@@ -21,7 +21,7 @@ function bodyRow(page: Page, rowIndex: number) {
 }
 
 async function gotoCustomStyling(page: Page) {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 }
 

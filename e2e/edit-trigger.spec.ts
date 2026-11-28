@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, gridLocator, cell } from './fixtures'
+import { test, expect, Page, Locator, gridLocator, cell, loadFixture } from './fixtures'
 
 /**
  * E2E coverage for editTrigger modes (test/edit-trigger.html). The page
@@ -13,14 +13,14 @@ import { test, expect, Page, Locator, gridLocator, cell } from './fixtures'
  * Column indices: 0=id (read-only), 1=name (text), 2=score (number).
  */
 
-const PAGE = '/test/edit-trigger.html'
+const PAGE = 'edit-trigger'
 
 function editorIn(locator: Locator): Locator {
 	return locator.locator('input, textarea').first()
 }
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page, 'clickGrid').locator('tbody tr').first()).toBeVisible()
 })
 

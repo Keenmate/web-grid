@@ -33,6 +33,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		/*
 		 * Org-chart tree — 23 rows keyed by an ltree-style `path`. The visible row
@@ -210,6 +211,8 @@
 			'hide-column',
 			'column-visibility'
 		]
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

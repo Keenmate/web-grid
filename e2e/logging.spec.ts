@@ -1,4 +1,4 @@
-import { test, expect, type Page, cell, header, onGrid, waitForRows } from './fixtures'
+import { test, expect, type Page, cell, header, onGrid, waitForRows, loadFixture } from './fixtures'
 
 /**
  * Logging — core `/logging` bundle, default level `warn` (quiet while nothing is wrong); `window.components['web-grid'].logging`
@@ -8,7 +8,7 @@ import { test, expect, type Page, cell, header, onGrid, waitForRows } from './fi
  * Fixture: test/logging.html — sortable, editable 2-row grid.
  */
 
-const PAGE = '/test/logging.html'
+const PAGE = 'logging'
 
 /** Console lines carrying a GRID:* category prefix. */
 function gridLogs(page: Page): string[] {
@@ -30,7 +30,7 @@ async function interact(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await page.evaluate(() => localStorage.clear())  // core logging persists levels in localStorage (km-log:*)
 	await page.reload()
 	await waitForRows(page)

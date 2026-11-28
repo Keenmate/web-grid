@@ -18,6 +18,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		/*
 		 * Deterministic seed — 6 rows, 3 columns.
@@ -119,6 +120,8 @@
 
 		grid.isShortcutsHelpShown = true
 		grid.shortcutsHelpPosition = 'top-right'
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

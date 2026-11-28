@@ -1,4 +1,4 @@
-import { test, expect, Page, gridLocator, cell } from './fixtures'
+import { test, expect, Page, gridLocator, cell, loadFixture } from './fixtures'
 
 /**
  * E2E coverage for dropdown editors (test/dropdowns.html) — a 5-row grid
@@ -13,7 +13,7 @@ import { test, expect, Page, gridLocator, cell } from './fixtures'
  * See dropdowns.html for the seed table.
  */
 
-const PAGE = '/test/dropdowns.html'
+const PAGE = 'dropdowns'
 const GRID = 'web-grid#grid'
 
 const COL = { id: 0, country: 1, priority: 2, product: 3, assignee: 4 } as const
@@ -27,7 +27,7 @@ function dropdownOptions(page: Page) {
 }
 
 async function gotoDropdowns(page: Page) {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 }
 
@@ -74,7 +74,7 @@ test.describe('select editor with custom member mapping (country)', () => {
 		await dropdownOptions(page).filter({ hasText: 'France' }).click({ force: true })
 
 		await expect(cell(page, 0, COL.country)).toContainText('France')
-		expect(await page.evaluate(() => (window as any).__picks)).toEqual([
+		expect(await page.evaluate(() => (window as any).fixture.picks)).toEqual([
 			{ code: 'FR', rowIndex: 0, field: 'country', rowId: 1 }
 		])
 	})

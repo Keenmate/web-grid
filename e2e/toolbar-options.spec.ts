@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, onGrid, waitForRows, header } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, onGrid, waitForRows, header, loadFixture } from './fixtures'
 
 /**
  * Row toolbar options — `toolbarTrigger` 'click' / 'button', `toolbarPosition`
@@ -10,7 +10,7 @@ import { test, expect, type Page, gridLocator, cell, onGrid, waitForRows, header
  * add / delete / ping.
  */
 
-const PAGE = '/test/toolbar-options.html'
+const PAGE = 'toolbar-options'
 
 const toolbar = (page: Page) => gridLocator(page).locator('.wg__toolbar-container .wg__toolbar')
 const row = (page: Page, r: number) => gridLocator(page).locator(`tr[data-row-index="${r}"]`)
@@ -30,7 +30,7 @@ async function openByClick(page: Page, r: number) {
 }
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await waitForRows(page)
 })
 
@@ -41,7 +41,7 @@ test.describe('toolbarTrigger', () => {
 		await expect(toolbar(page)).toHaveCount(0)
 		await openByClick(page, 2)
 		await toolbar(page).locator('[data-id="ping"]').click()
-		await expect.poll(() => page.evaluate(() => (window as any).__pinged)).toBe(1)
+		await expect.poll(() => page.evaluate(() => (window as any).fixture.pinged)).toBe(1)
 		await expect(toolbar(page)).toBeVisible()  // a custom item keeps the toolbar open
 		await cell(page, 2, 1).click()            // a second click on the row closes it
 		await expect(toolbar(page)).toHaveCount(0)

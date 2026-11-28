@@ -1,4 +1,4 @@
-import { test, expect, Page, gridLocator } from './fixtures'
+import { test, expect, Page, gridLocator, loadFixture } from './fixtures'
 
 /**
  * E2E coverage for virtual scrolling + infinite scrolling
@@ -14,14 +14,14 @@ import { test, expect, Page, gridLocator } from './fixtures'
  * (trigger='load-more', mode='append'); the state panel logs each request.
  */
 
-const PAGE = '/test/virtual-scroll.html'
+const PAGE = 'virtual-scroll'
 
 function infiniteGrid(page: Page) {
 	return page.locator('web-grid#infiniteGrid')
 }
 
 async function gotoVirtualScroll(page: Page) {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	// Wait for the first paint + the virtual-scroll resize-observer settle.
 	await expect(page.locator('[data-testid="rendered-rows"]')).not.toHaveText('?')
 	await expect(page.locator('[data-testid="rendered-rows"]')).not.toHaveText('0')

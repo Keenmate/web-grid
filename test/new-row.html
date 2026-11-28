@@ -17,6 +17,7 @@
 	<script type="module">
 		import '@keenmate/web-grid'
 		import { installEventLog } from './event-log.js'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		/* col: 0=id (read-only) 1=name (text) 2=qty (number) */
 		const grid = document.getElementById('grid')
@@ -30,6 +31,8 @@
 			{ id: 2, name: 'Beta', qty: 20 }
 		]
 		installEventLog(grid, 'new-row', ['row-change', 'cell-paste'])
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

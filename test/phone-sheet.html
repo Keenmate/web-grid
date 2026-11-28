@@ -23,6 +23,7 @@
 	<script type="module">
 		import '@keenmate/web-grid'
 		import { installEventLog } from './event-log.js'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		/*
 		 *  col index:  0    1 status    2 product    3 assignee      4 due
@@ -69,6 +70,8 @@
 		grid.editTrigger = 'navigate'
 
 		installEventLog(grid, 'grid', ['row-change', 'cell-edit-start', 'cell-edit-cancel'])
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

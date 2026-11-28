@@ -13,6 +13,10 @@
 	<web-grid id="grid" style="max-width: 820px; max-height: 320px;"></web-grid>
 
 	<script type="module">
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		ensureFixtureHooks()
+
 		import '@keenmate/web-grid'
 
 		/*
@@ -82,7 +86,7 @@
 			{ value: 'Eve Davis', label: 'Eve Davis', email: 'eve@example.com' }
 		]
 
-		window.__picks = []
+		window.fixture.picks = []
 		const grid = document.getElementById('grid')
 		grid.items = seed()
 		grid.columns = [
@@ -102,7 +106,7 @@
 					searchMember: 'name',
 					// e2e: records every pick (the cell ctx + option) — onSelect spec
 					onSelect: (ctx) => {
-						window.__picks.push({ code: ctx.option.code, rowIndex: ctx.rowIndex, field: ctx.field, rowId: ctx.row.id })
+						window.fixture.picks.push({ code: ctx.option.code, rowIndex: ctx.rowIndex, field: ctx.field, rowId: ctx.row.id })
 					}
 				}
 			},
@@ -157,6 +161,8 @@
 		]
 		grid.isEditingEnabled = true
 		grid.editTrigger = 'navigate'
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

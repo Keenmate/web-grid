@@ -27,6 +27,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		/*
 		 * Three identical grids, one per editTrigger mode. Each is a 5-row grid
@@ -81,6 +82,8 @@
 		navigateGrid.columns = columns()
 		navigateGrid.isEditingEnabled = true
 		navigateGrid.editTrigger = 'navigate'
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

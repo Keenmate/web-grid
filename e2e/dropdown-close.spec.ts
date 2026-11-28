@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, loadFixture } from './fixtures'
 
 /**
  * Characterization of every way an open cell dropdown closes (test/dropdown-close.html):
@@ -21,7 +21,7 @@ import { test, expect, type Page, gridLocator, cell } from './fixtures'
  * `typed:<path>` = type into the editor first (product 'Tablet' → value 'tablet'; assignee 'Zed', free-form).
  */
 
-const PAGE = '/test/dropdown-close.html'
+const PAGE = 'dropdown-close'
 
 type Expected = { dropdown: number; editing: string[]; focus: string; value: string; events: string[] }
 
@@ -36,8 +36,8 @@ async function snap(page: Page, id: string, row: number, col: number): Promise<E
 		const focus = td
 			? `${td.dataset.row}:${td.dataset.col}${a === td ? '' : '/editor'}`
 			: a?.classList.contains('wg') ? 'grid' : `${a?.tagName.toLowerCase()}${a?.id ? '#' + a.id : ''}`
-		type Logged = { type: string; via: string; grid: string; detail: { rowIndex: number; field: string; newValue?: unknown } }
-		const pending = (window as unknown as { __wgEngineOf(el: Element): { editingCell: { rowIndex: number; field: string } | null } }).__wgEngineOf(g).editingCell
+		type Logged = { name: string; currentTarget: string; detail: { rowIndex: number; field: string; newValue?: unknown } }
+		const pending = ((window as any).fixture.wgEngineOf(g).editingCell as { rowIndex: number; field: string } | null)
 		return {
 			dropdown: root.querySelectorAll('.wg__dropdown').length,
 			editing: [...root.querySelectorAll<HTMLElement>('.wg__cell--editing')].map((c) => `${c.dataset.row}:${c.dataset.col}`)
@@ -45,11 +45,11 @@ async function snap(page: Page, id: string, row: number, col: number): Promise<E
 				.concat(pending && !root.querySelector('.wg__cell--editing') ? [`pending:${pending.rowIndex}.${pending.field}`] : []),
 			focus,
 			value: (root.querySelector(`td.wg__cell[data-row="${row}"][data-col="${col}"]`)?.textContent ?? '').replace('▼', '').trim(),
-			events: (((window as unknown as { __events?: Logged[] }).__events) ?? [])
-				.filter((e) => e.via === 'event' && e.grid === id)
-				.map((e) => e.type === 'row-change'
-					? `${e.type}(${e.detail.rowIndex}.${e.detail.field}=${e.detail.newValue})`
-					: `${e.type}(${e.detail.rowIndex}.${e.detail.field})`)
+			events: (((window as any).fixture.events as Logged[] | undefined) ?? [])
+				.filter((e) => e.currentTarget === `<web-grid#${id}>`)
+				.map((e) => e.name === 'row-change'
+					? `${e.name}(${e.detail.rowIndex}.${e.detail.field}=${e.detail.newValue})`
+					: `${e.name}(${e.detail.rowIndex}.${e.detail.field})`)
 		}
 	}, [id, row, col] as const)
 }
@@ -61,7 +61,7 @@ const TYPED: Record<string, string> = { product: 'Tablet', assignee: 'Zed' }
 
 /** Load the page, focus the cell, F2 → its dropdown is open. */
 async function openEditor(page: Page, id: string, row: number, col: number): Promise<void> {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page, id).locator('tbody tr.wg__row').first()).toBeVisible()
 	await cell(page, id, row, col).click()
 	await expect.poll(async () => (await snap(page, id, row, col)).focus).toMatch(new RegExp(`^${row}:${col}(/editor)?$`))
@@ -99,14 +99,14 @@ const ACTIONS: Record<string, (page: Page, id: string) => Promise<void>> = {
 	itemsReplaced: async (page, id) => {
 		await page.evaluate((id) => {
 			const g = document.getElementById(id) as unknown as { items: unknown[] }
-			g.items = (window as unknown as { __seed(n: number): unknown[] }).__seed(id === 'grid' ? 40 : 1000)
+			g.items = (window as any).fixture.seed(id === 'grid' ? 40 : 1000)
 		}, id)
 	},
 	/** `el.items` replaced by 2 rows (#vgrid: 1) while open: the edited row (index 3 / 1) no longer exists. */
 	itemsShrunk: async (page, id) => {
 		await page.evaluate((id) => {
 			const g = document.getElementById(id) as unknown as { items: unknown[] }
-			g.items = (window as unknown as { __seed(n: number): unknown[] }).__seed(id === 'vgrid' ? 1 : 2)
+			g.items = (window as any).fixture.seed(id === 'vgrid' ? 1 : 2)
 		}, id)
 	},
 	/** Another overlay opens (core overlay tree, default group) — what `dismissAllOverlays()` / a page popover does. */
@@ -217,7 +217,7 @@ test.describe('dropdown close paths (characterization)', () => {
 
 test.describe('the edited row gone, any editor', () => {
 	test('grid note (text editor): items replaced without its row cancels the edit, focus on the grid', async ({ page }) => {
-		await page.goto(PAGE)
+		await loadFixture(page, PAGE)
 		await expect(gridLocator(page, 'grid').locator('tbody tr.wg__row').first()).toBeVisible()
 		await cell(page, 'grid', 3, 4).click() // note: click-to-edit
 		await expect(gridLocator(page, 'grid').locator('.wg__cell--editing')).toHaveCount(1)
@@ -238,7 +238,7 @@ test.describe('the edited row gone, any editor', () => {
 test.describe("dropdown: a move's scroll saves, a user scroll cancels", () => {
 	/** Open row `row`'s product combobox (F2) in #grid after `setup` (grid scrollTop / max-width), type 'Tablet'. */
 	async function openTyped(page: Page, row: number, setup: { scrollTop?: number; maxWidth?: string }): Promise<void> {
-		await page.goto(PAGE)
+		await loadFixture(page, PAGE)
 		await expect(gridLocator(page, 'grid').locator('tbody tr.wg__row').first()).toBeVisible()
 		await page.evaluate(({ scrollTop, maxWidth }) => {
 			const g = document.getElementById('grid')!

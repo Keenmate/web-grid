@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows, editorIn } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEvents, waitForRows, editorIn, loadFixture } from './fixtures'
 
 /**
  * Edit modes — number editor parsing + `editorOptions` (min / max / decimals /
@@ -10,7 +10,7 @@ import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEve
  * negatives), 3=note (text, column editTrigger 'click'). Rows Alpha / Beta.
  */
 
-const PAGE = '/test/edit-modes.html'
+const PAGE = 'edit-modes'
 
 /** dblclick-edit a cell, type `text`, Enter; returns the committed draft value. */
 async function commitTyped(page: Page, r: number, c: number, text: string) {
@@ -33,7 +33,7 @@ const selection = (page: Page, r: number, c: number) =>
 	editorIn(cell(page, r, c)).evaluate((i: HTMLInputElement) => [i.selectionStart, i.selectionEnd, i.value.length])
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await waitForRows(page)
 	await clearEvents(page, 'edit-modes')
 })

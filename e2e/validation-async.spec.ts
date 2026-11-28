@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, loadFixture } from './fixtures'
 
 /**
  * Moving between cells while an async `validateCallback` is pending (test/validation-async.html).
@@ -12,7 +12,7 @@ import { test, expect, type Page, gridLocator, cell } from './fixtures'
  * 4 s (text, SYNC validate). 'bad…' → 'Not allowed'; 'up:x' → 'X'. Navigate mode.
  */
 
-const PAGE = '/test/validation-async.html'
+const PAGE = 'validation-async'
 
 type State = { editing: string[]; focus: string; values: string[]; invalid: string[]; events: string[] }
 
@@ -27,7 +27,7 @@ async function snap(page: Page, row: number): Promise<State> {
 		const focus = td
 			? `${td.dataset.row}:${td.dataset.col}${a === td ? '' : '/editor'}`
 			: a?.classList.contains('wg') ? 'grid' : `${a?.tagName.toLowerCase()}${a?.id ? '#' + a.id : ''}`
-		const pending = (window as unknown as { __wgEngineOf(el: Element): { editingCell: { rowIndex: number; field: string } | null } }).__wgEngineOf(g).editingCell
+		const pending = ((window as any).fixture.wgEngineOf(g).editingCell as { rowIndex: number; field: string } | null)
 		const editingTds = [...root.querySelectorAll<HTMLElement>('.wg__cell--editing')].map((c) => `${c.dataset.row}:${c.dataset.col}`)
 		const editingTd = root.querySelector<HTMLElement>('.wg__cell--editing')
 		const editing = editingTds.concat(
@@ -40,23 +40,23 @@ async function snap(page: Page, row: number): Promise<State> {
 			return input ? `input:${input.value}` : (c?.textContent ?? '').trim()
 		})
 		const invalid = [...root.querySelectorAll<HTMLElement>('.wg__cell--invalid')].map((c) => `${c.dataset.row}:${c.dataset.col}`)
-		type Logged = { type: string; via: string; detail: { rowIndex: number; field: string; newValue?: unknown; isValid?: boolean; error?: string } }
-		const events = (((window as unknown as { __events?: Logged[] }).__events) ?? [])
-			.filter((e) => e.via === 'event')
-			.map((e) => e.type === 'row-change'
-				? `${e.type}(${e.detail.rowIndex}.${e.detail.field}=${e.detail.newValue}${e.detail.isValid ? '' : ' INVALID'})`
-				: e.type === 'validation-error'
-					? `${e.type}(${e.detail.rowIndex}.${e.detail.field}: ${e.detail.error})`
-					: `${e.type}(${e.detail.rowIndex}.${e.detail.field})`)
+		type Logged = { name: string; currentTarget: string; detail: { rowIndex: number; field: string; newValue?: unknown; isValid?: boolean; error?: string } }
+		const events = (((window as any).fixture.events as Logged[] | undefined) ?? [])
+			.filter((e) => e.currentTarget.startsWith('<web-grid#'))
+			.map((e) => e.name === 'row-change'
+				? `${e.name}(${e.detail.rowIndex}.${e.detail.field}=${e.detail.newValue}${e.detail.isValid ? '' : ' INVALID'})`
+				: e.name === 'validation-error'
+					? `${e.name}(${e.detail.rowIndex}.${e.detail.field}: ${e.detail.error})`
+					: `${e.name}(${e.detail.rowIndex}.${e.detail.field})`)
 		return { editing, focus, values, invalid, events }
 	}, row)
 }
 
 /** Load the page; optional per-value validation delays. */
 async function load(page: Page, delays: Record<string, number> = {}): Promise<void> {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page, 'grid').locator('tbody tr.wg__row').first()).toBeVisible()
-	await page.evaluate((delays) => { (window as unknown as { __delays: Record<string, number> }).__delays = delays }, delays)
+	await page.evaluate((delays) => { (window as any).fixture.delays = delays }, delays)
 }
 
 /** F2 on the focused cell (row, col) → its text editor, replace the text with `text`. */

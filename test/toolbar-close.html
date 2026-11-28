@@ -32,6 +32,10 @@
 	<div class="tail"></div>
 
 	<script type="module">
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		ensureFixtureHooks()
+
 		import '@keenmate/web-grid'
 		import { createPopover } from '@keenmate/web-components-core/positioning'
 		import { installEventLog } from './event-log.js'
@@ -64,14 +68,14 @@
 		}
 
 		const outside = document.getElementById('outside')
-		window.__outsideClicks = 0
-		outside.addEventListener('click', () => { window.__outsideClicks++ })
+		window.fixture.outsideClicks = 0
+		outside.addEventListener('click', () => { window.fixture.outsideClicks++ })
 
-		// window.__pop.<default|a>.open() / .isOpen — closes only through the overlay tree
+		// window.fixture.pop.<default|a>.open() / .isOpen — closes only through the overlay tree
 		const anchor = document.getElementById('anchor')
-		window.__pop = {}
+		window.fixture.pop = {}
 		for (const [key, group] of [['default', undefined], ['a', 'a']]) {
-			window.__pop[key] = createPopover({
+			window.fixture.pop[key] = createPopover({
 				reference: anchor,
 				panel: document.getElementById('pop-' + key),
 				overlayGroup: group,
@@ -82,9 +86,9 @@
 				returnFocusTo: null,
 			})
 		}
-		// window.__openChild(reference): a popover opened from a toolbar button (a child overlay)
+		// window.fixture.openChild(reference): a popover opened from a toolbar button (a child overlay)
 		let child = null
-		window.__openChild = (reference) => {
+		window.fixture.openChild = (reference) => {
 			child?.destroy()
 			// mounted per open (createPopover appends it to <body>, removes it on close)
 			const panel = document.createElement('div')
@@ -99,8 +103,10 @@
 				shouldCloseOnResize: false,
 			})
 			child.open()
-			window.__child = child
+			window.fixture.child = child
 		}
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

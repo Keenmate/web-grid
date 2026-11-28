@@ -1,4 +1,4 @@
-import { test, expect, devices, type Page, gridLocator, cell } from './fixtures'
+import { test, expect, devices, type Page, gridLocator, cell, loadFixture } from './fixtures'
 
 /**
  * Phone presentation of the cell popups (test/phone-sheet.html; rulebook C-RO-*, D-RO-*): on a phone
@@ -12,7 +12,7 @@ import { test, expect, devices, type Page, gridLocator, cell } from './fixtures'
  * Navigate mode: a tap on a dropdown cell opens its editor; the date cell: tap, then F2. Row 3: status 'open', product 'phone', due 2026-06-13.
  */
 
-const PAGE = '/test/phone-sheet.html'
+const PAGE = 'phone-sheet'
 const ROW = 3
 
 // Chromium only (the e2e rule): a phone = the Pixel 7 descriptor (isMobile + hasTouch → coarse pointer)
@@ -33,7 +33,7 @@ async function snap(page: Page, col: number): Promise<Snap> {
 				: a?.classList.contains('wg') ? 'grid' : `${a?.tagName.toLowerCase()}`
 		const target = root.querySelector(`td.wg__cell[data-row="${row}"][data-col="${col}"]`)
 		const input = target?.querySelector('input') as HTMLInputElement | null
-		type Logged = { type: string; via: string; detail: { rowIndex: number; field: string; newValue?: unknown } }
+		type Logged = { name: string; currentTarget: string; detail: { rowIndex: number; field: string; newValue?: unknown } }
 		return {
 			sheet: root.querySelectorAll('.wg__dropdown--sheet, .wg-datepicker-container--sheet').length,
 			dropdown: root.querySelectorAll('.wg__dropdown').length,
@@ -41,11 +41,11 @@ async function snap(page: Page, col: number): Promise<Snap> {
 			editing: [...root.querySelectorAll<HTMLElement>('.wg__cell--editing')].map((c) => `${c.dataset.row}:${c.dataset.col}`),
 			focus,
 			value: input ? `input:${input.value}` : (target?.textContent ?? '').replace('▼', '').trim(),
-			events: (((window as unknown as { __events?: Logged[] }).__events) ?? [])
-				.filter((e) => e.via === 'event')
-				.map((e) => e.type === 'row-change'
-					? `${e.type}(${e.detail.rowIndex}.${e.detail.field}=${e.detail.newValue})`
-					: `${e.type}(${e.detail.rowIndex}.${e.detail.field})`)
+			events: (((window as any).fixture.events as Logged[] | undefined) ?? [])
+				.filter((e) => e.currentTarget.startsWith('<web-grid#'))
+				.map((e) => e.name === 'row-change'
+					? `${e.name}(${e.detail.rowIndex}.${e.detail.field}=${e.detail.newValue})`
+					: `${e.name}(${e.detail.rowIndex}.${e.detail.field})`)
 		}
 	}, [ROW, col] as const)
 }
@@ -61,7 +61,7 @@ const historySettled = (page: Page) => page.evaluate(() =>
 
 /** Tap row 3's `col` (the date cell: then F2): its editor + sheet are open, the focus inside the sheet. */
 async function openEditor(page: Page, col: number): Promise<void> {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page).locator('tbody tr.wg__row').first()).toBeVisible()
 	// A tap focuses the cell — a dropdown cell (navigate mode) opens its editor right away, the date cell needs F2
 	await cell(page, ROW, col).tap()
@@ -232,7 +232,7 @@ test.describe('phone: the cell popups are a full-screen sheet', () => {
 	})
 
 	test('closing consumes its history entry (Back afterwards leaves the page as usual)', async ({ page }) => {
-		const before = await page.goto(PAGE).then(() => page.evaluate(() => history.length))
+		const before = await loadFixture(page, PAGE).then(() => page.evaluate(() => history.length))
 		await cell(page, ROW, 1).tap()
 		await expect(sheetOf(page)).toHaveCount(1)
 		await sheetOf(page).locator('.wg__dropdown-option', { hasText: 'Done' }).tap()
@@ -243,7 +243,7 @@ test.describe('phone: the cell popups are a full-screen sheet', () => {
 	})
 
 	test('closing keeps the page scrolled where it was, without a jump to the top (close button, Back) — core claimBackEntry', async ({ page }) => {
-		await page.goto(PAGE)
+		await loadFixture(page, PAGE)
 		await expect(gridLocator(page).locator('tbody tr.wg__row').first()).toBeVisible()
 		// A tall page with the grid well below the top
 		await page.evaluate(() => {
@@ -260,13 +260,13 @@ test.describe('phone: the cell popups are a full-screen sheet', () => {
 		// animation frames flush the ones already queued (the open's scroll lock) before / after a check.
 		// Every scroll position from the close on (the browser's own restore would flash to 0)
 		const track = () => page.evaluate(() => {
-			const w = window as unknown as { __ys: number[]; __track?: () => void }
-			w.__ys = []
-			if (w.__track) removeEventListener('scroll', w.__track)
-			w.__track = () => w.__ys.push(Math.round(scrollY))
-			addEventListener('scroll', w.__track)
+			const w = (window as any).fixture as { ys: number[]; track?: () => void }
+			w.ys = []
+			if (w.track) removeEventListener('scroll', w.track)
+			w.track = () => w.ys.push(Math.round(scrollY))
+			addEventListener('scroll', w.track)
 		})
-		const seen = () => page.evaluate(() => (window as unknown as { __ys: number[] }).__ys)
+		const seen = () => page.evaluate(() => (window as any).fixture.ys)
 
 		for (const close of ['close button', 'Back'] as const) {
 			await cell(page, ROW, 1).tap()
@@ -415,7 +415,7 @@ test.describe('phone: the sheet is modal (core startModalSession — rulebook C-
 
 test.describe('desktop: the anchored panels are unchanged', () => {
 	test('select dropdown and date picker anchor under the cell, no sheet', async ({ page }) => {
-		await page.goto(PAGE)
+		await loadFixture(page, PAGE)
 		await expect(gridLocator(page).locator('tbody tr.wg__row').first()).toBeVisible()
 		for (const col of [1, 4]) {
 			await cell(page, ROW, col).click()

@@ -18,6 +18,9 @@
 	<script type="module">
 		import '@keenmate/web-grid'
 		import { installEventLog } from './event-log.js'
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		ensureFixtureHooks()
 
 		/*
 		 *  row | id | name   | qty | lock
@@ -26,13 +29,13 @@
 		 *  2   | 3  | Gamma  | 30  | —
 		 *  3   | 4  | Delta  | 40  | —
 		 */
-		window.seed = () => [
+		window.fixture.seed = () => [
 			{ id: 1, name: 'Alpha', qty: 10, lock: null },
 			{ id: 2, name: 'Beta', qty: 20, lock: { lockedBy: 'Carol', reason: 'review' } },
 			{ id: 3, name: 'Gamma', qty: 30, lock: null },
 			{ id: 4, name: 'Delta', qty: 40, lock: null }
 		]
-		window.lockCtxs = []
+		window.fixture.lockCtxs = []
 		const grid = document.getElementById('grid')
 		grid.idMember = 'id'
 		grid.columns = [
@@ -43,8 +46,10 @@
 		grid.rowLocking = {
 			getLockInfoCallback: ({ row }) => row.lock ? { isLocked: true, ...row.lock } : null
 		}
-		grid.items = window.seed()
+		grid.items = window.fixture.seed()
 		installEventLog(grid, 'row-locking', ['row-lock-change', 'cell-edit-start', 'cell-paste', 'row-delete'])
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

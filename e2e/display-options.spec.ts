@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, onGrid, waitForRows } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, onGrid, waitForRows, loadFixture } from './fixtures'
 
 /**
  * Display options — container flags (`isHoverable`, `isStriped`,
@@ -10,14 +10,14 @@ import { test, expect, type Page, gridLocator, cell, onGrid, waitForRows } from 
  * shortcut, help visible, 660px of columns in a 500px host) and #tree.
  */
 
-const PAGE = '/test/display-options.html'
+const PAGE = 'display-options'
 
 const wg = (page: Page, id = 'flat') => gridLocator(page, id).locator('.wg').first()
 const help = (page: Page) => gridLocator(page, 'flat').locator('.wg__shortcuts-help')
 const chevron = (page: Page, path: string) => gridLocator(page, 'tree').locator(`.wg__tree-chevron[data-tree-toggle="${path}"]`)
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await waitForRows(page, 'flat')
 	await waitForRows(page, 'tree')
 })

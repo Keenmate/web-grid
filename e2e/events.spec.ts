@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, header, onGrid, eventsOf, domEvents, clearEvents, waitForRows, editorIn, dragSelect } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, header, onGrid, eventsOf, domEvents, clearEvents, attachEventRecorder, getRecordedEvents, waitForRows, editorIn, dragSelect, loadFixture } from './fixtures'
 
 /**
  * Events — `cell-edit-start`, `cell-edit-cancel`, `cell-selection-change`,
@@ -12,32 +12,46 @@ import { test, expect, type Page, gridLocator, cell, header, onGrid, eventsOf, d
  * Child B; Other root).
  */
 
-const PAGE = '/test/events.html'
+const PAGE = 'events'
+
+/** Every event the spec checks with onceWithTwin. */
+const TWIN_CHECKED_EVENTS = [
+	'cell-edit-start', 'cell-edit-cancel', 'cell-selection-change', 'row-selection-change', 'column-selection-change',
+	'row-delete', 'row-expand', 'row-collapse', 'expanded-change', 'focus-change'
+]
+
+/**
+ * Facts about each detail at dispatch time, recorded on the page (currentTarget `[#document]`, apart
+ * from test/event-log.js's per-grid entries): the twin got this very object, `element` is the
+ * host, the controller is there, and neither is enumerable.
+ */
+async function attachDetailFactsRecorder(page: Page) {
+	await attachEventRecorder(page, TWIN_CHECKED_EVENTS, {
+		mapDetail: (detail: any, event: Event) => ({
+			same: (window as any).fixture.isTwinDetail(detail),
+			isHost: detail.element === event.target,
+			hasController: Array.isArray(detail.controller?.items),
+			enumerable: Object.keys(detail).includes('controller') || Object.keys(detail).includes('element')
+		})
+	})
+}
 
 /** Exactly one DOM event + one twin call for `type`, twin first, same object; returns the detail. */
 async function onceWithTwin(page: Page, type: string, gridId = 'grid') {
 	const all = (await eventsOf(page, type)).filter(e => e.grid === gridId)
 	expect(all.map(e => e.via), `${type}: twin then event, once each`).toEqual(['twin', 'event'])
-	const ctx = await page.evaluate(({ t, g }) => {
-		const ev = (window as any).__events.filter((e: any) => e.type === t && e.grid === g)
-		const d = ev[1].detail
-		return {
-			same: ev[0].detail === d,
-			isHost: d.element === document.getElementById(g),
-			hasController: Array.isArray(d.controller?.items),
-			enumerable: Object.keys(d).includes('controller') || Object.keys(d).includes('element')
-		}
-	}, { t: type, g: gridId })
-	expect(ctx).toEqual({ same: true, isHost: true, hasController: true, enumerable: false })
+	const facts = await getRecordedEvents(page, { name: type, currentTarget: '[#document]', target: `#${gridId}` })
+	expect(facts.map(e => e.detail)).toEqual([{ same: true, isHost: true, hasController: true, enumerable: false }])
 	return all[1].detail
 }
 
 const chevron = (page: Page, path: string) => gridLocator(page, 'tree').locator(`.wg__tree-chevron[data-tree-toggle="${path}"]`)
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await waitForRows(page)
 	await waitForRows(page, 'tree')
+	await attachDetailFactsRecorder(page)
 	await clearEvents(page, 'events')
 })
 
@@ -308,9 +322,7 @@ test.describe('row-expand / row-collapse / expanded-change', () => {
 	test('an earlier detail.paths is a snapshot (not mutated by later toggles)', async ({ page }) => {
 		await chevron(page, '1.1').click()
 		await chevron(page, '1').click()
-		const sizes = await page.evaluate(() => (window as any).__events
-			.filter((e: any) => e.type === 'expanded-change' && e.via === 'event')
-			.map((e: any) => [...e.detail.paths].sort()))
+		const sizes = (await domEvents(page, 'expanded-change', 'tree')).map((detail) => [...detail.paths].sort())
 		expect(sizes).toHaveLength(2)
 		// the first detail still has '1' (only 1.1 collapsed); the second lacks '1' too
 		expect(sizes[0]).toContain('1')

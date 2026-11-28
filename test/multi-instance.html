@@ -16,6 +16,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		/* each grid: 5 rows, id 1..5, name A..E, qty id*10; col 0=id 1=name 2=qty */
 		for (const id of ['a', 'b']) {
@@ -27,6 +28,8 @@
 			]
 			grid.items = Array.from({ length: 5 }, (_, i) => ({ id: i + 1, name: 'ABCDE'[i], qty: (i + 1) * 10 }))
 		}
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

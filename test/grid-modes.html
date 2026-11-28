@@ -25,6 +25,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		/*
 		 * One grid + three preset buttons. The `preset` input is a convenience setter
@@ -94,6 +95,8 @@
 		// Start in excel mode (also the grid default) so the resolved panel is
 		// populated before any interaction.
 		applyMode('excel')
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

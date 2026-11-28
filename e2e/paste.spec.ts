@@ -1,4 +1,4 @@
-import { test, expect, Page, gridLocator, cell } from './fixtures'
+import { test, expect, Page, gridLocator, cell, loadFixture } from './fixtures'
 
 /**
  * E2E coverage for clipboard paste (test/paste.html).
@@ -19,7 +19,7 @@ import { test, expect, Page, gridLocator, cell } from './fixtures'
  * getCellRawValue) rather than items JSON.
  */
 
-const PAGE = '/test/paste.html'
+const PAGE = 'paste'
 const GRID = 'web-grid#grid'
 
 const COL = { id: 0, name: 1, email: 2, age: 3, role: 4 } as const
@@ -33,7 +33,7 @@ function beforePasteInfo(page: Page) {
 }
 
 async function gotoPaste(page: Page) {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 }
 
@@ -239,7 +239,7 @@ test.describe('web-component paste proxies', () => {
 		const result = await gridLocator(page).evaluate((el: any) => {
 			el.pasteMode = 'all-columns'
 			el.flush() // the engine (internal) is fed on the flush
-			return { hostRead: el.pasteMode, coreRead: (window as any).__wgEngineOf(el).pasteMode }
+			return { hostRead: el.pasteMode, coreRead: (window as any).fixture.wgEngineOf(el).pasteMode }
 		})
 
 		expect(result.hostRead).toBe('all-columns')
@@ -252,7 +252,7 @@ test.describe('web-component paste proxies', () => {
 		const result = await gridLocator(page).evaluate((el: any) => {
 			el.shouldValidateOnPaste = false
 			el.flush() // the engine (internal) is fed on the flush
-			return { hostRead: el.shouldValidateOnPaste, coreRead: (window as any).__wgEngineOf(el).shouldValidateOnPaste }
+			return { hostRead: el.shouldValidateOnPaste, coreRead: (window as any).fixture.wgEngineOf(el).shouldValidateOnPaste }
 		})
 
 		expect(result.hostRead).toBe(false)
@@ -263,9 +263,9 @@ test.describe('web-component paste proxies', () => {
 		await gotoPaste(page)
 
 		await gridLocator(page).evaluate((el: any) => {
-			(window as any).__pasteDetails = []
+			(window as any).fixture.pasteDetails = []
 			el.onCellPaste = (detail: any) => {
-				(window as any).__pasteDetails.push({
+				(window as any).fixture.pasteDetails.push({
 					totalCells: detail.totalCells,
 					successfulCells: detail.successfulCells,
 					hadHeaders: detail.hadHeaders,
@@ -278,7 +278,7 @@ test.describe('web-component paste proxies', () => {
 		await focusCell(page, 0, COL.name)
 		await pasteText(page, 'X\ty@x\nZ\tz@x')
 
-		const details = await page.evaluate(() => (window as any).__pasteDetails)
+		const details = await page.evaluate(() => (window as any).fixture.pasteDetails)
 		expect(details.length).toBe(1)
 		expect(details[0].totalCells).toBe(4)
 		expect(details[0].successfulCells).toBe(4)
@@ -290,9 +290,9 @@ test.describe('web-component paste proxies', () => {
 		await gotoPaste(page)
 
 		await gridLocator(page).evaluate((el: any) => {
-			(window as any).__beforeDetails = []
+			(window as any).fixture.beforeDetails = []
 			el.beforePasteCallback = (ctx: any) => {
-				(window as any).__beforeDetails.push({
+				(window as any).fixture.beforeDetails.push({
 					parsedRows: ctx.parsedRows.length,
 					hasHeaders: ctx.hasHeaders
 				})
@@ -304,7 +304,7 @@ test.describe('web-component paste proxies', () => {
 		await focusCell(page, 0, COL.name)
 		await pasteText(page, 'A\tone@x\nB\ttwo@x')
 
-		const details = await page.evaluate(() => (window as any).__beforeDetails)
+		const details = await page.evaluate(() => (window as any).fixture.beforeDetails)
 		expect(details.length).toBe(1)
 		expect(details[0].parsedRows).toBe(2)
 		await expect(cell(page, 0, COL.name)).toHaveText(before ?? '')
@@ -314,16 +314,16 @@ test.describe('web-component paste proxies', () => {
 		await gotoPaste(page)
 
 		await gridLocator(page).evaluate((el: any) => {
-			(window as any).__validationErrors = []
+			(window as any).fixture.validationErrors = []
 			el.onValidationError = (d: any) => {
-				(window as any).__validationErrors.push({ field: d.field, error: d.error, source: d.source })
+				(window as any).fixture.validationErrors.push({ field: d.field, error: d.error, source: d.source })
 			}
 		})
 
 		await focusCell(page, 0, COL.name)
 		await pasteText(page, 'X\ty@x\t-5')
 
-		const errors = await page.evaluate(() => (window as any).__validationErrors)
+		const errors = await page.evaluate(() => (window as any).fixture.validationErrors)
 		expect(errors).toHaveLength(1)
 		expect(errors[0]).toMatchObject({ field: 'age', source: 'paste' })
 	})
@@ -353,8 +353,8 @@ test.describe('paste typing', () => {
 	/** Adds a checkbox (`active`, col 5) and a date (`joined`, col 6, DD.MM.YYYY → ISO) column. */
 	async function addTypedColumns(page: Page, extra: Record<string, unknown> = {}) {
 		await gridLocator(page).evaluate((el: any, extra) => {
-			(window as any).__validationErrors = []
-			el.onValidationError = (d: any) => (window as any).__validationErrors.push({ field: d.field, error: d.error })
+			(window as any).fixture.validationErrors = []
+			el.onValidationError = (d: any) => (window as any).fixture.validationErrors.push({ field: d.field, error: d.error })
 			el.columns = [
 				...el.columns,
 				{ field: 'active', title: 'Active', width: '70px', editor: 'checkbox', editorOptions: (extra as any).checkbox },
@@ -365,7 +365,7 @@ test.describe('paste typing', () => {
 	}
 	const draft = (page: Page, r: number, f: string) =>
 		gridLocator(page).evaluate((el: any, { r, f }) => (el.getRowDraft(r) ?? el.items[r])[f], { r, f })
-	const errors = (page: Page) => page.evaluate(() => (window as any).__validationErrors)
+	const errors = (page: Page) => page.evaluate(() => (window as any).fixture.validationErrors)
 
 	test('number column: "12abc" is invalid (kept as text), "7" is a number', async ({ page }) => {
 		await gotoPaste(page)

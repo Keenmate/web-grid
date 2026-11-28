@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, loadFixture } from './fixtures';
 
 /**
  * Motion and disabled dimming follow @keenmate/base-css-variables (the page here loads no
@@ -17,14 +17,14 @@ const read = (page: import('@playwright/test').Page) => page.evaluate(() => {
 });
 
 test('durations are the contract speeds; disabled fade is 0.65', async ({ page }) => {
-    await page.goto('/test/contract-parity.html');
+    await loadFixture(page, 'contract-parity');
     await page.locator('#parity').waitFor();
     expect(await read(page)).toEqual({ fast: '0.1s', normal: '0.15s', loader: '0.8s', disabled: '0.65', pagination: '0.65' });
 });
 
 test('reduced motion turns every duration off; the loader slows', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/test/contract-parity.html');
+    await loadFixture(page, 'contract-parity');
     await page.locator('#parity').waitFor();
     const r = await read(page);
     expect([r.fast, r.normal]).toEqual(['0s', '0s']);
@@ -33,7 +33,7 @@ test('reduced motion turns every duration off; the loader slows', async ({ page 
 });
 
 test('--base-duration-*: 0s on the page turns grid motion off', async ({ page }) => {
-    await page.goto('/test/contract-parity.html');
+    await loadFixture(page, 'contract-parity');
     await page.locator('#parity').waitFor();
     await page.evaluate(() => {
         for (const d of ['fast', 'normal']) document.documentElement.style.setProperty(`--base-duration-${d}`, '0s');
@@ -43,7 +43,7 @@ test('--base-duration-*: 0s on the page turns grid motion off', async ({ page })
 });
 
 const rollingScroll = async (page: import('@playwright/test').Page) => {
-    await page.goto('/test/datepicker.html');
+    await loadFixture(page, 'datepicker');
     const grid = page.locator('web-grid#grid');
     await grid.locator('.wg__cell[data-row="0"][data-col="2"]').click();
     await page.keyboard.press('F2');

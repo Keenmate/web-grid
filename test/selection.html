@@ -20,6 +20,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		/*
 		 * Deterministic seed — 8 rows, 4 columns.
@@ -92,6 +93,8 @@
 		grid.onFocusChange = ({ rowIndex, row }) => {
 			focusedRowEl.textContent = `${rowIndex} — ${row.name}`
 		}
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

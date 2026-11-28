@@ -18,6 +18,7 @@
 	<script type="module">
 		import '@keenmate/web-grid'
 		import { installEventLog } from './event-log.js'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		/*
 		 * col 0 name  text                           "Alpha" / "Beta"
@@ -38,6 +39,8 @@
 			{ id: 2, name: 'Beta', qty: 20, price: 12, note: 'second' }
 		]
 		installEventLog(grid, 'edit-modes', ['row-change', 'cell-edit-start', 'cell-edit-cancel', 'validation-error'])
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, loadFixture } from './fixtures'
 
 /**
  * Characterization of every way an open date editor (the cell datepicker) closes
@@ -25,7 +25,7 @@ import { test, expect, type Page, gridLocator, cell } from './fixtures'
  * `validation-error` (was: the old date stayed).
  */
 
-const PAGE = '/test/datepicker-close.html'
+const PAGE = 'datepicker-close'
 const TYPED = '2026-06-25'
 /** What a `bad:` path types (not a date) and a `partial:` path types (incomplete). */
 const BAD = '2026-02-31'
@@ -45,8 +45,8 @@ async function snap(page: Page, id: string, row: number, col: number): Promise<E
 		const focus = td
 			? `${td.dataset.row}:${td.dataset.col}${a === td ? '' : '/editor'}`
 			: a?.classList.contains('wg') ? 'grid' : `${a?.tagName.toLowerCase()}${a?.id ? '#' + a.id : ''}`
-		type Logged = { type: string; via: string; grid: string; detail: { rowIndex: number; field: string; newValue?: unknown; error?: string } }
-		const pending = (window as unknown as { __wgEngineOf(el: Element): { editingCell: { rowIndex: number; field: string } | null } }).__wgEngineOf(g).editingCell
+		type Logged = { name: string; currentTarget: string; detail: { rowIndex: number; field: string; newValue?: unknown; error?: string } }
+		const pending = ((window as any).fixture.wgEngineOf(g).editingCell as { rowIndex: number; field: string } | null)
 		const invalid = [...(root?.querySelectorAll<HTMLElement>('.wg__cell--invalid') ?? [])].map((c) => `${c.dataset.row}:${c.dataset.col}`)
 		const td2 = root?.querySelector(`td.wg__cell[data-row="${row}"][data-col="${col}"]`)
 		const input = td2?.querySelector('input') as HTMLInputElement | null
@@ -57,13 +57,13 @@ async function snap(page: Page, id: string, row: number, col: number): Promise<E
 				.concat(pending && !root?.querySelector('.wg__cell--editing') ? [`pending:${pending.rowIndex}.${pending.field}`] : []),
 			focus,
 			value: input ? `input:${input.value}` : (td2?.textContent ?? '').trim(),
-			events: (((window as unknown as { __events?: Logged[] }).__events) ?? [])
-				.filter((e) => e.via === 'event' && e.grid === id)
-				.map((e) => e.type === 'row-change'
-					? `${e.type}(${e.detail.rowIndex}.${e.detail.field}=${e.detail.newValue})`
-					: e.type === 'validation-error'
-						? `${e.type}(${e.detail.rowIndex}.${e.detail.field}: ${e.detail.error})`
-						: `${e.type}(${e.detail.rowIndex}.${e.detail.field})`)
+			events: (((window as any).fixture.events as Logged[] | undefined) ?? [])
+				.filter((e) => e.currentTarget === `<web-grid#${id}>`)
+				.map((e) => e.name === 'row-change'
+					? `${e.name}(${e.detail.rowIndex}.${e.detail.field}=${e.detail.newValue})`
+					: e.name === 'validation-error'
+						? `${e.name}(${e.detail.rowIndex}.${e.detail.field}: ${e.detail.error})`
+						: `${e.name}(${e.detail.rowIndex}.${e.detail.field})`)
 		}
 		if (invalid.length) state.invalid = invalid
 		return state
@@ -72,7 +72,7 @@ async function snap(page: Page, id: string, row: number, col: number): Promise<E
 
 /** Load the page, focus the cell, F2 → its date editor + picker are open. */
 async function openEditor(page: Page, id: string, row: number, col: number): Promise<void> {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page, id).locator('tbody tr.wg__row').first()).toBeVisible()
 	await cell(page, id, row, col).click()
 	await expect.poll(async () => (await snap(page, id, row, col)).focus).toMatch(new RegExp(`^${row}:${col}(/editor)?$`))
@@ -120,7 +120,7 @@ const ACTIONS: Record<string, (page: Page, id: string) => Promise<void>> = {
 	itemsReplaced: async (page, id) => {
 		await page.evaluate((id) => {
 			const g = document.getElementById(id) as unknown as { items: unknown[] }
-			g.items = (window as unknown as { __seed(n: number): unknown[] }).__seed(id === 'grid' ? 40 : 1000)
+			g.items = (window as any).fixture.seed(id === 'grid' ? 40 : 1000)
 		}, id)
 	},
 	/** Re-render, then Enter: the reopened picker picks the (typed) date. */
@@ -133,7 +133,7 @@ const ACTIONS: Record<string, (page: Page, id: string) => Promise<void>> = {
 	itemsShrunk: async (page, id) => {
 		await page.evaluate((id) => {
 			const g = document.getElementById(id) as unknown as { items: unknown[] }
-			g.items = (window as unknown as { __seed(n: number): unknown[] }).__seed(id === 'vgrid' ? 1 : 2)
+			g.items = (window as any).fixture.seed(id === 'vgrid' ? 1 : 2)
 		}, id)
 	},
 	/** Another overlay opens (core overlay tree, default group) — what `dismissAllOverlays()` / a page popover does. */
@@ -245,7 +245,7 @@ test.describe('date editor close paths (characterization)', () => {
 test.describe("date editor: a move's scroll saves, a user scroll cancels", () => {
 	/** Open row `row`'s date editor (F2) in #grid after `setup` (grid scrollTop / max-width), type TYPED. */
 	async function openTyped(page: Page, row: number, setup: { scrollTop?: number; maxWidth?: string }): Promise<void> {
-		await page.goto(PAGE)
+		await loadFixture(page, PAGE)
 		await expect(gridLocator(page, 'grid').locator('tbody tr.wg__row').first()).toBeVisible()
 		await page.evaluate(({ scrollTop, maxWidth }) => {
 			const g = document.getElementById('grid')!
@@ -332,7 +332,7 @@ test.describe("date editor: a move's scroll saves, a user scroll cancels", () =>
 test.describe('date editor: another cell\'s in-cell button saves the open edit', () => {
 	/** Load, start an edit on (row, col) and type `text` into it. */
 	async function openTypedEdit(page: Page, row: number, col: number, text: string): Promise<void> {
-		await page.goto(PAGE)
+		await loadFixture(page, PAGE)
 		await expect(gridLocator(page, 'grid').locator('tbody tr.wg__row').first()).toBeVisible()
 		await cell(page, 'grid', row, col).click()
 		if (col === 1) {

@@ -1,4 +1,4 @@
-import { test, expect, Page, gridLocator, cell } from './fixtures'
+import { test, expect, Page, gridLocator, cell, loadFixture } from './fixtures'
 
 /**
  * E2E coverage for cell validation (test/validation.html) — a 5-row grid
@@ -14,7 +14,7 @@ import { test, expect, Page, gridLocator, cell } from './fixtures'
  * See validation.html for the seed table.
  */
 
-const PAGE = '/test/validation.html'
+const PAGE = 'validation'
 const GRID = 'web-grid#grid'
 
 // Column indices: 0=id, 1=name, 2=email, 3=code, 4=score.
@@ -23,7 +23,7 @@ const COL = { id: 0, name: 1, email: 2, code: 3, score: 4 } as const
 const validationLog = (page: Page) => page.locator('[data-testid="validation-log"]')
 
 async function gotoValidation(page: Page) {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 }
 

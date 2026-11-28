@@ -18,6 +18,7 @@
 	<script type="module">
 		import '@keenmate/web-grid'
 		import { installEventLog } from './event-log.js'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		/* col 0 name (text)  1 status (select: todo / doing / done)  2 done (checkbox)  3 owner (select, column shouldOpenDropdownOnEnter) */
 		const status = [{ value: 'todo', label: 'To do' }, { value: 'doing', label: 'Doing' }, { value: 'done', label: 'Done' }]
@@ -35,6 +36,8 @@
 			{ id: 2, name: 'Beta', status: 'doing', done: true, owner: 'bob' }
 		]
 		installEventLog(grid, 'dropdown-flags', ['row-change', 'cell-edit-start'])
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

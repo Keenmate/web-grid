@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, eventsOf, clearEvents, waitForRows, editorIn, openContextMenu, menuRoot, clickMenuItem } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, eventsOf, clearEvents, waitForRows, editorIn, openContextMenu, menuRoot, clickMenuItem, loadFixture } from './fixtures'
 
 /**
  * Row locking — `rowLocking` sources (`getLockInfoCallback`, `getIsLockedCallback`,
@@ -11,7 +11,7 @@ import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, eventsOf
  * locked by "Carol" through getLockInfoCallback. Columns 0=id, 1=name, 2=qty.
  */
 
-const PAGE = '/test/row-locking.html'
+const PAGE = 'row-locking'
 const NAME = 1
 
 const rowNumber = (page: Page, r: number) => gridLocator(page).locator(`.wg__row-number[data-row-number="${r}"]`)
@@ -34,7 +34,7 @@ async function pasteText(page: Page, text: string) {
 }
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await waitForRows(page)
 	await clearEvents(page, 'row-locking')
 })
@@ -185,7 +185,7 @@ test.describe('editing a locked row', () => {
 				...el.rowLocking,
 				lockedEditBehavior: 'callback',
 				getCanEditLockedCallback: (ctx: any) => {
-					;(window as any).lockCtxs.push({ id: ctx.row.id, rowIndex: ctx.rowIndex, lockedBy: ctx.lockInfo.lockedBy, hasController: !!ctx.controller })
+					;(window as any).fixture.lockCtxs.push({ id: ctx.row.id, rowIndex: ctx.rowIndex, lockedBy: ctx.lockInfo.lockedBy, hasController: !!ctx.controller })
 					return ctx.lockInfo.lockedBy === 'Me'
 				}
 			}
@@ -195,7 +195,7 @@ test.describe('editing a locked row', () => {
 		await page.keyboard.press('Escape')
 		await pressF2On(page, 2, NAME)  // my lock → allowed
 		await expect(editorIn(cell(page, 2, NAME))).toBeVisible()
-		const ctxs = await page.evaluate(() => (window as any).lockCtxs)
+		const ctxs = await page.evaluate(() => (window as any).fixture.lockCtxs)
 		expect(ctxs).toContainEqual({ id: 2, rowIndex: 1, lockedBy: 'Carol', hasController: true })
 		expect(ctxs).toContainEqual({ id: 3, rowIndex: 2, lockedBy: 'Me', hasController: true })
 	})

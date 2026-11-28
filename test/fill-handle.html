@@ -34,6 +34,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		/*
 		 * #grid / #grid2 share this seed — 6 rows, 6 columns.
@@ -147,6 +148,8 @@
 		]
 		gridHorizontal.isEditingEnabled = true
 		gridHorizontal.editTrigger = 'navigate'
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

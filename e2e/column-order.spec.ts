@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, header, onGrid, domEvents, clearEvents, waitForRows } from './fixtures'
+import { test, expect, type Page, gridLocator, header, onGrid, domEvents, clearEvents, waitForRows, loadFixture, attachFixtureInitScript } from './fixtures'
 
 /**
  * Column order — drag reorder + `column-reorder`, `storage-key` +
@@ -13,7 +13,7 @@ import { test, expect, type Page, gridLocator, header, onGrid, domEvents, clearE
  * allowed); columns id / name / city / qty.
  */
 
-const PAGE = '/test/column-order.html'
+const PAGE = 'column-order'
 const KEY = 'km-state:web-grid:co-test'
 
 async function order(page: Page, id: string): Promise<string[]> {
@@ -45,7 +45,7 @@ async function load(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await page.evaluate(() => localStorage.clear())
 	await page.reload()
 	await load(page)
@@ -117,21 +117,21 @@ test('no storage-key: persist-column-order stores nothing', async ({ page }) => 
 
 test('loadStateCallback gets { key } (+ context) and its state orders the columns', async ({ page }) => {
 	await expect.poll(() => order(page, 'cb')).toEqual(['city', 'id', 'name', 'qty'])
-	expect(await page.evaluate(() => (window as any).__loadCalls[0])).toEqual({ key: 'co-cb', hasContext: true })
+	expect(await page.evaluate(() => (window as any).fixture.loadCalls[0])).toEqual({ key: 'co-cb', hasContext: true })
 })
 
 test('saveStateCallback gets { key, state } = the WHOLE state; localStorage untouched; a reload restores it', async ({ page }) => {
 	await expect.poll(() => order(page, 'cb')).toEqual(['city', 'id', 'name', 'qty'])
 	await dragHeader(page, 'cb', 'qty', 'city')
 	await expect.poll(() => order(page, 'cb')).toEqual(['qty', 'city', 'id', 'name'])
-	const last = await page.evaluate(() => (window as any).__saveCalls.at(-1))
+	const last = await page.evaluate(() => (window as any).fixture.saveCalls.at(-1))
 	expect(last.key).toBe('co-cb')
 	expect(last.state.note).toBe('kept')
 	expect(last.state.columnOrder.map((c: any) => c.field)).toEqual(['qty', 'city', 'id', 'name'])
 	expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([])
 
 	// the page's store survives the reload (seeded before the fixture script runs)
-	await page.addInitScript((seed) => { (window as any).__seed = seed }, last.state)
+	await attachFixtureInitScript(page, (hooks, seed) => { hooks.seed = seed }, last.state)
 	await page.reload()
 	await load(page)
 	await expect.poll(() => order(page, 'cb')).toEqual(['qty', 'city', 'id', 'name'])

@@ -17,6 +17,9 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		ensureFixtureHooks()
 
 		/*
 		 * col 0 name  — getTooltipCallback → "Name: <raw value>" (plain text)
@@ -26,13 +29,13 @@
 		 *               column getValidationTooltipCallback → "<i>Fix: error</i>"
 		 * col 4 qty   — validateCallback (>= 0); no column tooltip callback → grid-level
 		 *               getValidationTooltipCallback is set by the spec when needed
-		 * col 5 state — getTooltipCallback reads page state (window.tooltipState, changed by
+		 * col 5 state — getTooltipCallback reads page state (window.fixture.tooltipState, changed by
 		 *               the spec without a re-render) — proves it's resolved when the tooltip opens
 		 *
 		 * #sized — one column, tooltipMember 'tip' (row 0 short "OK", row 1 long text);
 		 *          the spec sets --wg-tooltip-width / -min-width / -max-width on it
 		 */
-		window.tooltipState = 'before'
+		window.fixture.tooltipState = 'before'
 		const grid = document.getElementById('grid')
 		grid.idMember = 'id'
 		grid.columns = [
@@ -45,7 +48,7 @@
 			{ field: 'qty', title: 'Qty', width: '80px', editor: 'number',
 				validateCallback: ({ value }) => Number(value) >= 0 ? null : 'Must not be negative' },
 			{ field: 'state', title: 'State', width: '80px',
-				getTooltipCallback: (ctx) => `${ctx.value}: ${window.tooltipState}` }
+				getTooltipCallback: (ctx) => `${ctx.value}: ${window.fixture.tooltipState}` }
 		]
 		grid.items = [
 			{ id: 1, name: 'Alpha', note: 'n1', hint: 'Hint one', rich: 'r1', code: 'AAA', qty: 1, state: 's1' },
@@ -59,6 +62,8 @@
 			{ id: 1, label: 'short', tip: 'OK' },
 			{ id: 2, label: 'long', tip: 'A long tooltip text that keeps going well past any sensible single line width, so the max-width cap has to wrap it onto several lines.' }
 		]
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

@@ -43,5 +43,11 @@
 		<li><a href="filter-row.html">filter-row</a> — built-in filter row (<code>isFilterable</code> + <code>column.isFilterable</code>): debounce, page 1, invalid <code>filterCallback</code> input, server mode + <code>beforePageChangeCallback</code></li>
 		<li><a href="datepicker.html">datepicker</a> — date editor: open / select / keyboard nav, min/max constraints, dateFormat / outputFormat (iso / timestamp)</li>
 	</ul>
+	<script type="module">
+		// The directory page has nothing to wait for; it still says so (C-TE-4).
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		markFixtureReady()
+	</script>
 </body>
 </html>

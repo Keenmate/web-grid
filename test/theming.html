@@ -133,6 +133,7 @@
 
 	<script type="module">
 		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
 
 		// Same shape in every card so visual + computed comparisons are like-for-like.
 		const items = [
@@ -165,6 +166,8 @@
 			g.isStriped = true
 			g.isHoverable = true
 		}
+
+		markFixtureReady()
 	</script>
 </body>
 </html>

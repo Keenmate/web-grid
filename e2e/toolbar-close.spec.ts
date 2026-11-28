@@ -1,4 +1,4 @@
-import { test, expect, type Page, gridLocator, cell, openToolbarOn } from './fixtures'
+import { test, expect, type Page, gridLocator, cell, openToolbarOn, loadFixture } from './fixtures'
 
 /**
  * Characterization of every way the floating row toolbar opens and closes
@@ -16,7 +16,7 @@ import { test, expect, type Page, gridLocator, cell, openToolbarOn } from './fix
  * `dismissAllOverlays()` closes it · T6 another grid leaving the page no longer closes it (per-grid state).
  */
 
-const PAGE = '/test/toolbar-close.html'
+const PAGE = 'toolbar-close'
 
 type Mode = 'gh' | 'gc' | 'gb'
 const MODES: Mode[] = ['gh', 'gc', 'gb']
@@ -50,13 +50,13 @@ async function snap(page: Page, id: string): Promise<Snap> {
 			}
 			if (best > 3) row = -1
 		}
-		type Logged = { type: string; via: string; grid: string; detail: { action: string; id?: string; rowIndex?: number } }
+		type Logged = { name: string; currentTarget: string; detail: { action: string; id?: string; rowIndex?: number } }
 		return {
 			toolbar: root.querySelectorAll('.wg__toolbar-container').length,
 			row,
 			focus,
-			actions: (((window as unknown as { __events?: Logged[] }).__events) ?? [])
-				.filter((e) => e.via === 'event' && e.grid === id && e.type === 'action')
+			actions: (((window as any).fixture.events as Logged[] | undefined) ?? [])
+				.filter((e) => e.currentTarget === `<web-grid#${id}>` && e.name === 'action')
 				.map((e) => `${e.detail.id ?? e.detail.action}:${e.detail.rowIndex}`),
 			// the connector is a core layer outside the grid (modules/layers.ts)
 			connector: [...document.querySelectorAll('.km-layer')].filter((l) => l.shadowRoot?.querySelector('.wg__connector svg')).length
@@ -79,7 +79,7 @@ async function open(page: Page, id: Mode, r = 2): Promise<void> {
 }
 
 async function load(page: Page, id: Mode): Promise<void> {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page, id).locator('tbody tr.wg__row').first()).toBeVisible()
 	await gridLocator(page, id).evaluate((el) => el.scrollIntoView({ block: 'center' })) // core-adoption: allow — the test positions the page
 	await open(page, id)
@@ -143,7 +143,7 @@ for (const id of MODES) {
 			await page.locator('#outside').click()
 			await page.waitForTimeout(250)
 			expect(await snap(page, id)).toMatchObject({ toolbar: 0, focus: 'button#outside', connector: EXPECT.outsideConnector[id] })
-			expect(await page.evaluate(() => (window as unknown as { __outsideClicks: number }).__outsideClicks)).toBe(1)
+			expect(await page.evaluate(() => (window as any).fixture.outsideClicks)).toBe(1)
 		})
 
 		test('keyboard click on a page button (Enter): pinned', async ({ page }) => {
@@ -229,7 +229,7 @@ for (const id of MODES) {
 
 		test('another overlay opens (default group)', async ({ page }) => {
 			await load(page, id)
-			await page.evaluate(() => (window as unknown as { __pop: Record<string, { open(): void }> }).__pop.default.open())
+			await page.evaluate(() => (window as any).fixture.pop.default.open())
 			await page.waitForTimeout(100)
 			expect((await snap(page, id)).toolbar).toBe(EXPECT.otherOverlay[id])
 		})
@@ -242,12 +242,12 @@ for (const id of MODES) {
 		})
 
 		test('the toolbar opening leaves a page overlay (default group)', async ({ page }) => {
-			await page.goto(PAGE)
+			await loadFixture(page, PAGE)
 			await expect(gridLocator(page, id).locator('tbody tr.wg__row').first()).toBeVisible()
 			await gridLocator(page, id).evaluate((el) => el.scrollIntoView({ block: 'center' })) // core-adoption: allow — the test positions the page
-			await page.evaluate(() => (window as unknown as { __pop: Record<string, { open(): void }> }).__pop.default.open())
+			await page.evaluate(() => (window as any).fixture.pop.default.open())
 			await open(page, id)
-			expect(await page.evaluate(() => (window as unknown as { __pop: Record<string, { isOpen: boolean }> }).__pop.default.isOpen)).toBe(EXPECT.leavesPop[id])
+			expect(await page.evaluate(() => (window as any).fixture.pop.default.isOpen)).toBe(EXPECT.leavesPop[id])
 		})
 
 		test('isDisabled: closes', async ({ page }) => {
@@ -380,7 +380,7 @@ test.describe('toolbar close paths — nested overlays (Escape topmost-first)', 
 	for (const id of MODES) {
 		test(`#${id}: a popover opened from a toolbar button is its child`, async ({ page }) => {
 			await load(page, id)
-			await button(page, id, 'ping').evaluate((b) => (window as unknown as { __openChild(r: Element): void }).__openChild(b))
+			await button(page, id, 'ping').evaluate((b) => (window as any).fixture.openChild(b))
 			await expect(page.locator('#child')).toBeVisible()
 			// a click inside the child is inside the toolbar's subtree (hover: focus only — the pointer
 			// travelling over other rows would re-open the hover toolbar there)
@@ -405,7 +405,7 @@ test.describe('toolbar close paths — nested overlays (Escape topmost-first)', 
 
 	test('closing the toolbar closes its child (parent)', async ({ page }) => {
 		await load(page, 'gc')
-		await button(page, 'gc', 'ping').evaluate((b) => (window as unknown as { __openChild(r: Element): void }).__openChild(b))
+		await button(page, 'gc', 'ping').evaluate((b) => (window as any).fixture.openChild(b))
 		await expect(page.locator('#child')).toBeVisible()
 		await page.locator('#outside').click()
 		await expect(page.locator('#child')).toHaveCount(0)
@@ -431,7 +431,7 @@ test.describe('toolbar close paths — two grids', () => {
 	})
 
 	test('overlay-group: different groups keep both toolbars open; the group decides what closes it', async ({ page }) => {
-		await page.goto(PAGE)
+		await loadFixture(page, PAGE)
 		await expect(gridLocator(page, 'gc').locator('tbody tr.wg__row').first()).toBeVisible()
 		await gridLocator(page, 'gc').evaluate((g) => { (g as unknown as { overlayGroup: string }).overlayGroup = 'a' })
 		await gridLocator(page, 'gc').evaluate((el) => el.scrollIntoView({ block: 'center' })) // core-adoption: allow — the test positions the page
@@ -439,7 +439,7 @@ test.describe('toolbar close paths — two grids', () => {
 		await trigger(page, 'gb', 1).evaluate((b) => (b as HTMLElement).click()) // no scroll: a page scroll closes toolbars
 		await expect(toolbar(page, 'gb')).toHaveCSS('visibility', 'visible')
 		expect((await snap(page, 'gc')).toolbar).toBe(1)
-		const pop = (key: string) => page.evaluate((key) => (window as unknown as { __pop: Record<string, { open(): void }> }).__pop[key].open(), key)
+		const pop = (key: string) => page.evaluate((key) => (window as any).fixture.pop[key].open(), key)
 		await pop('default')
 		await page.waitForTimeout(100)
 		expect((await snap(page, 'gc')).toolbar).toBe(1)

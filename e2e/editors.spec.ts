@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, gridLocator, cell, dispatchContextMenu } from './fixtures'
+import { test, expect, Page, Locator, gridLocator, cell, dispatchContextMenu, loadFixture } from './fixtures'
 
 /**
  * E2E coverage for the editors fixture (test/editors.html), which exercises:
@@ -15,7 +15,7 @@ import { test, expect, Page, Locator, gridLocator, cell, dispatchContextMenu } f
  * in editors.html for the full seed-data table.
  */
 
-const PAGE = '/test/editors.html'
+const PAGE = 'editors'
 const GRID = 'web-grid#grid'
 
 function eventLog(page: Page) {
@@ -23,7 +23,7 @@ function eventLog(page: Page) {
 }
 
 async function gotoDemo(page: Page) {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page).locator('tbody tr').first()).toBeVisible()
 }
 

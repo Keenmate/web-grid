@@ -1,4 +1,4 @@
-import { test, expect, Page, gridLocator, header } from './fixtures'
+import { test, expect, Page, gridLocator, header, loadFixture } from './fixtures'
 
 /**
  * ARIA grid semantics (test/aria.html). Navigation stays the grid's own (Excel
@@ -8,10 +8,10 @@ import { test, expect, Page, gridLocator, header } from './fixtures'
  * treegrid levels.
  */
 
-const PAGE = '/test/aria.html'
+const PAGE = 'aria'
 
 async function gotoAria(page: Page) {
-	await page.goto(PAGE)
+	await loadFixture(page, PAGE)
 	await expect(gridLocator(page).locator('tbody tr.wg__row').first()).toBeVisible()
 }
 
