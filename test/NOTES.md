@@ -648,3 +648,23 @@ fails the same tests with `--repeat-each=6`. Not caused by the renames.
 
 **Suggested fix:** poll (`expect.poll(() => rangeOf(page))`) instead of a one-shot read, or find the
 async step in the Shift+Arrow path.
+
+## 37. Hover toolbar reopens under a still pointer after a page scroll — OPEN (question)
+
+**Where:** `toolbar-close.spec.ts` "toolbar close paths — #gh › page scroll: closes" (`test/toolbar-close.html`,
+`#gh` = hover-triggered toolbar). Fails in Firefox and WebKit, passes in Chromium.
+
+**Symptom:** a page scroll does close the toolbar, but the pointer is still over the grid, the row
+under it changes, and the browser sends mouse events for it — so the toolbar opens again on the new
+row (row 3). Firefox reopens within a frame, WebKit ~200–260 ms later; Chromium sends no mouse event
+after a scroll, so it stays closed.
+
+**Why it shows now:** until the e2e unification (2026-11-28, devkit rc18) the test slept 150 ms and
+read once — before WebKit's reopen, after Firefox's (it already failed in Firefox). The new check
+waits for the close and then holds it for 300 ms (`expectUnchanged`), which catches the reopen.
+
+**Question to decide:** is reopening under a pointer that didn't move correct?
+- **No** → component fix: after a scroll-close, ignore mouse events until the pointer really moves
+  (compare clientX / clientY with the last pointer position, or wait for a `pointermove` with movement).
+- **Yes** (hover = "where the pointer is now") → test fix: move the pointer off the grid before the
+  scroll, so the test checks only "a page scroll closes it".
