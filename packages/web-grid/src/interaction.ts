@@ -316,7 +316,7 @@ export interface OptionSearchContext<T = any> extends CellContext<T> {
 	signal: AbortSignal
 }
 
-/** ctx of `editorOptions.selectCallback`. */
+/** ctx of `editorOptions.onSelect`. */
 export interface OptionSelectContext<T = any> extends CellContext<T> {
 	option: EditorOption
 }

@@ -13,8 +13,6 @@ A major: the callback, event and item API below is breaking, so
 ### Changed — cleanup round (2026-11-28)
 - Docs: the browser floor is Chrome / Edge 123+, Firefox 128+, Safari 18+ (README, release notes, `ai/basic-setup.txt`)
   — core rc27's menu / dialog / sheet fallbacks use CSS relative colours (`oklch(from …)`); was Firefox 120+ / Safari 17.5+.
-- **BREAKING:** `editorOptions.onSelect` is now **`editorOptions.selectCallback`** (no alias) — `on*` names are event
-  twins only, and no `option-select` event exists; same `ctx` (the cell ctx + `option`), called before the value is saved.
 - **Fixed:** the Enter / arrows confirming an IME candidate (`isComposing`, Safari's `keyCode` 229) no longer commit the
   cell editor, navigate, pick a date or run Go to row — the table key router, the date picker and the Go-to-row input
   return on core `isImeEnter(e)` (C-CA-30). e2e `editors.spec.ts`.
@@ -69,7 +67,7 @@ A major: the callback, event and item API below is breaking, so
   its options (`renderOptionCallback`, its empty / no-results texts) on a labels / locale change.
 - `OptionRenderContext.isDisabled` (the option's own flag) is now **`isOptionDisabled`**; `ctx.isDisabled` is the
   grid's state, like every Keenmate render ctx (2.0-only type, no 1.x consumer affected).
-- `HeaderMenuContext.labels` is the inherited one now (same value). `editorOptions.selectCallback` (was `onSelect`) gets the full cell ctx
+- `HeaderMenuContext.labels` is the inherited one now (same value). `editorOptions.onSelect` gets the full cell ctx
   (`controller` / `element` were lost to a spread).
 - Example card LO08 (localization), e2e `render-ctx.spec.ts`.
 
@@ -1379,7 +1377,7 @@ both non-enumerable, so `JSON.stringify` / logs see only the data.
 | `editorOptions.getDisplayCallback` / `getSearchCallback` / `getDisabledCallback` `(option)` | `getDisplayValueCallback` / `getSearchValueCallback` / `getIsDisabledCallback({ option })`; the other option callbacks take `({ option })` too |
 | `editorOptions.renderOptionCallback(option, ctx)` | `renderOptionCallback({ option, index, isHighlighted, isSelected, isDisabled })` |
 | `editorOptions.searchCallback(query, row, signal)` | `searchCallback({ term, row, rowIndex, column, field, signal })` |
-| `editorOptions.onselect(option, row)` | `editorOptions.selectCallback({ option, row, rowIndex, column, field, … })` |
+| `editorOptions.onselect(option, row)` | `editorOptions.onSelect({ option, row, rowIndex, column, field, … })` |
 | `editorOptions.loadOptions` / `optionsLoadTrigger` (never used) | removed |
 
 **Items — row toolbar, context menus, shortcuts are core action items**

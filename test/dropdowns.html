@@ -100,8 +100,8 @@
 					subtitleMember: 'region',
 					disabledMember: 'disabled',
 					searchMember: 'name',
-					// e2e: records every pick (the cell ctx + option) — selectCallback spec
-					selectCallback: (ctx) => {
+					// e2e: records every pick (the cell ctx + option) — onSelect spec
+					onSelect: (ctx) => {
 						window.__picks.push({ code: ctx.option.code, rowIndex: ctx.rowIndex, field: ctx.field, rowId: ctx.row.id })
 					}
 				}

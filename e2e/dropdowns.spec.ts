@@ -67,7 +67,7 @@ test.describe('select editor with custom member mapping (country)', () => {
 		await expect(cell(page, 0, COL.country)).toContainText('France')
 	})
 
-	test('editorOptions.selectCallback gets the cell ctx + the picked option', async ({ page }) => {
+	test('editorOptions.onSelect gets the cell ctx + the picked option', async ({ page }) => {
 		await gotoDropdowns(page)
 		await openEditor(page, 0, COL.country)
 

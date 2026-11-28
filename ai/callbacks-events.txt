@@ -414,7 +414,7 @@ renderOptionCallback
   ctx: { option, optionIndex, isFocused, isSelected, isDisabled }
   Returns custom HTML for rendering an option in the dropdown.
 
-selectCallback
+onSelect
   Signature: (ctx: OptionSelectContext<T>) => void
   ctx: the cell ctx + option. Fire-and-forget; fires when an option is selected.
 

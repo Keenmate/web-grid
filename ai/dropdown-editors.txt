@@ -171,13 +171,13 @@ renderOptionCallback(ctx)
   element for mouse selection to work. Use data-disabled="true" on disabled
   options to prevent selection.
 
-selectCallback(ctx)
+onSelect(ctx)
   Called when an option is picked, before the value is saved. ctx is the cell ctx
   ({ row, rowIndex, column, colIndex, field, value }) + option. Return
   value is ignored (fire-and-forget).
 
   editorOptions: {
-    selectCallback: ({ option, row }) => {
+    onSelect: ({ option, row }) => {
       console.log('Selected', option.label, 'for row', row.id)
     }
   }
@@ -366,7 +366,7 @@ Example 2: Combobox with icons and subtitles
       subtitleMember: 'desc',
       placeholder: 'Search priorities...',
       dropdownMinWidth: '280px',
-      selectCallback: ({ option, row }) => {
+      onSelect: ({ option, row }) => {
         console.log('Priority changed to', option.label)
       }
     }

@@ -141,7 +141,7 @@ All extend GridContext<T> (controller + element, non-enumerable).
   OptionSearchContext<T>  CellContext + { term, signal }
                                                   editorOptions.searchCallback
   OptionSelectContext<T>  CellContext + { option }
-                                                  editorOptions.selectCallback
+                                                  editorOptions.onSelect
   RangeContext<T>      { rows, rowIndices, cellRange?, cells? }
                                                   rangeShortcuts
   HeaderMenuContext<T> { column: Column<T> | null, field, colIndex, sortDirection,
@@ -243,7 +243,7 @@ Configuration for all editor types. Properties are grouped by editor type.
     getIsDisabledCallback?: (ctx: OptionContext<T>) => boolean
     getGroupCallback?: (ctx: OptionContext<T>) => string
     renderOptionCallback?: (ctx: OptionRenderContext<T>) => string
-    selectCallback?: (ctx: OptionSelectContext<T>) => void
+    onSelect?: (ctx: OptionSelectContext<T>) => void
     isEmptyAllowed?: boolean
     labels?: { 'messages.noOptions'?: string; 'messages.noMatchingOptions'?: string; 'messages.searching'?: string; 'ariaLabels.searching'?: string; 'labels.emptyOption'?: string }   per-column, over the grid labels
     dropdownMinWidth?: string
