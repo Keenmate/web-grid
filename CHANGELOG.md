@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 A major: the callback, event and item API below is breaking, so
 `^1.x` consumers (web-grid-showcase `^1.0.0`) must not auto-pull it.
 
+### Fixed — the hover toolbar stays closed after a page scroll until the mouse moves (2026-11-29)
+- A page scroll closes the hover toolbar; Firefox and Safari then reported the still mouse over the row that slid under
+  it and the toolbar reopened there. It now stays closed until the mouse really moves (as in Chrome), then opens on the
+  row under it.
+
 ### Fixed — the date picker's year / month lists open centred in Safari (2026-11-29)
 - The rolling year / month lists scrolled to the selection with `behavior: 'auto'`, which follows the lists' CSS
   smooth scroll: WebKit animated from the top (the selected year sat ~220px off-centre right after opening).

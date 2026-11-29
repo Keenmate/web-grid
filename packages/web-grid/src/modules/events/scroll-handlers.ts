@@ -8,7 +8,7 @@
 //    loadMore, reposition the floating-toolbar connector, update fill-handle +
 //    range / row / column selection borders.
 //  - Window scroll: close the floating toolbar so it doesn't drift away from
-//    its anchor.
+//    its anchor; hover-reopening waits until the pointer really moves.
 //
 // The cell dropdown closes on scroll through core createPopover()
 // (`shouldCloseOnScroll`, dropdown/rendering.ts), not here.
@@ -71,5 +71,7 @@ export function handleContainerScroll<T>(
 export function handleWindowScroll<T>(ctx: GridHost<T>): void {
 	if (getActiveToolbarRowIndex(ctx) !== null) {
 		closeToolbarAndReset(ctx)
+		// the pointer didn't move: don't reopen on the row that slid under it
+		ctx.toolbar.holdHoverUntilMove()
 	}
 }

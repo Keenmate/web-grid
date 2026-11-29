@@ -24,6 +24,8 @@ export class ToolbarService {
 	private _currentCellItemsJson: string | null = null
 	private _shortcutHandler: ToolbarShortcutHandler | null = null
 	private _inlineShortcutHandler: ToolbarShortcutHandler | null = null
+	private _lastPointer: { x: number, y: number } | null = null
+	private _hoverHeldAt: { x: number, y: number } | null = null
 
 	/** Pending hide-timeout handle, or null if no hide is scheduled. */
 	get hideTimeout(): ReturnType<typeof setTimeout> | null { return this._hideTimeout }
@@ -64,6 +66,31 @@ export class ToolbarService {
 	/** Unbinds the document shortcut listener for inline-mode shortcuts (hover-driven). */
 	get inlineShortcutHandler(): ToolbarShortcutHandler | null { return this._inlineShortcutHandler }
 	setInlineShortcutHandler(handler: ToolbarShortcutHandler | null): void { this._inlineShortcutHandler = handler }
+
+	/** Remember where the pointer was last seen over the rows (viewport coordinates). */
+	notePointer(x: number, y: number): void { this._lastPointer = { x, y } }
+
+	/**
+	 * Hold hover-opening until the pointer really moves. Called when a page scroll closes the toolbar:
+	 * Firefox / WebKit then send mouse events for the row that slid under a still pointer, which would
+	 * reopen it there. No-op when the pointer position is unknown.
+	 */
+	holdHoverUntilMove(): void { this._hoverHeldAt = this._lastPointer }
+
+	/** True while a scroll-close holds hover-opening (see `holdHoverUntilMove`). */
+	get hasHoverHold(): boolean { return this._hoverHeldAt !== null }
+
+	/**
+	 * Whether hover-opening is held for a mouse event at (x, y). The first event at another position
+	 * (more than 1 px away — engines round clientX / clientY differently) releases the hold (returns false).
+	 */
+	isHoverHeld(x: number, y: number): boolean {
+		const held = this._hoverHeldAt
+		if (!held) return false
+		if (Math.abs(held.x - x) <= 1 && Math.abs(held.y - y) <= 1) return true
+		this._hoverHeldAt = null
+		return false
+	}
 
 	/**
 	 * Reset hover / move-in-progress flags, clear the hovered-cell cache, drop the

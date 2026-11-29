@@ -89,7 +89,10 @@ export function attachToolbarListeners<T>(ctx: GridHost<T>, table: Element): voi
 			if (ctx[GRID_ENGINE].toolbarTrigger === 'hover' && ctx[GRID_ENGINE].toolbarPosition !== 'inline') {
 				// Cancel any pending hide timeout when entering a row
 				ctx.toolbar.clearHideTimeout()
-				if (!isToolbarOpenForRow(ctx, rowIndex)) {
+				// A page scroll closed it and the pointer hasn't moved since: stay closed
+				const isHeld = ctx.toolbar.isHoverHeld(mouseEvent.clientX, mouseEvent.clientY)
+				ctx.toolbar.notePointer(mouseEvent.clientX, mouseEvent.clientY)
+				if (!isHeld && !isToolbarOpenForRow(ctx, rowIndex)) {
 					showToolbarForRow(ctx, row, rowIndex, mouseEvent.clientX)
 				}
 			}
@@ -144,6 +147,18 @@ export function attachToolbarListeners<T>(ctx: GridHost<T>, table: Element): voi
 		if (!row) return
 
 		const rowIndex = parseInt(row.dataset.rowIndex || '0', 10)
+
+		// Hover trigger: track the pointer; the first real move after a scroll-close opens the row under it
+		if (ctx[GRID_ENGINE].toolbarTrigger === 'hover' && ctx[GRID_ENGINE].toolbarPosition !== 'inline') {
+			const wasHeld = ctx.toolbar.hasHoverHold
+			const isHeld = ctx.toolbar.isHoverHeld(mouseEvent.clientX, mouseEvent.clientY)
+			ctx.toolbar.notePointer(mouseEvent.clientX, mouseEvent.clientY)
+			if (wasHeld && !isHeld && getActiveToolbarRowIndex(ctx) === null && !ctx.toolbar.isMoveInProgress) {
+				ctx.toolbar.clearHideTimeout()
+				showToolbarForRow(ctx, row, rowIndex, mouseEvent.clientX)
+			}
+		}
+
 		const toolbarRowIndex = getActiveToolbarRowIndex(ctx)
 
 		// Only process if toolbar is open for this row and in 'top' position

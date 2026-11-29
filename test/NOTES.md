@@ -649,7 +649,7 @@ fails the same tests with `--repeat-each=6`. Not caused by the renames.
 **Suggested fix:** poll (`expect.poll(() => rangeOf(page))`) instead of a one-shot read, or find the
 async step in the Shift+Arrow path.
 
-## 37. Hover toolbar reopens under a still pointer after a page scroll — OPEN (question)
+## 37. Hover toolbar reopens under a still pointer after a page scroll — FIXED (2026-11-29)
 
 **Where:** `toolbar-close.spec.ts` "toolbar close paths — #gh › page scroll: closes" (`test/toolbar-close.html`,
 `#gh` = hover-triggered toolbar). Fails in Firefox and WebKit, passes in Chromium.
@@ -663,8 +663,9 @@ after a scroll, so it stays closed.
 read once — before WebKit's reopen, after Firefox's (it already failed in Firefox). The new check
 waits for the close and then holds it for 300 ms (`expectUnchanged`), which catches the reopen.
 
-**Question to decide:** is reopening under a pointer that didn't move correct?
-- **No** → component fix: after a scroll-close, ignore mouse events until the pointer really moves
-  (compare clientX / clientY with the last pointer position, or wait for a `pointermove` with movement).
-- **Yes** (hover = "where the pointer is now") → test fix: move the pointer off the grid before the
-  scroll, so the test checks only "a page scroll closes it".
+**Decision (2026-11-29): no — the calmer behaviour, Chromium's, in every engine.** A page scroll that
+closes the toolbar holds hover-opening until the pointer really moves (`ToolbarService.holdHoverUntilMove`
+/ `isHoverHeld`: a mouse event within 1 px of the last pointer position is ignored); the first real move
+opens it on the row under the pointer (`modules/toolbar/event-listeners.ts`). New test: "page scroll:
+stays closed under a still pointer, a real move reopens it (NOTES #37)". Green in Chromium, Firefox, WebKit.
+

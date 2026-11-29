@@ -292,6 +292,16 @@ const EXPECT = {
 }
 
 test.describe('toolbar close paths — hover only (#gh)', () => {
+	test('page scroll: stays closed under a still pointer, a real move reopens it (NOTES #37)', async ({ page }) => {
+		await load(page, 'gh')
+		await page.evaluate(() => window.scrollBy(0, 40))
+		await expectSnap(page, 'gh', { toolbar: 0 })
+		const box = await cell(page, 'gh', 3, 1).boundingBox()
+		if (!box) throw new Error('no box')
+		await page.mouse.move(box.x + box.width / 2 + 10, box.y + box.height / 2, { steps: 2 })
+		await expect(toolbar(page, 'gh')).toHaveCSS('visibility', 'visible')
+	})
+
 	test('the pointer leaves the grid: closes', async ({ page }) => {
 		await load(page, 'gh')
 		await page.mouse.move(5, 5)
