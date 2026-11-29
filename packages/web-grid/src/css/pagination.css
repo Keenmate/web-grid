@@ -74,8 +74,8 @@
 }
 
 .wg__pagination-select:focus {
-  outline: 2px solid var(--wg-accent-color);
-  outline-offset: -2px;
+  outline: var(--wg-focus-outline);
+  outline-offset: var(--wg-focus-outline-offset);
 }
 
 .wg__pagination-label {

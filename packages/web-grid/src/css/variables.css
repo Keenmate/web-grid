@@ -86,7 +86,9 @@
   --wg-input-border-color: var(--base-input-border-color, light-dark(color-mix(in srgb, var(--wg-text-color-1) 45%, var(--wg-main-bg)), color-mix(in srgb, var(--wg-text-color-1) 35%, var(--wg-main-bg))));
   --wg-input-border: var(--base-input-border, 1px solid var(--wg-input-border-color));
   --wg-input-border-hover: var(--base-input-border-hover, 1px solid var(--wg-accent-color));
-  --wg-input-border-focus: var(--base-input-border-focus, 1px solid var(--wg-accent-color));
+  --wg-input-border-focus: var(--base-input-border-focus, var(--base-border-width, 1px) solid var(--wg-focus-color));
+  /* Ring outside the focus border: border + ring = one 2px line (base-css-variables 2.3.0) */
+  --wg-input-box-shadow-focus: var(--base-input-box-shadow-focus, 0 0 0 calc(var(--base-outline-width, 2px) - var(--base-border-width, 1px)) var(--base-input-shadow-color-focus, var(--wg-focus-color)));
   --wg-input-placeholder-color: var(--base-input-placeholder-color, var(--wg-text-color-3));
 
   /* Danger/Error Colors */
@@ -243,8 +245,8 @@
      EDITOR
      ========================================================================== */
   --wg-editor-bg: var(--wg-main-bg);
-  --wg-editor-outline: 2px solid var(--wg-accent-color);
-  --wg-editor-outline-offset: -2px;
+  --wg-editor-outline: var(--wg-focus-outline);
+  --wg-editor-outline-offset: var(--wg-focus-outline-offset);
   --wg-editor-validating-opacity: 0.7;
 
   /* Dropdown Toggle */
@@ -369,15 +371,19 @@
   --_km-sheet-close-border: var(--wg-sheet-close-border);
   --_km-sheet-close-border-radius: var(--wg-sheet-close-border-radius);
   --_km-sheet-close-edge-nudge: var(--wg-sheet-close-edge-nudge);
-  --_km-sheet-close-focus-color: var(--wg-sheet-close-focus-color);
+  --_km-sheet-close-focus-color: var(--wg-sheet-close-focus-color, var(--km-sheet-close-focus-color, var(--wg-focus-color)));
 
   /* ==========================================================================
      NAVIGATE MODE
      ========================================================================== */
-  --wg-focus-outline: 2px solid var(--wg-accent-color);
-  --wg-focus-outline-offset: -2px;
-  --wg-focus-border-width: 2px;
-  --wg-focus-border-color: var(--wg-accent-color);
+  /* Keyboard-focus color (base-css-variables 2.3.0): the contract's --base-focused-outline-color — the
+     primary held to 3:1 on every default surface — else the same formula on --wg-accent-color, so a
+     standalone accent override stays readable too. Never draw focus with the raw accent. */
+  --wg-focus-color: var(--base-focused-outline-color, light-dark(color(from color(from var(--wg-accent-color) srgb-linear calc(r * min(1, 0.235 / (0.2126 * r + 0.7152 * g + 0.0722 * b))) calc(g * min(1, 0.235 / (0.2126 * r + 0.7152 * g + 0.0722 * b))) calc(b * min(1, 0.235 / (0.2126 * r + 0.7152 * g + 0.0722 * b)))) srgb r g b), color(from color(from color(from oklch(from var(--wg-accent-color) max(l, 0.72) c h) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)) srgb-linear calc(r + (1 - r) * clamp(0, (0.33 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1)) calc(g + (1 - g) * clamp(0, (0.33 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1)) calc(b + (1 - b) * clamp(0, (0.33 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1))) srgb r g b)));
+  --wg-focus-outline: var(--base-focused-outline, var(--base-outline-width, 2px) solid var(--wg-focus-color));
+  --wg-focus-outline-offset: calc(-1 * var(--base-outline-width, 2px));
+  --wg-focus-border-width: var(--base-outline-width, 2px);
+  --wg-focus-border-color: var(--wg-focus-color);
   --wg-focus-bg: var(--wg-hover-bg);
 
   /* ==========================================================================

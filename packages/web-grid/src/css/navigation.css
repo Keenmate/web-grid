@@ -81,6 +81,6 @@
 
 .wg__cell [data-wg-widget]:focus-visible,
 .wg__widget-cell button:focus-visible {
-  outline: var(--wg-focus-border-width) solid var(--wg-focus-border-color);
-  outline-offset: -1px;
+  outline: var(--wg-focus-outline);
+  outline-offset: var(--wg-focus-outline-offset);
 }

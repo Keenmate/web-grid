@@ -167,7 +167,7 @@
 .wg__filter-input:focus {
   outline: none;
   border: var(--wg-filter-input-border-focus);
-  box-shadow: 0 0 0 1px var(--wg-accent-color);
+  box-shadow: var(--wg-input-box-shadow-focus);
 }
 
 /* Frozen filter cells stay above the scrolled ones (like frozen headers) */

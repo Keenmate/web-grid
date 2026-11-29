@@ -48,8 +48,8 @@
 
 .wg__goto-input:focus {
   outline: none;
-  border-color: var(--wg-accent-color);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--wg-accent-color) 20%, transparent);
+  border: var(--wg-input-border-focus);
+  box-shadow: var(--wg-input-box-shadow-focus);
 }
 
 .wg__goto-buttons {

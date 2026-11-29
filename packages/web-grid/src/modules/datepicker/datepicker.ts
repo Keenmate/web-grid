@@ -28,6 +28,8 @@ const DATEPICKER_STYLES = `
 	--wg-dp-background: var(--base-main-bg, light-dark(#ffffff, #1e293b));
 	--wg-dp-text-color: var(--base-text-color-1, light-dark(#334155, #f1f5f9));
 	--wg-dp-accent-color: var(--base-primary-color, #3b82f6);
+	/* Keyboard-focus color (base-css-variables 2.3.0): the contract's, else its formula on the accent */
+	--wg-dp-focus-color: var(--base-focused-outline-color, light-dark(color(from color(from var(--wg-dp-accent-color) srgb-linear calc(r * min(1, 0.235 / (0.2126 * r + 0.7152 * g + 0.0722 * b))) calc(g * min(1, 0.235 / (0.2126 * r + 0.7152 * g + 0.0722 * b))) calc(b * min(1, 0.235 / (0.2126 * r + 0.7152 * g + 0.0722 * b)))) srgb r g b), color(from color(from color(from oklch(from var(--wg-dp-accent-color) max(l, 0.72) c h) srgb clamp(0, r, 1) clamp(0, g, 1) clamp(0, b, 1)) srgb-linear calc(r + (1 - r) * clamp(0, (0.33 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1)) calc(g + (1 - g) * clamp(0, (0.33 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1)) calc(b + (1 - b) * clamp(0, (0.33 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) / (1 - (0.2126 * r + 0.7152 * g + 0.0722 * b)), 1))) srgb r g b)));
 	--wg-dp-shadow-color: var(--base-shadow-color, light-dark(rgba(0, 0, 0, 0.15), rgba(0, 0, 0, 0.4)));
 	--wg-dp-border-color: var(--base-border-color, light-dark(oklch(from var(--wg-dp-background) calc(l - 0.096) c h), oklch(from var(--wg-dp-background) calc(l + 0.192) c h)));
 	--wg-dp-text-secondary: var(--base-text-color-3, color-mix(in srgb, var(--wg-dp-text-color) 55%, var(--wg-dp-background)));
@@ -242,8 +244,8 @@ const DATEPICKER_STYLES = `
 }
 
 .wg-datepicker__day--focused {
-	outline: 2px solid var(--wg-dp-accent-color);
-	outline-offset: -2px;
+	outline: var(--base-focused-outline, var(--base-outline-width, 2px) solid var(--wg-dp-focus-color));
+	outline-offset: calc(-1 * var(--base-outline-width, 2px));
 }
 
 .wg-datepicker__day--disabled {

@@ -198,7 +198,7 @@ any uncaught page error; shared helpers live in `e2e/helpers.ts`.
 | `labels` JSON attribute, `messages.noData` / `noResults` / `''` blank, column `editorOptions.labels`, dropdown no-data / no-results | ✓ | `i18n.spec.ts` | `i18n.html` |
 | Dark-mode signals (per-instance, ancestor + theme-source, color-scheme, OS) | ✓ | `theming.spec.ts` | `theming.html` |
 | Core theme context (page signal → `data-context-theme`), `--base-*` chain | ✓ | `theme-context.spec.ts` | `theme-context.html` |
-| Contrast in dark mode (3 theme depths) | ✓ | `dark-mode.spec.ts` | `dark-mode.html` |
+| Contrast in dark mode (3 theme depths; focus ring 3:1 with a navy accent, `--wg-editor-outline` wired) | ✓ | `dark-mode.spec.ts` | `dark-mode.html` |
 | Inputs: mode preset batch, sync property reads, invalid values rejected | ✓ | `inputs.spec.ts` | `inputs.html` |
 | Table-driven attribute → property → removal → property loop over all inputs; enum inputs reject unknown values | ✓ | `inputs.spec.ts` | `inputs.html` |
 | `labels` across toolbar / header menu / pagination / shortcuts help / dropdown | ✓ | `i18n.spec.ts` | `i18n.html` |

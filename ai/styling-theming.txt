@@ -50,8 +50,11 @@ font sizes, and component dimensions scale proportionally from this value. Set t
 KEY VARIABLES
 -------------
 Colors:
-  --wg-accent-color          Primary accent (focus outlines, active states, selection)
+  --wg-accent-color          Primary accent (active states, selection)
                              Falls back to: --base-primary-color, default: #3b82f6
+  --wg-focus-color           Every keyboard-focus mark (cell, editor, controls, fields)
+                             Falls back to: --base-focused-outline-color, else the
+                             contract's 3:1 formula on --wg-accent-color
   --wg-text-color-1          Primary text (cells, headers)
                              Falls back to: --base-text-color-1, default: #334155 / #f1f5f9 (dark)
   --wg-text-color-2          Secondary text (row numbers, labels)

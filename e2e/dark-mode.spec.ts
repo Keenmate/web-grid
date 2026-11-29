@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, gridLocator, cell, getRenderedColors, getContrastRatio, loadFixture, waitForAnimations } from './fixtures'
+import { test, expect, Page, Locator, gridLocator, cell, getRenderedColors, getContrastRatio, getRgbaColors, loadFixture, waitForAnimations } from './fixtures'
 
 /**
  * E2E contrast suite for dark-mode rendering (test/dark-mode.html).
@@ -96,3 +96,42 @@ for (const gridId of GRID_IDS) {
 		})
 	})
 }
+
+// =============================================================================
+// Focus marks (base-css-variables 2.3.0): never the raw accent
+// =============================================================================
+
+test.describe('focus marks', () => {
+	/** The colour of a computed `box-shadow` ("rgb(…) 0px 0px 0px 2px inset" / "color(srgb …) …"). */
+	const colorOf = (value: string): string => {
+		const m = value.match(/^(?:rgba?|color)\([^)]*\)/)
+		if (!m) throw new Error(`no colour in "${value}"`)
+		return m[0]
+	}
+
+	test('a deep-navy accent still gives a 3:1 focused-cell ring on the dark surface (standalone fallback)', async ({ page }) => {
+		const grid = page.locator('web-grid#zero')
+		await grid.evaluate((el) => (el as HTMLElement).style.setProperty('--wg-accent-color', '#172554'))
+		const c = cell(page, 'zero', 1, 2)
+		await c.click()
+		await expect(c).toHaveClass(/wg__cell--focused/)
+		const [ring] = await getRgbaColors(page, [colorOf(await c.evaluate((el) => getComputedStyle(el).boxShadow))])
+		const { background } = await getRenderedColors(c)
+		const ratio = getContrastRatio(ring, background)
+		expect(ratio, `ring ${ring} on rgba(${background})`).toBeGreaterThanOrEqual(3)
+	})
+
+	test('--wg-editor-outline / -offset draw the editing cell outline', async ({ page }) => {
+		const grid = page.locator('web-grid#zero')
+		await grid.evaluate((el) => {
+			;(el as HTMLElement).style.setProperty('--wg-editor-outline', '3px dashed rgb(255, 0, 0)')
+			;(el as HTMLElement).style.setProperty('--wg-editor-outline-offset', '-5px')
+		})
+		const c = cell(page, 'zero', 0, 1)
+		await c.dblclick()
+		await expect(c).toHaveClass(/wg__cell--editing/)
+		await expect(c).toHaveCSS('outline-style', 'dashed')
+		await expect(c).toHaveCSS('outline-color', 'rgb(255, 0, 0)')
+		await expect(c).toHaveCSS('outline-offset', '-5px')
+	})
+})

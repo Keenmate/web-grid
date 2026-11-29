@@ -147,7 +147,8 @@ Headline variables you'll override most often:
 
 | Variable | Purpose |
 |---|---|
-| `--wg-accent-color` | Primary accent — editor focus outline, active sort indicator, selected pagination button |
+| `--wg-accent-color` | Primary accent — active sort indicator, selected pagination button, selection |
+| `--wg-focus-color` | Every keyboard-focus mark (focused cell, editor cell, controls, fields, date picker day): `--base-focused-outline-color`, else the contract's 3:1 formula on `--wg-accent-color` — never the raw accent |
 | `--wg-text-color-1` | Primary text in cells, headers, labels |
 | `--wg-text-color-2` | Secondary text — row numbers, help labels |
 | `--wg-main-bg` | Table body / cell background |
@@ -185,7 +186,8 @@ help overlay is a panel, not a tooltip: it keeps its own `200px` floor and share
 `@keenmate/web-grid` reads roughly 37 `--base-*` variables across these categories. Setting any of them on `:root` themes every Keenmate component on the page at once.
 
 - **Colors**: `--base-primary-color` (+ `-hover` / `-active`), `--base-primary-bg-subtle`, `--base-text-color-1` … `-4`, `--base-on-primary-text-color`, `--base-main-bg`, `--base-elevated-bg`, `--base-hover-bg`, `--base-active-bg`, `--base-disabled-bg`, `--base-dropdown-bg`, `--base-tooltip-bg`, `--base-tooltip-text-color`, `--base-border-color`.
-- **Inputs**: `--base-input-bg` / `-text-color` / `-border-color` / `-border` (+ `-hover` / `-focus`) / `-placeholder-color`.
+- **Inputs**: `--base-input-bg` / `-text-color` / `-border-color` / `-border` (+ `-hover` / `-focus`) / `-placeholder-color`, `--base-input-box-shadow-focus` / `--base-input-shadow-color-focus`.
+- **Focus**: `--base-focused-outline-color`, `--base-focused-outline`, `--base-outline-width`, `--base-border-width`.
 - **Danger**: `--base-danger-color`, `--base-danger-bg-subtle`.
 - **Tooltip**: `--base-tooltip-bg`, `--base-tooltip-text-color`.
 - **Typography**: `--base-font-family`, `--base-font-size-base` / `-sm` / `-xs` / `-2xs`, `--base-font-weight-normal` / `-semibold`, `--base-line-height-*`.

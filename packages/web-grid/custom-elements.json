@@ -4237,7 +4237,11 @@
             },
             {
               "name": "--wg-input-border-focus",
-              "description": "Filter input border when focused (accent color)"
+              "description": "Filter / go-to-row input border when focused (focus color)"
+            },
+            {
+              "name": "--wg-input-box-shadow-focus",
+              "description": "Ring outside a focused field's border; border + ring = one 2px focus line"
             },
             {
               "name": "--wg-input-placeholder-color",
@@ -4589,11 +4593,11 @@
             },
             {
               "name": "--wg-editor-outline",
-              "description": "Active editor cell outline (2px solid accent)"
+              "description": "Active editor cell outline (→ --wg-focus-outline)"
             },
             {
               "name": "--wg-editor-outline-offset",
-              "description": "Editor outline offset (-2px inset)"
+              "description": "Editor outline offset (→ --wg-focus-outline-offset)"
             },
             {
               "name": "--wg-editor-validating-opacity",
@@ -4949,15 +4953,19 @@
             },
             {
               "name": "--wg-sheet-close-focus-color",
-              "description": "Phone sheet: close button keyboard focus ring (→ --base-primary-color) (unset → --km-sheet-close-focus-color)"
+              "description": "Phone sheet: close button keyboard focus ring (unset → --km-sheet-close-focus-color → --wg-focus-color)"
+            },
+            {
+              "name": "--wg-focus-color",
+              "description": "Keyboard-focus color of every focus mark (→ --base-focused-outline-color; standalone the contract's 3:1 formula on --wg-accent-color)"
             },
             {
               "name": "--wg-focus-outline",
-              "description": "Navigate mode focused cell outline (2px solid accent)"
+              "description": "Focus outline of the editor cell, cell controls, pagination select, sheet search (→ --base-focused-outline)"
             },
             {
               "name": "--wg-focus-outline-offset",
-              "description": "Focused cell outline offset (-2px inset)"
+              "description": "Focus outline offset (inset by the outline width)"
             },
             {
               "name": "--wg-focus-bg",
@@ -4965,11 +4973,11 @@
             },
             {
               "name": "--wg-focus-border-width",
-              "description": "Focused-cell border width (navigate mode)"
+              "description": "Focused-cell inset ring width (→ --base-outline-width, 2px)"
             },
             {
               "name": "--wg-focus-border-color",
-              "description": "Focused-cell border colour (navigate mode)"
+              "description": "Focused-cell inset ring colour (→ --wg-focus-color)"
             },
             {
               "name": "--wg-selection-bg",

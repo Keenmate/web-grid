@@ -10,6 +10,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 A major: the callback, event and item API below is breaking, so
 `^1.x` consumers (web-grid-showcase `^1.0.0`) must not auto-pull it.
 
+### Changed — focus marks readable with any primary (base-css-variables 2.3.0) (2026-11-29)
+- Every keyboard-focus mark (focused cell, editing cell, controls in cells, pagination select, sheet search, filter /
+  go-to-row inputs, date picker day, phone sheet ✕) and the column-reorder drag outline draw with the new
+  `--wg-focus-color` = `--base-focused-outline-color`, else the contract's 3:1 formula on `--wg-accent-color` — no
+  longer the raw accent (a navy primary was ~1.4:1 in dark mode). Outlines use `--base-focused-outline` /
+  `--base-outline-width` (2px); fields use `--base-input-border-focus` + the new `--wg-input-box-shadow-focus`
+  (`--base-input-box-shadow-focus`: border + ring = one 2px line, no 20 % halo).
+- Fixed: `--wg-editor-outline` / `-offset` and `--wg-focus-outline` / `-offset` were documented but read by nothing —
+  the editing cell now draws `--wg-editor-outline` (→ `--wg-focus-outline`), the cell controls / pagination select /
+  sheet search `--wg-focus-outline`. `@keenmate/base-css-variables` devDependency `^2.3.0`.
+
 ### Fixed — the hover toolbar stays closed after a page scroll until the mouse moves (2026-11-29)
 - A page scroll closes the hover toolbar; Firefox and Safari then reported the still mouse over the row that slid under
   it and the toolbar reopened there. It now stays closed until the mouse really moves (as in Chrome), then opens on the
