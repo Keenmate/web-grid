@@ -316,7 +316,10 @@ test.describe('phone: the cell popups are a full-screen sheet', () => {
 		expect(s.events).toEqual([`cell-edit-start(${ROW}.due)`, `row-change(${ROW}.due=2026-06-25)`])
 	})
 
-	test('rotating to a tablet-size viewport switches the open sheet to the anchored panel in place', async ({ page }) => {
+	test('rotating to a tablet-size viewport switches the open sheet to the anchored panel in place', async ({ page, browserName }) => {
+		// Playwright's Firefox never settles setViewportSize back to the phone size under the Pixel 7 emulation
+		// (the page itself does resize to 412px and shows the sheet again) — the call times out.
+		test.skip(browserName === 'firefox', 'Firefox: setViewportSize back to a phone size never resolves under isMobile emulation')
 		await openEditor(page, 1)
 		const panel = gridLocator(page).locator('.wg__dropdown')
 		await expect(panel).toHaveClass(/wg__dropdown--sheet/)
