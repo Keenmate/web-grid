@@ -155,7 +155,7 @@ for (const id of MODES) {
 			await expectSnap(page, id, { toolbar: 1, row: 2, actions: ['move-down:2'], connector: 1 })
 		})
 
-		test('outside click on the page: closes, focus on the clicked button', async ({ page }) => {
+		test('outside click on the page: closes, focus on the clicked button', async ({ page, browserName }) => {
 			await load(page, id)
 			// hover: after a move the toolbar no longer closes on mouseleave, so the click decides
 			if (id === 'gh') {
@@ -163,7 +163,9 @@ for (const id of MODES) {
 				await expect.poll(async () => (await snap(page, id)).connector).toBe(1)
 			}
 			await page.locator('#outside').click()
-			await expectSnap(page, id, { toolbar: 0, focus: 'button#outside', connector: EXPECT.outsideConnector[id] })
+			// Safari doesn't focus a button on a mouse click: there the focus just leaves the grid
+			const focus = browserName === 'webkit' ? 'body' : 'button#outside'
+			await expectSnap(page, id, { toolbar: 0, focus, connector: EXPECT.outsideConnector[id] })
 			expect(await getRecordedEvents(page, { name: 'click', currentTarget: '#outside' })).toHaveLength(1)
 		})
 
