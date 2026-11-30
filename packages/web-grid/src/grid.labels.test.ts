@@ -4,13 +4,10 @@
 // =============================================================================
 
 import { describe, it, expect, afterEach } from 'vitest'
+import { resetPageState } from '@keenmate/web-components-core/testing'
 import { GridEngine } from './grid.js'
 
-afterEach(() => {
-	;(window as any).components = (window as any).components ?? {}
-	;(window as any).components.locale = null
-	;(window as any).components.security = null
-})
+afterEach(() => resetPageState())
 
 describe('GridEngine labels without a host', () => {
 	it('instance labels → page-wide dictionary (web-grid.*) → English', () => {

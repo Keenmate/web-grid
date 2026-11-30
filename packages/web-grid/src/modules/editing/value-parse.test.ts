@@ -2,9 +2,12 @@
 // value-parse — the one place editor / pasted text becomes a typed value
 // =============================================================================
 
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, afterEach } from 'vitest'
+import { resetPageState } from '@keenmate/web-components-core/testing'
 import { parseNumberText, typeNumberValue, typeCheckboxText, typeDateText, typePastedText, isNumberStartKey } from './value-parse.js'
 import '@keenmate/web-components-core/locale' // publishes window.components.locale
+
+afterEach(() => resetPageState())
 
 const labels = {
 	'errors.invalidNumber': 'NaN', 'errors.numberMin': 'min {ctx.min}', 'errors.numberMax': 'max {ctx.max}', 'errors.numberNegative': 'neg',
@@ -52,11 +55,7 @@ describe('parseNumberText (locale)', () => {
 
 	it('page-wide window.components.locale separators win over the locale ones', () => {
 		;(window as any).components.locale = { decimalSeparator: ',', thousandsSeparator: "'" }
-		try {
-			expect(parseNumberText("1'234,5", { locale: 'en-US' })).toBe(1234.5)
-		} finally {
-			;(window as any).components.locale = null
-		}
+		expect(parseNumberText("1'234,5", { locale: 'en-US' })).toBe(1234.5)
 	})
 
 	it('typeNumberValue / typePastedText parse with the given settings', () => {
