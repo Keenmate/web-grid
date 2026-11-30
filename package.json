@@ -80,7 +80,7 @@
 		}
 	},
 	"devDependencies": {
-		"@keenmate/web-components-devkit": "^1.0.0-rc18",
+		"@keenmate/web-components-devkit": "^1.0.0-rc19",
 		"@playwright/test": "^1.65.1",
 		"rimraf": "^5.0.10",
 		"vite": "^7.3.8"
