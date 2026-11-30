@@ -3,7 +3,8 @@
 // row operations behind the row built-ins, single-ctx column callbacks.
 // =============================================================================
 
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { captureConsole, cleanup, resetPageState } from '@keenmate/web-components-core/testing'
 import { GridEngine } from './grid.js'
 import type { Column } from './types.js'
 
@@ -153,15 +154,18 @@ describe('row operations (the row built-ins)', () => {
 
 	// BG3: a locked row is never removed or moved, even by an explicit call
 	it('removeRows refuses a locked row (it stays) and returns only the removed rows', () => {
+		const log = captureConsole(['warn'])
 		g.grid.rowLocking = { getIsLockedCallback: ({ row }) => row.id === 2 }
 		const removed = g.grid.removeRows([g.grid.items[0], g.grid.items[1]])
 		expect(removed.map(r => r.id)).toEqual([1])
 		expect(g.grid.items.map(r => r.id)).toEqual([2, 3])
 		g.grid.removeRow(g.grid.items[0])
 		expect(g.grid.items.map(r => r.id)).toEqual([2, 3])
+		expect(log.lines('warn')).toEqual([expect.stringContaining('removeRows: 1 locked row(s) refused'), expect.stringContaining('removeRows: 1 locked row(s) refused')])
 	})
 
 	it('removeRows / moveRow refuse an externally locked row (lockRowById)', () => {
+		const log = captureConsole(['warn'])
 		g.grid.lockRowById(3)
 		expect(g.grid.removeRows([g.grid.items[2]])).toEqual([])
 		g.grid.moveRow(g.grid.items[2], -1)
@@ -169,13 +173,16 @@ describe('row operations (the row built-ins)', () => {
 		g.grid.unlockRowById(3)
 		g.grid.moveRow(g.grid.items[2], -1)
 		expect(g.grid.items.map(r => r.id)).toEqual([1, 3, 2])
+		expect(log.lines('warn')).toEqual([expect.stringContaining('removeRows: 1 locked row(s) refused'), expect.stringContaining('moveRow: the row is locked')])
 	})
 
 	it('moveRow refuses a locked row; duplicateRow still copies it', () => {
+		const log = captureConsole(['warn'])
 		g.grid.rowLocking = { getIsLockedCallback: ({ row }) => row.id === 2 }
 		g.grid.moveRow(g.grid.items[1], 1)
 		expect(g.grid.items.map(r => r.id)).toEqual([1, 2, 3])
 		g.grid.duplicateRow(g.grid.items[1])
 		expect(g.grid.items.map(r => r.name)).toEqual(['a', 'b', 'b', 'c'])
+		expect(log.lines('warn')).toEqual([expect.stringContaining('moveRow: the row is locked')])
 	})
 })
