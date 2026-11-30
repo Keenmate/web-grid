@@ -101,6 +101,8 @@ If `NEW_VERSION` ≠ `CURRENT_VERSION`, edit `./packages/web-grid/package.json` 
 
 For `rc` arg this is normally a no-op — version was bumped earlier in the development cycle.
 
+In the same `files` array, the release-notes entry is `"release-notes/NEW_VERSION.md"` — only the notes of the version being published ship (C-RN-8). Replace the previous version's entry (or a whole-folder `"release-notes"`); drop the entry when this version has no notes file.
+
 ### 3. Finalize CHANGELOG [canonical]
 
 In `./CHANGELOG.md`:
