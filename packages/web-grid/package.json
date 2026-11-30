@@ -86,14 +86,14 @@
 	"devDependencies": {
 		"@custom-elements-manifest/analyzer": "^0.11.0",
 		"@keenmate/base-css-variables": "^2.3.0",
-		"@vitest/ui": "^4.1.10",
+		"@vitest/ui": "^5.1.2",
 		"custom-element-jet-brains-integration": "^1.8.0",
 		"custom-element-vs-code-integration": "^1.5.0",
-		"happy-dom": "^20.10.6",
+		"happy-dom": "^21.0.4",
 		"rimraf": "^5.0.5",
 		"typescript": "^5.3.3",
-		"vite": "^7.3.7",
-		"vitest": "^4.1.10"
+		"vite": "^7.3.8",
+		"vitest": "^5.1.2"
 	},
 	"dependencies": {
 		"@keenmate/web-components-core": "file:../../../web-components-core"
