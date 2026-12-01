@@ -90,8 +90,8 @@ test.describe('shortcuts through core /actions (test/shortcuts.html)', () => {
 			w.hits = []
 			grid.rowShortcuts = [{ shortcut: 'Mod+Shift+Delete', id: 'x', text: 'Mod row', onClick: (ctx: { rowIndex: number }) => w.hits.push(ctx.rowIndex) }]
 		})
-		// Playwright's Desktop Safari reports a Mac UA on any host OS, so core's Mod is ⌘ there
-		const isApple = await page.evaluate(() => /Mac|iPhone|iPad/.test(navigator.userAgent))
+		// Core's OS rule: navigator.platform first (Playwright WebKit on Windows is Win32, not a Mac despite its UA)
+		const isApple = await page.evaluate(() => /^(Mac|iPhone|iPad|iPod)/.test(navigator.platform))
 		await expect(gridLocator(page).locator('.wg__shortcuts-help-key')).toHaveText(isApple ? '⇧⌘⌦' : 'Ctrl+Shift+Del')
 		await cell(page, 1, 1).click()
 		await page.keyboard.press(isApple ? 'Meta+Shift+Delete' : 'Control+Shift+Delete')

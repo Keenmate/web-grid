@@ -324,9 +324,11 @@ function runHeaderBuiltIn<T>(host: GridHost<T>, d: GridActionEventDetail<T>): vo
 		case 'sort-asc':
 		case 'sort-desc': {
 			const direction = d.action === 'sort-asc' ? 'asc' : 'desc'
-			const ctrlKey = (d.sourceEvent as MouseEvent | undefined)?.ctrlKey === true
-			if (ctrlKey && engine.sortMode === 'multiple') {
-				// Multi-sort: Ctrl+click adds/updates this column
+			// Ctrl OR ⌘ (Excel-like on both OSes) — same rule as the header click (events/sort.ts)
+			const ev = d.sourceEvent as MouseEvent | undefined
+			const isMultiKey = ev?.ctrlKey === true || ev?.metaKey === true
+			if (isMultiKey && engine.sortMode === 'multiple') {
+				// Multi-sort: Ctrl/⌘+click adds/updates this column
 				const next = [...engine.sort]
 				const i = next.findIndex(s => s.column === field)
 				if (i >= 0) next[i] = { column: field, direction }

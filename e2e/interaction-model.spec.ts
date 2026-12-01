@@ -254,6 +254,19 @@ test.describe('header context menu', () => {
 		expect(await log(page)).toEqual(['header-open:qty:2', 'before:sort-asc:header-menu', 'onDataRequest:sort:qty-asc', 'onAction:sort-asc', 'event:sort-asc'])
 	})
 
+	for (const mod of ['Control', 'Meta'] as const) {
+		test(`${mod}+click on a header-menu sort item adds to the multi-sort (Excel-like on both OSes)`, async ({ page }) => {
+			await grid(page).evaluate((el: any) => { el.sortMode = 'multiple' })
+			await contextMenuOn(page, header(page, 'qty'))
+			await menu(page).locator('[data-action="sort-asc"]').click()
+			await expect.poll(() => grid(page).evaluate((el: any) => el.sort)).toEqual([{ column: 'qty', direction: 'asc' }])
+			await contextMenuOn(page, header(page, 'name'))
+			await menu(page).locator('[data-action="sort-desc"]').click({ modifiers: [mod] })
+			await expect.poll(() => grid(page).evaluate((el: any) => el.sort))
+				.toEqual([{ column: 'qty', direction: 'asc' }, { column: 'name', direction: 'desc' }])
+		})
+	}
+
 	test('a custom item with a built-in name as id runs only its onClick', async ({ page }) => {
 		await contextMenuOn(page, header(page, 'name'))
 		await menu(page).locator('[data-action="custom"][data-id="sort-asc"]').click()

@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 A major: the callback, event and item API below is breaking, so
 `^1.x` consumers (web-grid-showcase `^1.0.0`) must not auto-pull it.
 
+### Fixed — ⌘ + a header-menu sort item adds to the multi-sort on a Mac (2026-12-01)
+- With `sort-mode="multiple"`, a header context-menu *Sort ascending / descending* picked with Ctrl added the column to
+  the sort, ⌘ (Mac) replaced it. Both now add, like Ctrl / ⌘ + click on the header itself (Excel-like on both OSes).
+
 ### Changed — focus marks readable with any primary (base-css-variables 2.3.0) (2026-11-29)
 - Every keyboard-focus mark (focused cell, editing cell, controls in cells, pagination select, sheet search, filter /
   go-to-row inputs, date picker day, phone sheet ✕) and the column-reorder drag outline draw with the new
