@@ -34,6 +34,18 @@ A major: the callback, event and item API below is breaking, so
 - With `sort-mode="multiple"`, a header context-menu *Sort ascending / descending* picked with Ctrl added the column to
   the sort, ⌘ (Mac) replaced it. Both now add, like Ctrl / ⌘ + click on the header itself (Excel-like on both OSes).
 
+### Internal — dependencies, tooling and package contents (2026-11-29 … 2026-11-30)
+- Core `^1.0.0-rc28` from npm (was the `file:` link to the core checkout) — no grid code change.
+- Devkit `^1.0.0-rc18` (the published e2e kit: waits, spec-side recorders, reserved fixture keys), then `^1.0.0-rc19`
+  (tool versions checked by `kmwc doctor`, rulebook C-TE-15).
+- Test / build tools on the devkit's settled ranges: vitest `^5.1`, happy-dom `^21.0.4`, `@playwright/test` `^1.65`,
+  vite `^7.3.8`; `engines.node` `^22.22.2 || >=24.15`.
+- Unit suites on core `/testing` (`mount` / `cleanup` / `resetPageState` / `stubClipboard` / `nextTask` replace the
+  local copies); the row-lock refusal tests capture and assert their DATA warnings (`captureConsole`) instead of
+  leaking them to stderr.
+- The npm package ships only the current version's release notes (`release-notes/2.0.0-rc01.md`; rulebook D-RN-2 /
+  C-RN-8 revised).
+
 ### Changed — focus marks readable with any primary (base-css-variables 2.3.0) (2026-11-29)
 - Every keyboard-focus mark (focused cell, editing cell, controls in cells, pagination select, sheet search, filter /
   go-to-row inputs, date picker day, phone sheet ✕) and the column-reorder drag outline draw with the new
