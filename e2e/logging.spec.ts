@@ -1,4 +1,4 @@
-import { test, expect, type Page, cell, header, onGrid, waitForRows, loadFixture, expectUnchanged } from './fixtures'
+import { test, expect, type Page, cell, header, onGrid, waitForRows, loadFixture } from './fixtures'
 
 /**
  * Logging — core `/logging` bundle, default level `warn` (quiet while nothing is wrong); `window.components['web-grid'].logging`
@@ -28,8 +28,22 @@ async function interact(page: Page) {
 	await onGrid(page, el => { el.items = [...el.items, { id: 3, name: 'Gamma' }] })
 }
 
-/** Wait until the console has gone quiet: `lines` stops growing. */
-const settledLines = async (lines: string[]) => { await expectUnchanged(() => lines.length); return lines }
+const SENTINEL = '[GRID:SENTINEL]'
+
+/**
+ * Every log line written so far has arrived: the page logs a sentinel after the pending render (a frame + a task)
+ * and console messages arrive in order. A quiet-period wait isn't enough — WebKit delivers console messages to
+ * Playwright late. Returns the lines without the sentinel.
+ */
+async function settledLines(page: Page, lines: string[]): Promise<string[]> {
+	await page.evaluate(async (s) => {
+		await new Promise(r => requestAnimationFrame(() => setTimeout(r)))
+		console.log(s)
+	}, SENTINEL)
+	await expect.poll(() => lines.includes(SENTINEL)).toBe(true)
+	lines.splice(lines.indexOf(SENTINEL), 1)
+	return lines
+}
 
 test.beforeEach(async ({ page }) => {
 	await loadFixture(page, PAGE)
@@ -41,7 +55,7 @@ test.beforeEach(async ({ page }) => {
 test('quiet by default (warn) — no GRID:* console output while interacting', async ({ page }) => {
 	const lines = gridLogs(page)
 	await interact(page)
-	expect(await settledLines(lines)).toEqual([])
+	expect(await settledLines(page, lines)).toEqual([])
 })
 
 test('the registry exposes the logging API and its categories', async ({ page }) => {
@@ -53,12 +67,12 @@ test('enableLogging turns output on at runtime; disableLogging silences it again
 	await logging(page, 'enableLogging')
 	await interact(page)
 	await expect.poll(() => lines.some(l => l.includes('[GRID:DATA]'))).toBe(true)
-	await settledLines(lines)
+	await settledLines(page, lines)
 
 	lines.length = 0
 	await logging(page, 'disableLogging')
 	await interact(page)
-	expect(await settledLines(lines)).toEqual([])
+	expect(await settledLines(page, lines)).toEqual([])
 })
 
 test('setLogLevel("debug") turns every category on at runtime', async ({ page }) => {
@@ -73,5 +87,5 @@ test('setCategoryLevel enables a single category', async ({ page }) => {
 	await logging(page, 'setCategoryLevel', 'DATA', 'debug')
 	await interact(page)
 	await expect.poll(() => lines.length).toBeGreaterThan(0)
-	expect((await settledLines(lines)).every(l => l.includes('[GRID:DATA]'))).toBe(true)
+	expect((await settledLines(page, lines)).every(l => l.includes('[GRID:DATA]'))).toBe(true)
 })
