@@ -8,8 +8,8 @@
 .wg__header--dragging {
   opacity: 1;
   background: var(--wg-header-bg) !important;
-  outline: var(--base-outline-width, 2px) dashed var(--wg-focus-color);  /* readable on any surface, like a focus mark */
-  outline-offset: calc(-1 * var(--base-outline-width, 2px));
+  outline: var(--wg-focus-border-width) dashed var(--wg-focus-color);  /* readable on any surface, like a focus mark */
+  outline-offset: var(--wg-focus-outline-offset);
 }
 
 /* The drag ghost lives in a core layer outside the grid: css/layers.css */

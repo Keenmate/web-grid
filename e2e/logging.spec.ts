@@ -1,4 +1,4 @@
-import { test, expect, type Page, cell, header, onGrid, waitForRows, loadFixture } from './fixtures'
+import { test, expect, type Page, cell, header, onGrid, waitForRows, loadFixture, waitForFrames } from './fixtures'
 
 /**
  * Logging — core `/logging` bundle, default level `warn` (quiet while nothing is wrong); `window.components['web-grid'].logging`
@@ -31,15 +31,13 @@ async function interact(page: Page) {
 const SENTINEL = '[GRID:SENTINEL]'
 
 /**
- * Every log line written so far has arrived: the page logs a sentinel after the pending render (a frame + a task)
+ * Every log line written so far has arrived: the page logs a sentinel after the pending render (two frames)
  * and console messages arrive in order. A quiet-period wait isn't enough — WebKit delivers console messages to
  * Playwright late. Returns the lines without the sentinel.
  */
 async function settledLines(page: Page, lines: string[]): Promise<string[]> {
-	await page.evaluate(async (s) => {
-		await new Promise(r => requestAnimationFrame(() => setTimeout(r)))
-		console.log(s)
-	}, SENTINEL)
+	await waitForFrames(page)
+	await page.evaluate((s) => console.log(s), SENTINEL)
 	await expect.poll(() => lines.includes(SENTINEL)).toBe(true)
 	lines.splice(lines.indexOf(SENTINEL), 1)
 	return lines
