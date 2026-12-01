@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 A major: the callback, event and item API below is breaking, so
 `^1.x` consumers (web-grid-showcase `^1.0.0`) must not auto-pull it.
 
+### Internal — Go to row in a virtual grid waits for the scroll, not two frames (2026-12-01)
+- The Ctrl / ⌘ + G dialog focuses the target cell when `scrollRowIntoView()`'s promise settles (the window is rendered
+  before the scroll, the promise resolves after the frame that delivered the scroll event) instead of a double
+  `requestAnimationFrame`. Same behaviour; e2e `virtual-keyboard.spec.ts` (row 700 of 1,000, both edit modes).
+
 ### Docs — shortcuts as `Mod+…`, built-in keys as Ctrl / ⌘, accessibility corrections, responsive `container` (2026-12-01)
 - App shortcut examples (usage, examples, accessibility, the shortcuts / selection example pages, `shortcut` JSDoc) use
   core's `Mod+…` (⌘ on Apple, Ctrl elsewhere) — `Ctrl+…` is the literal Control key, ⌃ on a Mac. The grid's built-in

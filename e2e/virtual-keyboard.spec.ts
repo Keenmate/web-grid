@@ -197,3 +197,20 @@ for (const editTrigger of ['navigate', 'dblclick']) test.describe(`virtual grid 
 		expect(await onGrid(page, (el: any) => !!el.shadowRoot.activeElement, GRID)).toBe(true)
 	})
 })
+
+for (const editTrigger of ['dblclick', 'navigate']) test.describe(`virtual grid (${editTrigger}) — go to row`, () => {
+	test('Ctrl / ⌘ + G to a row far past the window: that cell gets focus, in view', async ({ page }) => {
+		await gotoGrid(page, editTrigger)
+		await focusCell(page, 2, 1)
+		await page.keyboard.press('ControlOrMeta+g')
+		const dialog = gridLocator(page, GRID).locator('.wg__goto-dialog')
+		await expect(dialog).toBeVisible()
+		await dialog.locator('.wg__goto-input').fill('700')
+		await page.keyboard.press('Enter')
+		await expect(dialog).toHaveCount(0)
+		await expectFocusedInView(page, 699, 1)
+		// focus stays there (no late re-render takes it away) and the keys go on from it
+		await page.keyboard.press('ArrowDown')
+		await expectFocusedInView(page, 700, 1)
+	})
+})

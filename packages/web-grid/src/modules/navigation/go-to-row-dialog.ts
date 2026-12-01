@@ -5,8 +5,9 @@
 // cell-keydown's Ctrl+G branch; lets the user jump to a 1-indexed row
 // number, validates the bounds, then either:
 //
-//  - Virtual-scroll mode: programmatic scroll to the target, then a double-
-//    RAF focus on the new cell once the virtual range has rendered.
+//  - Virtual-scroll mode: scrollRowIntoView renders the target's window, scrolls,
+//    and settles after the frame that delivered the scroll event (a late
+//    handleVirtualScroll re-render is done by then) — then the cell is focused.
 //  - Non-virtual: core scrollIntoContainer (center, gated by beforeScrollCallback) + immediate focus +
 //    surgical updateFocusVisual call.
 //
@@ -80,16 +81,13 @@ export function openGoToRowDialog<T>(ctx: GridHost<T>, colIndex: number): void {
 		ctx[GRID_ENGINE].setFocusedCell(targetRow, colIndex)
 
 		if (ctx[GRID_ENGINE].shouldUseVirtualScroll()) {
-			// Virtual scroll: scroll to position (programmatic flag prevents redundant handleVirtualScroll)
-			void scrollRowIntoView(ctx, targetRow, 'go-to-row')
-			// After scroll settles, focus the cell
-			requestAnimationFrame(() => {
-				requestAnimationFrame(() => {
-					const cell = ctx.shadow.querySelector(
-						`td[data-row="${targetRow}"][data-col="${colIndex}"]`
-					) as HTMLElement
-					cell?.focus()
-				})
+			// Virtual scroll: focus the target cell once the scroll has settled (its window is rendered
+			// before the scroll; a vetoed scroll — beforeScrollCallback — still focuses a rendered cell)
+			void scrollRowIntoView(ctx, targetRow, 'go-to-row').then(() => {
+				const cell = ctx.shadow.querySelector(
+					`td[data-row="${targetRow}"][data-col="${colIndex}"]`
+				) as HTMLElement | null
+				cell?.focus()
 			})
 		} else {
 			// Non-virtual: scroll cell into view and focus it
