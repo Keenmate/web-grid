@@ -52,8 +52,8 @@ test.beforeEach(async ({ page }) => {
 test.describe('preset (core getBatchValuesCallback)', () => {
 	test('markup: an explicit attribute wins over the preset, the rest of the preset applies', async ({ page }) => {
 		await mount(page, 'preset="input-matrix" edit-trigger="click"')
-		expect(await read(page, el => [el.editTrigger, el.isEditingEnabled, el.cellSelectionMode, el.shouldOpenDropdownOnFocus]))
-			.toEqual(['click', true, 'shift', true])
+		expect(await read(page, el => [el.editTrigger, el.isEditingEnabled, el.cellSelectionMode, el.openTrigger]))
+			.toEqual(['click', true, 'shift', 'focus'])
 		expect(await read(page, el => [(window as any).fixture.wgEngineOf(el).editTrigger, (window as any).fixture.wgEngineOf(el).cellSelectionMode])).toEqual(['click', 'shift'])
 	})
 
@@ -231,15 +231,18 @@ test.describe('every input (table-driven)', () => {
 			return (customElements.get('web-grid') as any).inputs
 				.filter((d: any) => d.converter.values)
 				.map((d: any) => {
+					// the previous value, not the row default: removing `preset` (an earlier row)
+					// re-applies the default preset's values (openTrigger 'typing', …)
+					const before = el[d.configKey]
 					el.setAttribute(d.attribute, 'definitely-not-valid')
 					el.flush()
 					const v = el[d.configKey]
 					el.removeAttribute(d.attribute)
 					el.flush()
-					return { key: d.configKey, v, def: d.default }
+					return { key: d.configKey, v, before }
 				})
 		})
-		for (const r of results) expect.soft(r.v, `${r.key}: invalid attribute`).toEqual(r.def)
+		for (const r of results) expect.soft(r.v, `${r.key}: invalid attribute`).toEqual(r.before)
 	})
 })
 

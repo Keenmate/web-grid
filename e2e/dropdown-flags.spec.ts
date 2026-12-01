@@ -2,11 +2,11 @@ import { test, expect, type Page, gridLocator, cell, onGrid, domEvents, clearEve
 
 /**
  * Dropdown / checkbox flags — `dropdownToggleVisibility` (grid + column),
- * `shouldOpenDropdownOnFocus`, `shouldOpenDropdownOnEnter` (grid + column),
+ * `openTrigger` (focus / typing — full matrix in open-trigger.spec.ts), `shouldOpenDropdownOnEnter` (grid + column),
  * checkbox toggling in navigate mode, `isCheckboxAlwaysEditable`.
  *
  * Fixture: test/dropdown-flags.html — navigate mode,
- * open-dropdown-on-focus="false"; cols 0=name, 1=status (select),
+ * open-trigger="typing"; cols 0=name, 1=status (select),
  * 2=done (checkbox), 3=owner (select, column shouldOpenDropdownOnEnter: true).
  */
 
@@ -40,16 +40,16 @@ test.describe('dropdownToggleVisibility', () => {
 	})
 })
 
-test.describe('shouldOpenDropdownOnFocus', () => {
-	test('false (markup): focusing a select cell does not open the dropdown', async ({ page }) => {
+test.describe('openTrigger', () => {
+	test("'typing' (markup): focusing a select cell does not open the dropdown", async ({ page }) => {
 		await cell(page, 0, 1).click()
 		await expect(cell(page, 0, 1)).toBeFocused()
 		expect(await expectUnchanged(() => dropdown(page).count())).toBe(0)
 	})
 
-	test('true: focusing a select cell opens its dropdown', async ({ page }) => {
-		await onGrid(page, el => el.removeAttribute('open-dropdown-on-focus'))  // default true
-		expect(await onGrid(page, el => el.shouldOpenDropdownOnFocus)).toBe(true)
+	test("'focus': focusing a select cell opens its dropdown", async ({ page }) => {
+		await onGrid(page, el => el.removeAttribute('open-trigger'))  // default 'focus'
+		expect(await onGrid(page, el => el.openTrigger)).toBe('focus')
 		await cell(page, 1, 1).click()
 		await expect(dropdown(page)).toBeVisible()
 		await expect(dropdown(page).locator('.wg__dropdown-option')).toHaveText(['To do', 'Doing', 'Done'])

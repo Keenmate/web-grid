@@ -51,6 +51,9 @@ export type GridPreset = "read-only" | "excel" | "input-matrix"
 // When to show dropdown toggle (▼)
 export type ToggleVisibility = "always" | "on-focus"
 
+// What opens a dropdown cell's list (the same name / values as web-multiselect / web-daterangepicker)
+export type OpenTrigger = "focus" | "typing" | "manual"
+
 // Date output format options
 export type DateOutputFormat = "date" | "iso" | "timestamp"
 
@@ -199,6 +202,7 @@ export type Column<T> = {
 	editor?: Editor
 	editTrigger?: EditTrigger  // Per-column override
 	dropdownToggleVisibility?: ToggleVisibility  // Per-column override for toggle visibility
+	openTrigger?: OpenTrigger  // Per-column override: what opens the dropdown list (focus / typing / manual)
 	shouldOpenDropdownOnEnter?: boolean  // Per-column override: Enter opens dropdown (true) or moves down (false)
 	editorOptions?: EditorOptions<T>
 	// Validates a commit (editor or paste) and may transform the value — see ValidateResult.
@@ -388,7 +392,7 @@ export type QuickGridProps<T> = {
 	isReadonly?: boolean  // Values can't change (no edit / paste / fill / row add-delete-move); still focusable, selectable, copyable
 	isDisabled?: boolean  // No interaction at all
 	dropdownToggleVisibility?: ToggleVisibility  // When to show dropdown toggle (always, on-focus)
-	shouldOpenDropdownOnFocus?: boolean  // Auto-open dropdown when cell is focused
+	openTrigger?: OpenTrigger  // What opens a dropdown cell's list: focus (default) / typing / manual
 	shouldOpenDropdownOnEnter?: boolean  // Enter opens dropdown (true) or moves down (false, default)
 	isCheckboxAlwaysEditable?: boolean  // Make checkboxes always interactive, even in navigate mode
 	// Invalid cells state (for external tracking)

@@ -54,11 +54,11 @@ Then drop it into your markup and bind data:
 
 The `preset` property (attribute `preset`; `mode` before v2) sets sensible defaults for common use cases:
 
-| Preset | `isEditingEnabled` | `editTrigger` | `cellSelectionMode` | `dropdownToggleVisibility` | `shouldOpenDropdownOnFocus` |
-|------|-------------|--------------|--------------------|--------------------------|-----------------------------|
-| `'read-only'` (+ `isReadonly`) | `false` | —             | `'click'` | `'on-focus'` | `false` |
-| `'excel'`        | `true`  | `'navigate'`  | `'click'` | `'always'`   | `false` |
-| `'input-matrix'` | `true`  | `'always'`    | `'shift'` | `'always'`   | `true`  |
+| Preset | `isEditingEnabled` | `editTrigger` | `cellSelectionMode` | `dropdownToggleVisibility` | `openTrigger` |
+|------|-------------|--------------|--------------------|--------------------------|---------------|
+| `'read-only'` (+ `isReadonly`) | `false` | —             | `'click'` | `'on-focus'` | —          |
+| `'excel'`        | `true`  | `'navigate'`  | `'click'` | `'always'`   | `'typing'` |
+| `'input-matrix'` | `true`  | `'always'`    | `'shift'` | `'always'`   | `'focus'`  |
 
 - **`read-only`** — No editing. Click to select cells. Useful for display grids with copy support.
 - **`excel`** — Arrow keys to move, type to start editing, Escape to cancel. Click+drag for cell selection.
@@ -110,7 +110,7 @@ The `QuickGridProps<T>` type defined in `src/types.ts` is the canonical source o
 | `editStartSelection` | `EditStartSelection` | `'select-all'` | Cursor position when entering edit via navigate: `'mouse-position'`, `'select-all'`, `'cursor-at-start'`, `'cursor-at-end'` |
 | `shouldCommitOnClickAway` | `boolean` | `true` | Excel-like commit on click-away (another cell, or outside the grid). `false` discards the in-progress value |
 | `dropdownToggleVisibility` | `ToggleVisibility` | `'on-focus'` | When to show dropdown toggle: `'always'`, `'on-focus'` |
-| `shouldOpenDropdownOnFocus` | `boolean` | `false` | Auto-open dropdown when cell is focused |
+| `openTrigger` (`open-trigger`) | `OpenTrigger` | `'focus'` | What opens the list of a dropdown cell (the same name / values as web-multiselect / web-daterangepicker; a column's own `openTrigger` wins): `'focus'` — focusing the cell opens it; `'typing'` — focus doesn't, typing in the cell opens it filtered; `'manual'` — only deliberate acts: Alt+↓, F2, Space, Enter (with `shouldOpenDropdownOnEnter`), the `editTrigger` gesture (double-click / click), the ▼ toggle — typed text stays in a combobox / autocomplete input and Alt+↓ opens the list filtered by it, a typed key on a select is ignored |
 | `shouldOpenDropdownOnEnter` | `boolean` | `false` | Enter opens dropdown (`true`) or moves down (`false`) |
 | `overlayGroup` (`overlay-group`) | `string \| null` | `null` | Scope the "one overlay open at a time" coordination of the cell dropdown and the date editor to a named group: overlays (multiselects, datepickers, external popovers) sharing a group dismiss each other when one opens; different groups are independent. Unset = the default (ungrouped) group |
 | `isCheckboxAlwaysEditable` | `boolean` | `false` | Checkboxes stay clickable, even in navigate mode |
@@ -554,6 +554,7 @@ Every column callback takes one `ctx`; the cell ctx (`CellContext<T>`) is `{ row
 | `editTrigger` | `EditTrigger` | Per-column override |
 | `editorOptions` | `EditorOptions<T>` | Editor-specific configuration (see [Editor options](#editor-options)) |
 | `dropdownToggleVisibility` | `ToggleVisibility` | Per-column override |
+| `openTrigger` | `OpenTrigger` | Per-column override (`'focus'` / `'typing'` / `'manual'`) |
 | `shouldOpenDropdownOnEnter` | `boolean` | Per-column override |
 | `renderEditorCallback` | `(ctx: EditorContext<T>) => void` | Handler for `editor: 'custom'` — the cell ctx + `commit(value)` / `cancel()` |
 | `isEditButtonShown` | `boolean` | Show the edit button in this column's editable cells whatever the `editTrigger` |

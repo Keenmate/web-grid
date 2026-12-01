@@ -7,6 +7,7 @@ import type { ActionExecutor, ExecutorContext } from '../pipeline.js'
 import type { GridAction, DropdownNavigateAction, DropdownSelectAction, NavigateAction } from '../types.js'
 import {
 	openDropdownForCurrentEditor,
+	openDropdownWithTypedText,
 	removeDropdown,
 	selectDropdownOption,
 	updateDropdownHighlight,
@@ -26,6 +27,8 @@ export const dropdownExecutor: ActionExecutor = {
 	execute(ctx: ExecutorContext, action: GridAction): GridAction[] | void {
 		switch (action.type) {
 			case 'openDropdown':
+				// openTrigger 'manual': typed text in a combobox / autocomplete → open filtered by it
+				if (!ctx.dropdown.isOpen && openDropdownWithTypedText(ctx)) break
 				openDropdownForCurrentEditor(ctx)
 				break
 			case 'closeDropdown':
@@ -34,7 +37,7 @@ export const dropdownExecutor: ActionExecutor = {
 			case 'toggleDropdown':
 				if (ctx.dropdown.isOpen) {
 					removeDropdown(ctx)
-				} else {
+				} else if (!openDropdownWithTypedText(ctx)) {
 					openDropdownForCurrentEditor(ctx)
 				}
 				break

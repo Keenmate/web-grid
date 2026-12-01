@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Test — open-trigger fixture</title>
+	<link rel="stylesheet" href="test-fixtures.css">
+</head>
+<body>
+	<h1>open-trigger fixture</h1>
+	<p>Targeted by <code>e2e/open-trigger.spec.ts</code>: <code>openTrigger</code> (<code>focus</code> / <code>typing</code> /
+	<code>manual</code>, grid + column) on dropdown cells. <code>#grid</code>: navigate mode, <code>open-trigger="typing"</code>;
+	<code>#always</code>: always mode (default <code>focus</code>).</p>
+
+	<web-grid id="grid" enable-editing edit-trigger="navigate" open-trigger="typing" style="max-width: 640px;"></web-grid>
+	<web-grid id="always" enable-editing edit-trigger="always" style="max-width: 640px; margin-top: 2rem;"></web-grid>
+
+	<script type="module">
+		import '@keenmate/web-grid'
+		import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures'
+
+		/* col 0 name (text)  1 status (select)  2 city (combobox)  3 owner (select, column openTrigger: 'focus') */
+		const status = [{ value: 'todo', label: 'To do' }, { value: 'doing', label: 'Doing' }, { value: 'done', label: 'Done' }]
+		const cities = [{ value: 'prague', label: 'Prague' }, { value: 'paris', label: 'Paris' }, { value: 'berlin', label: 'Berlin' }]
+		const owners = [{ value: 'ann', label: 'Ann' }, { value: 'bob', label: 'Bob' }]
+		const columns = [
+			{ field: 'name', title: 'Name', width: '110px', editor: 'text' },
+			{ field: 'status', title: 'Status', width: '120px', editor: 'select', editorOptions: { options: status } },
+			{ field: 'city', title: 'City', width: '140px', editor: 'combobox', editorOptions: { options: cities } },
+			{ field: 'owner', title: 'Owner', width: '110px', editor: 'select', editorOptions: { options: owners }, openTrigger: 'focus' }
+		]
+		const items = () => [
+			{ id: 1, name: 'Alpha', status: 'todo', city: 'berlin', owner: 'ann' },
+			{ id: 2, name: 'Beta', status: 'doing', city: 'paris', owner: 'bob' }
+		]
+		for (const id of ['grid', 'always']) {
+			const grid = document.getElementById(id)
+			grid.idMember = 'id'
+			grid.columns = id === 'grid' ? columns : columns.map(c => ({ ...c, openTrigger: undefined }))
+			grid.items = items()
+		}
+
+		markFixtureReady()
+	</script>
+</body>
+</html>

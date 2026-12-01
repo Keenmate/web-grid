@@ -20,7 +20,7 @@
                 <dt>isEditingEnabled</dt><dd>true</dd>
                 <dt>editTrigger</dt><dd>'navigate'</dd>
                 <dt>dropdownToggleVisibility</dt><dd>'always'</dd>
-                <dt>shouldOpenDropdownOnFocus</dt><dd>false</dd>
+                <dt>openTrigger</dt><dd>'typing'</dd>
                 <dt>cellSelectionMode</dt><dd>'click'</dd>
             </dl>
         </div>
@@ -77,8 +77,14 @@
                 <button class="mode-btn btn-outline" onclick="setToggleVisibility('on-focus', this)">on-focus</button>
             </div>
 
+            <div class="output-label">openTrigger <small class="muted">(what opens the list)</small></div>
+            <div class="controls">
+                <button class="mode-btn" onclick="setOpenTrigger('focus', this)">focus</button>
+                <button class="mode-btn btn-outline" onclick="setOpenTrigger('typing', this)">typing</button>
+                <button class="mode-btn btn-outline" onclick="setOpenTrigger('manual', this)">manual</button>
+            </div>
+
             <div class="check-list">
-                <label><input type="checkbox" id="showOnFocus" checked onchange="setShowOnFocus(this.checked)"> <span><strong>shouldOpenDropdownOnFocus</strong> <small class="muted">(auto-open dropdown on focus)</small></span></label>
                 <label><input type="checkbox" id="openOnEnter" onchange="setOpenOnEnter(this.checked)"> <span><strong>shouldOpenDropdownOnEnter</strong> <small class="muted">(Enter opens dropdown vs moves down)</small></span></label>
             </div>
         </div>
@@ -87,6 +93,8 @@
 
         <div class="note mt-1">
             <code>always</code> shows the dropdown arrow even when not editing. <code>on-focus</code> shows it only when the cell is focused.
+            <code>openTrigger</code>: <code>focus</code> opens the list when the cell gets focus, <code>typing</code> when you type in it (filtered),
+            <code>manual</code> only on Alt+↓ / F2 / Space / a double-click / the ▼ toggle (a column's own <code>openTrigger</code> wins — <em>Status</em> is <code>manual</code> whatever the grid says).
         </div>
     </div>
 
@@ -143,9 +151,17 @@
             </div>
 
             <div>
+                <div class="output-label">openTrigger</div>
+                <div class="controls" id="pg-open-trigger-btns">
+                    <button class="mode-btn" onclick="pgSet('openTrigger', 'focus', this)">focus</button>
+                    <button class="mode-btn btn-outline" onclick="pgSet('openTrigger', 'typing', this)">typing</button>
+                    <button class="mode-btn btn-outline" onclick="pgSet('openTrigger', 'manual', this)">manual</button>
+                </div>
+            </div>
+
+            <div>
                 <div class="output-label">Checkbox &amp; Dropdown</div>
                 <div class="check-list">
-                    <label><input type="checkbox" id="pgShowOnFocus" checked onchange="pgSet('shouldOpenDropdownOnFocus', this.checked)"> <span>shouldOpenDropdownOnFocus</span></label>
                     <label><input type="checkbox" id="pgOpenOnEnter" onchange="pgSet('shouldOpenDropdownOnEnter', this.checked)"> <span>shouldOpenDropdownOnEnter</span></label>
                     <label><input type="checkbox" id="pgCheckboxAlways" onchange="pgSet('isCheckboxAlwaysEditable', this.checked)"> <span>isCheckboxAlwaysEditable</span></label>
                 </div>
@@ -227,10 +243,10 @@
                     <td>When to show dropdown toggle arrow. Grid-level and per-column.</td>
                 </tr>
                 <tr>
-                    <td><code>shouldOpenDropdownOnFocus</code></td>
-                    <td><code>boolean</code></td>
-                    <td><code>true</code></td>
-                    <td>Auto-open dropdown when cell receives focus.</td>
+                    <td><code>openTrigger</code></td>
+                    <td><code>'focus' | 'typing' | 'manual'</code></td>
+                    <td><code>'focus'</code></td>
+                    <td>What opens a dropdown cell's list: focus, typing in the cell (filtered), or only deliberate acts (Alt+↓ / F2 / Space / double-click / the toggle). Grid-level and per-column.</td>
                 </tr>
                 <tr>
                     <td><code>shouldOpenDropdownOnEnter</code></td>
@@ -297,7 +313,7 @@
     const dropdownColumns = [
         { field: 'name', title: 'Name', width: '140px', editor: 'text' },
         { field: 'department', title: 'Department', width: '150px', editor: 'combobox', editorOptions: { options: departmentOptions, valueMember: 'value', displayMember: 'label', placeholder: 'Search...' } },
-        { field: 'status', title: 'Status', width: '120px', editor: 'select', editorOptions: { options: statusOptions, valueMember: 'value', displayMember: 'label' } },
+        { field: 'status', title: 'Status (manual)', width: '140px', editor: 'select', editorOptions: { options: statusOptions, valueMember: 'value', displayMember: 'label' }, openTrigger: 'manual' },
         { field: 'salary', title: 'Salary', width: '110px', editor: 'number', horizontalAlign: 'right', getDisplayValueCallback: ({ value: v }) => v ? '$' + v.toLocaleString() : '' }
     ]
 
@@ -315,11 +331,11 @@
         },
         'excel': {
             text: '<strong>excel</strong> &mdash; Spreadsheet-like editing. Navigate with arrows, type or double-click to edit.',
-            props: { isEditingEnabled: 'true', editTrigger: "'navigate'", dropdownToggleVisibility: "'always'", shouldOpenDropdownOnFocus: 'false', cellSelectionMode: "'click'" }
+            props: { isEditingEnabled: 'true', editTrigger: "'navigate'", dropdownToggleVisibility: "'always'", openTrigger: "'typing'", cellSelectionMode: "'click'" }
         },
         'input-matrix': {
             text: '<strong>input-matrix</strong> &mdash; All cells always in edit mode. Tab/Enter to move between cells.',
-            props: { isEditingEnabled: 'true', editTrigger: "'always'", dropdownToggleVisibility: "'always'", shouldOpenDropdownOnFocus: 'true', cellSelectionMode: "'shift'" }
+            props: { isEditingEnabled: 'true', editTrigger: "'always'", dropdownToggleVisibility: "'always'", openTrigger: "'focus'", cellSelectionMode: "'shift'" }
         }
     }
 
@@ -392,7 +408,7 @@
     dropdownGrid.isEditingEnabled = true
     dropdownGrid.editTrigger = 'navigate'
     dropdownGrid.dropdownToggleVisibility = 'always'
-    dropdownGrid.shouldOpenDropdownOnFocus = true
+    dropdownGrid.openTrigger = 'focus'
     dropdownGrid.shouldOpenDropdownOnEnter = false
     dropdownGrid.isStriped = true
 
@@ -402,8 +418,10 @@
         dropdownGrid.dropdownToggleVisibility = value
     }
 
-    window.setShowOnFocus = function(checked) {
-        dropdownGrid.shouldOpenDropdownOnFocus = checked
+    window.setOpenTrigger = function(value, btn) {
+        btn.parentElement.querySelectorAll('.mode-btn').forEach(b => b.classList.add('btn-outline'))
+        btn.classList.remove('btn-outline')
+        dropdownGrid.openTrigger = value
     }
 
     window.setOpenOnEnter = function(checked) {
@@ -419,7 +437,7 @@
     playgroundGrid.editStartSelection = 'select-all'
     playgroundGrid.cellSelectionMode = 'click'
     playgroundGrid.dropdownToggleVisibility = 'always'
-    playgroundGrid.shouldOpenDropdownOnFocus = true
+    playgroundGrid.openTrigger = 'focus'
     playgroundGrid.shouldOpenDropdownOnEnter = false
     playgroundGrid.isCheckboxAlwaysEditable = false
     playgroundGrid.isStriped = true
@@ -431,7 +449,7 @@
             editStartSelection: `'${playgroundGrid.editStartSelection}'`,
             cellSelectionMode: `'${playgroundGrid.cellSelectionMode}'`,
             dropdownToggleVisibility: `'${playgroundGrid.dropdownToggleVisibility}'`,
-            shouldOpenDropdownOnFocus: playgroundGrid.shouldOpenDropdownOnFocus,
+            openTrigger: `'${playgroundGrid.openTrigger}'`,
             shouldOpenDropdownOnEnter: playgroundGrid.shouldOpenDropdownOnEnter,
             isCheckboxAlwaysEditable: playgroundGrid.isCheckboxAlwaysEditable
         }
@@ -463,7 +481,7 @@
         playgroundGrid.editStartSelection = 'select-all'
         playgroundGrid.cellSelectionMode = 'click'
         playgroundGrid.dropdownToggleVisibility = 'always'
-        playgroundGrid.shouldOpenDropdownOnFocus = true
+        playgroundGrid.openTrigger = 'focus'
         playgroundGrid.shouldOpenDropdownOnEnter = false
         playgroundGrid.isCheckboxAlwaysEditable = false
         pgSyncUI()
@@ -484,9 +502,9 @@
         syncBtns('pg-selection-btns', playgroundGrid.editStartSelection)
         syncBtns('pg-cellsel-btns', playgroundGrid.cellSelectionMode)
         syncBtns('pg-toggle-btns', playgroundGrid.dropdownToggleVisibility)
+        syncBtns('pg-open-trigger-btns', playgroundGrid.openTrigger)
 
         // Sync checkboxes
-        document.getElementById('pgShowOnFocus').checked = playgroundGrid.shouldOpenDropdownOnFocus
         document.getElementById('pgOpenOnEnter').checked = playgroundGrid.shouldOpenDropdownOnEnter
         document.getElementById('pgCheckboxAlways').checked = playgroundGrid.isCheckboxAlwaysEditable
     }

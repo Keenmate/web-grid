@@ -162,13 +162,13 @@ overriding individual properties.
     Navigate cells with arrows, type to start editing, Escape to cancel.
     Click+drag for cell selection.
     Sets: isEditingEnabled=true, editTrigger='navigate', cellSelectionMode='click',
-          dropdownToggleVisibility='always'
+          dropdownToggleVisibility='always', openTrigger='typing'
 
   grid.preset = 'input-matrix'
     All cells always in edit mode. Shift+click for cell selection. Tab to
     navigate between fields.
     Sets: isEditingEnabled=true, editTrigger='always', cellSelectionMode='shift',
-          dropdownToggleVisibility='always', shouldOpenDropdownOnFocus=true
+          dropdownToggleVisibility='always', openTrigger='focus'
 
 For detailed preset documentation, see grid-modes.txt.
 

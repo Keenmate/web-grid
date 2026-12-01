@@ -21,7 +21,7 @@ Or via HTML attribute:
 
 Setting preset calls setPresetDefaults() internally, which sets
 isEditingEnabled, isReadonly, editTrigger, cellSelectionMode, dropdownToggleVisibility,
-and shouldOpenDropdownOnFocus to preset-appropriate values.
+and openTrigger to preset-appropriate values.
 
 readonly / disabled: the read-only preset sets isReadonly = true (the others
 set it back to false). isReadonly (attribute `readonly`) and isDisabled
@@ -38,7 +38,6 @@ Defaults applied:
   isReadonly               = true
   cellSelectionMode        = "click"
   dropdownToggleVisibility = "on-focus"
-  shouldOpenDropdownOnFocus = false
 
 Use case: Display grids with copy support. Users can browse data,
 select cell ranges by clicking and dragging, and copy selections to
@@ -70,7 +69,7 @@ Defaults applied:
   editTrigger              = "navigate"
   cellSelectionMode        = "click"
   dropdownToggleVisibility = "always"
-  shouldOpenDropdownOnFocus = false
+  openTrigger              = "typing"
 
 Use case: Spreadsheet-like editing. Navigate cells with arrow keys,
 type to start editing, Escape to cancel. Click+drag for cell range
@@ -118,7 +117,7 @@ Defaults applied:
   editTrigger              = "always"
   cellSelectionMode        = "shift"
   dropdownToggleVisibility = "always"
-  shouldOpenDropdownOnFocus = true
+  openTrigger              = "focus"
 
 Use case: All editable cells are always in edit mode. The grid behaves
 like a form with a table layout. Every cell renders its editor (text
@@ -133,7 +132,7 @@ Behavior:
 - Arrow keys behave as cursor navigation within text inputs (left/right
   move the text cursor, up/down move between cells).
 - For dropdown columns, focusing the cell automatically opens the
-  dropdown (shouldOpenDropdownOnFocus = true).
+  dropdown (openTrigger = "focus").
 - Dropdown toggle buttons are always visible.
 - Escape within a cell cancels the edit and restores the previous value.
 - Cell range selection uses Shift+Click (not plain click), because plain
@@ -156,17 +155,17 @@ afterward. The override persists until preset is set again.
 
   grid.preset = "excel"
   grid.cellSelectionMode = "shift"       // Override: use Shift+Click for selection
-  grid.shouldOpenDropdownOnFocus = true   // Override: auto-open dropdowns
+  grid.openTrigger = "focus"             // Override: auto-open dropdowns on focus
 
   grid.preset = "read-only"
   grid.isEditingEnabled = true                  // Override: allow editing in "read-only" layout
   grid.editTrigger = "dblclick"           // Override: double-click to edit
 
   grid.preset = "input-matrix"
-  grid.shouldOpenDropdownOnFocus = false  // Override: don't auto-open dropdowns
+  grid.openTrigger = "manual"            // Override: open only on Alt+Down / F2 / Space / the toggle
 
-Per-column overrides also work. Column-level editTrigger and
-dropdownToggleVisibility take precedence over grid-level values:
+Per-column overrides also work. Column-level editTrigger,
+dropdownToggleVisibility and openTrigger take precedence over grid-level values:
 
   grid.columns = [
     { field: "name", editor: "text" },
@@ -260,7 +259,7 @@ Properties set by the preset (grid-level):
   editTrigger                   (unchanged) "navigate"  "always"
   cellSelectionMode             "click"     "click"     "shift"
   dropdownToggleVisibility      "on-focus"  "always"    "always"
-  shouldOpenDropdownOnFocus     (unchanged) false       true
+  openTrigger                   (unchanged) "typing"    "focus"
 
 Note: "unchanged" means the property is not set by the preset and retains
 its current value (or its default if never explicitly set).

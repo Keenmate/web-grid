@@ -42,6 +42,7 @@ export {
 export {
 	handleComboboxInput,
 	handleAutocompleteInput,
+	openDropdownWithTypedText,
 	startAutocompleteSearch
 } from './input-handlers.js'
 

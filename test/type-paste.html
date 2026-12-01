@@ -40,7 +40,7 @@
 		const recordEditStarts = (el) => attachEventRecorder(el, ['cell-edit-start'], { mapDetail: (detail) => ({ rowIndex: detail.rowIndex, field: detail.field }) })
 		for (const el of document.querySelectorAll('web-grid:not([data-numbers])')) {
 			el.isEditingEnabled = true
-			el.shouldOpenDropdownOnFocus = false
+			el.openTrigger = 'typing'
 			el.columns = [
 				{ field: 'id', title: 'ID', width: '60px', isEditable: false },
 				{ field: 'name', title: 'Name', width: '160px', editor: 'text' },

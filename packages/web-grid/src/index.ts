@@ -21,6 +21,7 @@ export type {
 	// Editor types
 	Editor,
 	EditTrigger,
+	OpenTrigger,
 	DateOutputFormat,
 	EditorOption,
 	EditorOptions,

@@ -17,6 +17,7 @@ import type {
 	ValidateResult,
 	GridPreset,
 	ToggleVisibility,
+	OpenTrigger,
 	PaginationLabelsCallback,
 	SummaryCallback,
 	RenderResult,
@@ -117,15 +118,15 @@ export const GRID_PRESETS: Record<GridPreset, {
 	isReadonly?: boolean
 	editTrigger?: EditTrigger
 	dropdownToggleVisibility?: ToggleVisibility
-	shouldOpenDropdownOnFocus?: boolean
+	openTrigger?: OpenTrigger
 	cellSelectionMode?: CellSelectionMode
 }> = {
 	// No editing, click to select cells
 	'read-only': { isEditingEnabled: false, isReadonly: true, dropdownToggleVisibility: 'on-focus', cellSelectionMode: 'click' },
 	// Excel-like: click+drag to select
-	'excel': { isEditingEnabled: true, isReadonly: false, editTrigger: 'navigate', dropdownToggleVisibility: 'always', shouldOpenDropdownOnFocus: false, cellSelectionMode: 'click' },
+	'excel': { isEditingEnabled: true, isReadonly: false, editTrigger: 'navigate', dropdownToggleVisibility: 'always', openTrigger: 'typing', cellSelectionMode: 'click' },
 	// Avoid conflict with always-editing cells
-	'input-matrix': { isEditingEnabled: true, isReadonly: false, editTrigger: 'always', dropdownToggleVisibility: 'always', shouldOpenDropdownOnFocus: true, cellSelectionMode: 'shift' },
+	'input-matrix': { isEditingEnabled: true, isReadonly: false, editTrigger: 'always', dropdownToggleVisibility: 'always', openTrigger: 'focus', cellSelectionMode: 'shift' },
 }
 
 /**
@@ -161,7 +162,7 @@ export class GridEngine<T = unknown> {
 	protected _isReadonly: boolean = false
 	protected _isDisabled: boolean = false
 	protected _dropdownToggleVisibility: ToggleVisibility = "always"
-	protected _shouldOpenDropdownOnFocus: boolean = true
+	protected _openTrigger: OpenTrigger = "focus"
 	protected _shouldOpenDropdownOnEnter: boolean = false
 	protected _isCheckboxAlwaysEditable: boolean = false
 	protected _isRowNumbersShown: boolean = false
@@ -629,9 +630,16 @@ export class GridEngine<T = unknown> {
 		return column.dropdownToggleVisibility ?? this._dropdownToggleVisibility
 	}
 
-	get shouldOpenDropdownOnFocus(): boolean { return this._shouldOpenDropdownOnFocus }
-	set shouldOpenDropdownOnFocus(value: boolean) {
-		this._shouldOpenDropdownOnFocus = value
+	get openTrigger(): OpenTrigger { return this._openTrigger }
+	set openTrigger(value: OpenTrigger) {
+		this._openTrigger = value
+	}
+
+	/**
+	 * Get the effective openTrigger for a column (column override or grid default)
+	 */
+	getEffectiveOpenTrigger(column: Column<T> | null | undefined): OpenTrigger {
+		return column?.openTrigger ?? this._openTrigger
 	}
 
 	get shouldOpenDropdownOnEnter(): boolean { return this._shouldOpenDropdownOnEnter }
@@ -2823,7 +2831,7 @@ export class GridEngine<T = unknown> {
 		if (preset.isReadonly !== undefined) this._isReadonly = preset.isReadonly
 		if (preset.editTrigger !== undefined) this._editTrigger = preset.editTrigger
 		if (preset.dropdownToggleVisibility !== undefined) this._dropdownToggleVisibility = preset.dropdownToggleVisibility
-		if (preset.shouldOpenDropdownOnFocus !== undefined) this._shouldOpenDropdownOnFocus = preset.shouldOpenDropdownOnFocus
+		if (preset.openTrigger !== undefined) this._openTrigger = preset.openTrigger
 		if (preset.cellSelectionMode !== undefined) this._cellSelectionMode = preset.cellSelectionMode
 	}
 

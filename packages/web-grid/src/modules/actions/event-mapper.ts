@@ -111,6 +111,10 @@ export function mapKeyDownToAction(
 			case 'Enter':
 				// Enter opens dropdown for dropdown editors (unless configured otherwise)
 				return { type: 'openDropdown' }
+			case 'ArrowDown':
+				// Alt+↓ opens the list (Excel; every openTrigger mode) — plain ↓ moves on
+				if (e.altKey && !ctrlKey) return { type: 'openDropdown' }
+				break
 		}
 	}
 

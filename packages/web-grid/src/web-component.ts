@@ -12,6 +12,7 @@ import type {
 	EditorOptions,
 	GridPreset,
 	ToggleVisibility,
+	OpenTrigger,
 	SortState,
 	SortMode,
 	CellSelectionMode,
@@ -308,6 +309,7 @@ const EDIT_START_SELECTIONS = ['mouse-position', 'select-all', 'cursor-at-start'
 const GRID_PRESETS_LIST = ['read-only', 'excel', 'input-matrix'] as const
 const CELL_SELECTION_MODES = ['none', 'click', 'shift'] as const
 const TOGGLE_VISIBILITIES = ['always', 'on-focus'] as const
+const OPEN_TRIGGERS = ['focus', 'typing', 'manual'] as const
 const TOOLBAR_VERTICAL_ALIGNS = ['top', 'center', 'bottom'] as const
 const TOOLBAR_HORIZONTAL_ALIGNS = ['start', 'center', 'end', 'cursor'] as const
 const TOOLBAR_TRIGGERS = ['hover', 'click', 'button'] as const
@@ -470,8 +472,14 @@ export interface GridElementConfig<T = unknown> {
 	 * - `on-focus` — only in the focused cell
 	 */
 	dropdownToggleVisibility: ToggleVisibility
-	/** Open a dropdown editor as soon as its cell gets focus. Default: `true`. */
-	shouldOpenDropdownOnFocus: boolean
+	/**
+	 * What opens the list of a dropdown cell (`select` / `combobox` / `autocomplete` editor) — the same name and values as web-multiselect / web-daterangepicker; a column’s own `openTrigger` wins. Default: `focus`.
+	 *
+	 * - `focus` — focusing a dropdown cell opens its list (Tab / arrows into it, a click on it)
+	 * - `typing` — focus doesn't; typing in the cell opens the list filtered by the typed text
+	 * - `manual` — only deliberate acts: Alt+↓, F2, Space, Enter (with `open-dropdown-on-enter`), the edit gesture of the `edit-trigger` (double-click / click), the ▼ toggle; typed text stays in the cell's input (Alt+↓ then opens the list filtered by it)
+	 */
+	openTrigger: OpenTrigger
 	/** Enter on a dropdown cell opens the dropdown (`true`) or moves to the next row (`false`); a column’s own setting wins. Default: `false`. */
 	shouldOpenDropdownOnEnter: boolean
 	/** Checkbox cells toggle with one click, even in `navigate` mode. Default: `false`. */
@@ -885,7 +893,11 @@ export class GridElement<T = unknown> extends BlissElement<GridEventMap<T>, Grid
 
 - \`always\` — in every dropdown cell
 - \`on-focus\` — only in the focused cell` },
-		{ configKey: 'shouldOpenDropdownOnFocus', attribute: 'open-dropdown-on-focus', converter: toBool('default-true'), default: true, on: 'update', description: 'Open a dropdown editor as soon as its cell gets focus. Default: `true`.' },
+		{ configKey: 'openTrigger', attribute: 'open-trigger', converter: toEnum(OPEN_TRIGGERS, { default: 'focus' }), default: 'focus', on: 'update', description: `What opens the list of a dropdown cell (\`select\` / \`combobox\` / \`autocomplete\` editor) — the same name and values as web-multiselect / web-daterangepicker; a column’s own \`openTrigger\` wins. Default: \`focus\`.
+
+- \`focus\` — focusing a dropdown cell opens its list (Tab / arrows into it, a click on it)
+- \`typing\` — focus doesn't; typing in the cell opens the list filtered by the typed text
+- \`manual\` — only deliberate acts: Alt+↓, F2, Space, Enter (with \`open-dropdown-on-enter\`), the edit gesture of the \`edit-trigger\` (double-click / click), the ▼ toggle; typed text stays in the cell's input (Alt+↓ then opens the list filtered by it)` },
 		{ configKey: 'shouldOpenDropdownOnEnter', attribute: 'open-dropdown-on-enter', converter: toBool('default-false'), default: false, on: 'update', description: 'Enter on a dropdown cell opens the dropdown (`true`) or moves to the next row (`false`); a column’s own setting wins. Default: `false`.' },
 		{ configKey: 'isCheckboxAlwaysEditable', attribute: 'checkbox-always-editable', converter: toBool('default-false'), default: false, on: 'update', description: 'Checkbox cells toggle with one click, even in `navigate` mode. Default: `false`.' },
 		// Row numbers & indicators

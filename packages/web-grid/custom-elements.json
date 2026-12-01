@@ -113,6 +113,14 @@
         },
         {
           "kind": "js",
+          "name": "OpenTrigger",
+          "declaration": {
+            "name": "OpenTrigger",
+            "module": "./types.js"
+          }
+        },
+        {
+          "kind": "js",
           "name": "DateOutputFormat",
           "declaration": {
             "name": "DateOutputFormat",
@@ -2071,14 +2079,14 @@
             },
             {
               "kind": "field",
-              "name": "shouldOpenDropdownOnFocus",
+              "name": "openTrigger",
               "privacy": "public",
               "type": {
-                "text": "boolean"
+                "text": "'focus' | 'typing' | 'manual'"
               },
-              "default": "true",
-              "attribute": "open-dropdown-on-focus",
-              "description": "Open a dropdown editor as soon as its cell gets focus. Default: `true`."
+              "default": "'focus'",
+              "attribute": "open-trigger",
+              "description": "What opens the list of a dropdown cell (`select` / `combobox` / `autocomplete` editor) — the same name and values as web-multiselect / web-daterangepicker; a column’s own `openTrigger` wins. Default: `focus`.\n\n- `focus` — focusing a dropdown cell opens its list (Tab / arrows into it, a click on it)\n- `typing` — focus doesn't; typing in the cell opens the list filtered by the typed text\n- `manual` — only deliberate acts: Alt+↓, F2, Space, Enter (with `open-dropdown-on-enter`), the edit gesture of the `edit-trigger` (double-click / click), the ▼ toggle; typed text stays in the cell's input (Alt+↓ then opens the list filtered by it)"
             },
             {
               "kind": "field",
@@ -3491,13 +3499,13 @@
               "description": "When the ▼ toggle of a dropdown cell is shown (a column’s own setting wins). Default: `always`.\n\n- `always` — in every dropdown cell\n- `on-focus` — only in the focused cell"
             },
             {
-              "name": "open-dropdown-on-focus",
-              "fieldName": "shouldOpenDropdownOnFocus",
+              "name": "open-trigger",
+              "fieldName": "openTrigger",
               "type": {
-                "text": "boolean"
+                "text": "'focus' | 'typing' | 'manual'"
               },
-              "default": "true",
-              "description": "Open a dropdown editor as soon as its cell gets focus. Default: `true`."
+              "default": "'focus'",
+              "description": "What opens the list of a dropdown cell (`select` / `combobox` / `autocomplete` editor) — the same name and values as web-multiselect / web-daterangepicker; a column’s own `openTrigger` wins. Default: `focus`.\n\n- `focus` — focusing a dropdown cell opens its list (Tab / arrows into it, a click on it)\n- `typing` — focus doesn't; typing in the cell opens the list filtered by the typed text\n- `manual` — only deliberate acts: Alt+↓, F2, Space, Enter (with `open-dropdown-on-enter`), the edit gesture of the `edit-trigger` (double-click / click), the ▼ toggle; typed text stays in the cell's input (Alt+↓ then opens the list filtered by it)"
             },
             {
               "name": "open-dropdown-on-enter",

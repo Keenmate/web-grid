@@ -6,7 +6,7 @@
 import { createTextMatcher } from '../search/text-match.js'
 import type { Column } from '../../types.js'
 import type { GridHost } from '../grid-context.js'
-import { getOptionLabel, withEmptyOption } from './options.js'
+import { getOptionDisplayValue, getOptionLabel, withEmptyOption } from './options.js'
 import { dataLogger } from '../../logger.js'
 import { renderDropdown } from './rendering.js'
 import { updateDropdownHighlight, updateLoadingIndicator, attachDropdownListeners } from './interaction.js'
@@ -15,10 +15,8 @@ import { GRID_ENGINE } from '../grid-context.js'
 /**
  * Handle combobox input (filtering)
  */
-export function handleComboboxInput<T>(ctx: GridHost<T>, e: Event): void {
+export function handleComboboxInput<T>(ctx: GridHost<T>, e: Event, isOpenForced = false): void {
 	const input = e.target as HTMLInputElement
-	ctx.dropdown.setFilterText(input.value)
-	ctx.dropdown.setIsUserFiltering(true)
 
 	// Try editingCell first, then fall back to input's data-field attribute (for 'always' mode)
 	let column = ctx.getCurrentEditingColumn()
@@ -29,6 +27,12 @@ export function handleComboboxInput<T>(ctx: GridHost<T>, e: Event): void {
 		}
 	}
 	if (!column) return
+	// openTrigger 'manual': typing doesn't open the list — the text stays in the input
+	// (Alt+↓ / F2 / the toggle then open it filtered by that text: openDropdownWithTypedText)
+	if (!isOpenForced && !ctx.dropdown.isOpen && ctx[GRID_ENGINE].getEffectiveOpenTrigger(column) === 'manual') return
+
+	ctx.dropdown.setFilterText(input.value)
+	ctx.dropdown.setIsUserFiltering(true)
 
 	const opts = column.editorOptions || {}
 	const allOptions = opts.options || []
@@ -60,7 +64,7 @@ export function handleComboboxInput<T>(ctx: GridHost<T>, e: Event): void {
 /**
  * Handle autocomplete input (async search)
  */
-export function handleAutocompleteInput<T>(ctx: GridHost<T>, e: Event): void {
+export function handleAutocompleteInput<T>(ctx: GridHost<T>, e: Event, isOpenForced = false): void {
 	const input = e.target as HTMLInputElement
 	// Capture in a local — renderDropdown() below calls removeDropdown() which
 	// resets ctx.dropdown.filterText to ''. Without this, a single `input` event
@@ -68,7 +72,6 @@ export function handleAutocompleteInput<T>(ctx: GridHost<T>, e: Event): void {
 	// minLength / the debounced search. Typing only "works" because keystrokes
 	// 2+ skip the `if (!ctx.dropdown.isOpen)` branch and avoid the wipe.
 	const query = input.value
-	ctx.dropdown.setFilterText(query)
 
 	// Try editingCell first, then fall back to input's data-field attribute (for 'always' mode)
 	let column = ctx.getCurrentEditingColumn()
@@ -79,6 +82,9 @@ export function handleAutocompleteInput<T>(ctx: GridHost<T>, e: Event): void {
 		}
 	}
 	if (!column) return
+	// openTrigger 'manual': typing doesn't open the list (see handleComboboxInput)
+	if (!isOpenForced && !ctx.dropdown.isOpen && ctx[GRID_ENGINE].getEffectiveOpenTrigger(column) === 'manual') return
+	ctx.dropdown.setFilterText(query)
 
 	const opts = column.editorOptions || {}
 	const debounceMs = opts.debounceMs ?? 300
@@ -169,4 +175,32 @@ export function startAutocompleteSearch<T>(
 			rerenderAutocomplete(ctx, opts)
 		}
 	})
+}
+
+/**
+ * openTrigger 'manual': the deliberate open (Alt+↓ / F2 / Space / the toggle) of a combobox /
+ * autocomplete whose input holds typed text (not the cell's display value) opens the list
+ * filtered by that text — the same list typing would have opened in 'typing' mode.
+ * Returns false (nothing done) for any other case; the caller then opens the plain list.
+ */
+export function openDropdownWithTypedText<T>(ctx: GridHost<T>): boolean {
+	const engine = ctx[GRID_ENGINE]
+	const cellInfo = engine.editingCell
+		? { rowIndex: engine.editingCell.rowIndex, colIndex: engine.columns.findIndex(c => String(c.field) === engine.editingCell!.field) }
+		: engine.focusedCell
+	if (!cellInfo || cellInfo.colIndex < 0) return false
+	const column = engine.columns[cellInfo.colIndex]
+	if (!column || (column.editor !== 'combobox' && column.editor !== 'autocomplete')) return false
+	if (engine.getEffectiveOpenTrigger(column) !== 'manual') return false
+	const cell = ctx.shadow.querySelector(`.wg__cell[data-row="${cellInfo.rowIndex}"][data-col="${cellInfo.colIndex}"]`)
+	const input = cell?.querySelector('.wg__combobox-input, .wg__autocomplete-input') as HTMLInputElement | null
+	if (!input || input.value === '') return false
+	const row = engine.displayItems[cellInfo.rowIndex] as Record<string, unknown> | undefined
+	const opts = column.editorOptions || {}
+	const displayValue = getOptionDisplayValue(row?.[String(column.field)], opts.initialOptions || opts.options || [], opts)
+	if (input.value === displayValue) return false
+	const event = { target: input } as unknown as Event
+	if (column.editor === 'combobox') handleComboboxInput(ctx, event, true)
+	else handleAutocompleteInput(ctx, event, true)
+	return true
 }

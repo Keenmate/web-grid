@@ -25,6 +25,14 @@ export function handleEditorKeyDown<T>(
 	const field = editor.dataset.field || ''
 	const column = ctx[GRID_ENGINE].columns.find(c => c.field === field)
 	if (column?.editor !== 'select') return
+	// openTrigger 'manual': typing on a closed select doesn't open it (nothing to type into — the key is dropped)
+	if (!ctx.dropdown.isOpen && ctx[GRID_ENGINE].getEffectiveOpenTrigger(column) === 'manual') {
+		if (e.key === 'Backspace' || (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey)) {
+			e.preventDefault()
+			e.stopPropagation()
+		}
+		return
+	}
 
 	if (e.key === 'Backspace') {
 		e.preventDefault()

@@ -336,6 +336,15 @@ export class ActionPipelineAdapter<T = unknown> {
 		// previous focusable. (An open editor keeps Tab = commit + next cell, above.)
 		if (e.key === 'Tab') return false
 
+		// Not editing: Alt+↓ on a dropdown cell opens its list (Excel; every openTrigger mode)
+		if (e.key === 'ArrowDown' && e.altKey && !e.ctrlKey && !e.metaKey && isDropdown) {
+			e.preventDefault()
+			e.stopPropagation()
+			this.pipeline.dispatch({ type: 'startEdit', target: cell })
+			this.pipeline.dispatch({ type: 'openDropdown' })
+			return true
+		}
+
 		// Not editing: handle navigation and cell-edit-start keys
 		// Navigation keys move focus between cells
 		const navKeys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']
@@ -457,13 +466,17 @@ export class ActionPipelineAdapter<T = unknown> {
 			e.stopPropagation()
 
 			const isCustom = this.isCustomEditor(cell.colIndex)
+			// openTrigger 'manual': typing doesn't open the list — a combobox / autocomplete
+			// starts editing with the key in its input, a select (nothing to type into) ignores it
+			const isManualOpen = isDropdown && engine.getEffectiveOpenTrigger(engine.columns[cell.colIndex]) === 'manual'
+			if (isManualOpen && this.getDropdownEditorType(cell.colIndex) === 'select') return true
 
 			this.pipeline.dispatch({
 				type: 'startEdit',
 				target: cell,
 				initialSearchQuery: e.key
 			})
-			if (isDropdown) {
+			if (isDropdown && !isManualOpen) {
 				this.pipeline.dispatch({ type: 'openDropdown' })
 			} else if (isCustom) {
 				this.pipeline.dispatch({ type: 'openCustomEditor', target: cell })

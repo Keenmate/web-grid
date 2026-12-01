@@ -10,6 +10,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 A major: the callback, event and item API below is breaking, so
 `^1.x` consumers (web-grid-showcase `^1.0.0`) must not auto-pull it.
 
+### Changed — BREAKING: `open-dropdown-on-focus` → `open-trigger` = `focus | typing | manual` (rulebook D-NC-27) (2026-12-01)
+- The boolean `shouldOpenDropdownOnFocus` / `open-dropdown-on-focus` is replaced by `openTrigger` / `open-trigger`, the
+  same name and values as web-multiselect / web-daterangepicker, grid-wide and per column (`column.openTrigger` wins, like
+  `editTrigger` / `dropdownToggleVisibility`). No alias. `focus` (default) = the old `true`: focusing a dropdown cell
+  opens its list; `typing` = the old `false`: focus doesn't, typing in the cell opens it filtered (the `excel` preset;
+  `input-matrix` sets `focus`); `manual` (new) = only deliberate acts — Alt+↓, F2, Space, Enter (with
+  `open-dropdown-on-enter`, unchanged), the `edit-trigger` gesture, the ▼ toggle. With `manual`, typed text stays in a
+  combobox / autocomplete input (Alt+↓ then opens the list filtered by it) and a typed key on a select is ignored.
+- Added: Alt+↓ on a dropdown cell opens its list in every mode (Excel); plain ↓ still moves to the next row.
+
 ### Fixed — a column `field` with markup / selector characters (`"`, `<`, `]`, `'`) (2026-12-01)
 - Every `data-field="…"` the grid renders (headers, resize handles, cells, editors, displays) is now HTML-escaped, and every
   `[data-field="…"]` lookup goes through `CSS.escape` — a field like `a"b` broke the markup / threw in `querySelector`

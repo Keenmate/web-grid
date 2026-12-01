@@ -120,18 +120,19 @@ function executeFocusCell(ctx: ExecutorContext, action: FocusCellAction): GridAc
 	// Update fill handle position for the newly focused cell
 	updateFillHandle(ctx)
 
-	// Auto-open dropdown if shouldOpenDropdownOnFocus is true
+	// Auto-open the dropdown when the effective openTrigger is 'focus' (typing / manual: not on focus)
 	const editorType = column.editor
 	const isDropdownEditor = editorType === 'select' || editorType === 'combobox' || editorType === 'autocomplete'
 	const isNavigateMode = effectiveTrigger === 'navigate'
-	if (isAlwaysEditMode && ctx[GRID_ENGINE].shouldOpenDropdownOnFocus && !ctx.dropdown.justSelected) {
+	const isOpenOnFocus = ctx[GRID_ENGINE].getEffectiveOpenTrigger(column) === 'focus'
+	if (isAlwaysEditMode && isOpenOnFocus && !ctx.dropdown.justSelected) {
 		if (isDropdownEditor) {
 			return [{ type: 'openDropdown' }]
 		}
 	}
 	// Navigate mode: don't check justSelected - we're moving to a different cell,
 	// so the dropdown should open even after a Tab-select from the previous cell
-	if (isNavigateMode && ctx[GRID_ENGINE].shouldOpenDropdownOnFocus) {
+	if (isNavigateMode && isOpenOnFocus) {
 		if (isDropdownEditor) {
 			return [
 				{ type: 'startEdit', target: { rowIndex, colIndex } },

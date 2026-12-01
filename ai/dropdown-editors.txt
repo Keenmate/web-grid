@@ -216,8 +216,17 @@ Grid-level dropdown settings (set on the grid element, overridable per-column):
     'always' shows it permanently; 'on-focus' shows it on hover/focus.
     Per-column override: column.dropdownToggleVisibility
 
-  shouldOpenDropdownOnFocus   boolean (default: false)
-    When true, the dropdown opens automatically when a cell is focused.
+  openTrigger   'focus' | 'typing' | 'manual' (default: 'focus'; attribute open-trigger)
+    What opens the list of a dropdown cell -- the same name / values as
+    web-multiselect / web-daterangepicker.
+      'focus'  -- focusing the cell opens it (Tab / arrows / a click into it).
+      'typing' -- focus doesn't; typing in the cell opens it filtered.
+      'manual' -- only deliberate acts: Alt+Down, F2, Space, Enter (with
+                  shouldOpenDropdownOnEnter), the editTrigger gesture
+                  (double-click / click), the toggle. Typed text stays in a
+                  combobox / autocomplete input (Alt+Down then opens the list
+                  filtered by it); a typed key on a select is ignored.
+    Per-column override: column.openTrigger
 
   shouldOpenDropdownOnEnter   boolean (default: false)
     When true, pressing Enter opens the dropdown instead of moving down.
@@ -462,9 +471,9 @@ GRID MODE DEFAULTS FOR DROPDOWNS
 
 Grid modes set different defaults for dropdown behavior:
 
-  read-only      dropdownToggleVisibility: 'on-focus', shouldOpenDropdownOnFocus: false
-  excel          dropdownToggleVisibility: 'always',  shouldOpenDropdownOnFocus: false
-  input-matrix   dropdownToggleVisibility: 'always',  shouldOpenDropdownOnFocus: true
+  read-only      dropdownToggleVisibility: 'on-focus'
+  excel          dropdownToggleVisibility: 'always',  openTrigger: 'typing'
+  input-matrix   dropdownToggleVisibility: 'always',  openTrigger: 'focus'
 
 In input-matrix mode, dropdown cells auto-open when focused, making it
 behave like a form. In excel mode, toggles are always visible but require

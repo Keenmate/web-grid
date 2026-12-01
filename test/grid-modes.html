@@ -35,10 +35,10 @@
 		 *                  cellSelectionMode='click'
 		 *   excel        — isEditingEnabled=true, editTrigger='navigate',
 		 *                  dropdownToggleVisibility='always',
-		 *                  shouldOpenDropdownOnFocus=false, cellSelectionMode='click'
+		 *                  openTrigger='typing', cellSelectionMode='click'
 		 *   input-matrix — isEditingEnabled=true, editTrigger='always',
 		 *                  dropdownToggleVisibility='always',
-		 *                  shouldOpenDropdownOnFocus=true, cellSelectionMode='shift'
+		 *                  openTrigger='focus', cellSelectionMode='shift'
 		 *
 		 * After each mode switch the fixture reads the resolved properties back off
 		 * the grid and writes them to [data-testid="resolved"] so the spec can verify
@@ -79,7 +79,7 @@
 				`editTrigger=${grid.editTrigger}`,
 				`cellSelectionMode=${grid.cellSelectionMode}`,
 				`dropdownToggleVisibility=${grid.dropdownToggleVisibility}`,
-				`shouldOpenDropdownOnFocus=${grid.shouldOpenDropdownOnFocus}`
+				`openTrigger=${grid.openTrigger}`
 			].join(' | ')
 		}
 

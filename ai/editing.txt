@@ -45,9 +45,12 @@ dropdownToggleVisibility (ToggleVisibility, default: 'on-focus')
     'always'   -- Always visible in every cell.
     'on-focus'  -- Only visible when the cell is focused.
 
-shouldOpenDropdownOnFocus (boolean, default: false)
-  When true, the dropdown opens automatically as soon as the cell is focused.
-  Typically used with editTrigger='always' in input-matrix mode.
+openTrigger ('focus' | 'typing' | 'manual', default: 'focus'; attribute open-trigger)
+  What opens the list of a dropdown cell (a column's own openTrigger wins):
+    'focus'  -- focusing the cell opens it.
+    'typing' -- focus doesn't; typing in the cell opens it filtered.
+    'manual' -- only deliberate acts: Alt+Down, F2, Space, Enter (with
+                shouldOpenDropdownOnEnter), the editTrigger gesture, the toggle.
 
 shouldOpenDropdownOnEnter (boolean, default: false)
   Controls Enter key behavior for dropdown cells:
@@ -67,15 +70,15 @@ properties can still be overridden after setting mode.
 
 mode='read-only'
   isEditingEnabled=false, cellSelectionMode='click',
-  dropdownToggleVisibility='on-focus', shouldOpenDropdownOnFocus=false
+  dropdownToggleVisibility='on-focus'
 
 mode='excel'
   isEditingEnabled=true, editTrigger='navigate', cellSelectionMode='click',
-  dropdownToggleVisibility='always', shouldOpenDropdownOnFocus=false
+  dropdownToggleVisibility='always', openTrigger='typing'
 
 mode='input-matrix'
   isEditingEnabled=true, editTrigger='always', cellSelectionMode='shift',
-  dropdownToggleVisibility='always', shouldOpenDropdownOnFocus=true
+  dropdownToggleVisibility='always', openTrigger='focus'
 
 
 EDITOR TYPES
