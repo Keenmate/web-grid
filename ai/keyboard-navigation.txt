@@ -15,26 +15,44 @@ Arrow keys move one cell at a time. Other keys jump farther.
   Arrow Left      Move focus one column left (same row)
   Arrow Right     Move focus one column right (same row)
 
-  Tab             Move to next editable column. Wraps to first editable
-                  column of next row when at the end of a row.
-  Shift+Tab       Move to previous editable column. Wraps to last editable
-                  column of previous row when at the start of a row.
+  Tab / Shift+Tab Every editTrigger mode: LEAVE the grid to the next / previous
+                  focusable on the page. The grid is ONE tab stop (ARIA grid
+                  pattern, roving tabindex): only the active cell has
+                  tabindex="0" (the first cell before any focus), every other
+                  cell -1; Tab enters on it, the next Tab leaves. Arrows /
+                  Home / End / PageUp / PageDown / Ctrl/⌘+Home move the active
+                  cell and the tab stop. With an editor open, Tab / Shift+Tab
+                  commit and move to the next / previous editable column
+                  (wrapping rows) — see EDITING KEYS. Navigation is the same
+                  in every editTrigger mode (it only decides how an editor
+                  opens).
+
+  Controls inside cells (inline row actions, the actions-column
+  trigger, editors, renderCellCallback links / buttons) are
+  tabindex="-1", never tab stops:
+  Arrow Left      on a row's first cell: into the row-action cell(s);
+                  Arrow Right back, Up / Down along the actions column
+  Enter / F2      on a cell holding controls: focus its first control
+                  (renderCellCallback cells only when not editable)
+  Tab / Shift+Tab in a control: cycle the cell's controls
+  Escape          in a control: back to the cell (an always-on editor:
+                  after its dropdown is closed)
 
   Home            Move to first column in the current row
   End             Move to last column in the current row
-  Ctrl+Home       Move to first cell in the grid (row 0, column 0)
-  Ctrl+End        Move to last cell in the grid (last row, last column)
+  Ctrl/⌘+Home     Move to first cell in the grid (row 0, column 0)
+  Ctrl/⌘+End      Move to last cell in the grid (last row, last column)
 
   PageUp          Move up ~10 rows (same column)
   PageDown        Move down ~10 rows (same column)
-  Ctrl+PageUp     Move to first row (same column)
-  Ctrl+PageDown   Move to last row (same column)
+  Ctrl/⌘+PageUp   Move to first row (same column)
+  Ctrl/⌘+PageDown Move to last row (same column)
 
   Enter           Move to next row (same column). If Tab was used before
                   Enter, the column resets to where Tab traversal started
                   (Excel-like behavior).
 
-  Ctrl+G          Open "Go To Row" dialog for jumping to a specific row number
+  Ctrl/⌘+G        Open "Go To Row" dialog for jumping to a specific row number
 
   Shift+F10 / ContextMenu key
                   Open the cell context menu (contextMenu) on the focused
@@ -42,7 +60,7 @@ Arrow keys move one cell at a time. Other keys jump farther.
 
   Shift+Arrow     Grow / shrink a cell range from the focused cell (anchor
                   keeps focus). Shift+Home / Shift+End: to the row start / end.
-                  Ctrl+Shift+Arrow: to the data edge. Not in cellSelectionMode
+                  Ctrl/⌘+Shift+Arrow: to the data edge. Not in cellSelectionMode
                   'disabled'; while editing, Shift+Arrow selects editor text.
 
 Tab traversal tracks a "start column." When you Tab across columns and then
@@ -69,7 +87,7 @@ custom) and the grid's editTrigger setting.
                   edit and returns to navigate mode. If no dropdown is open,
                   first press cancels the edit. If not editing, clears focus.
   Delete          Clear cell content (sets value to null) for editable cells.
-  Ctrl+C          Copy focused cell value (or cell selection) to clipboard.
+  Ctrl/⌘+C        Copy focused cell value (or cell selection) to clipboard.
 
   Any printable   Start editing with that character as initial input. For
   character       text editors, the character replaces the cell value. For
@@ -90,7 +108,7 @@ ROW OPERATION KEYS
 ------------------
 These built-in keys operate on the currently focused row.
 
-  Ctrl+Delete     Run the `delete` built-in on the focused row: the row is
+  Ctrl/⌘+Delete   Run the `delete` built-in on the focused row: the row is
                   removed, then row-delete (twin: onRowDelete) reports it,
                   then the action event. Veto with beforeActionCallback:
 
@@ -141,9 +159,9 @@ Example:
 
   grid.rowShortcuts = [
     { shortcut: 'Delete', action: 'delete' },        // the grid removes the row
-    { shortcut: 'Ctrl+D', action: 'duplicate' },     // uses createDuplicateRowCallback if set
-    { shortcut: 'Ctrl+Up', action: 'move-up' },
-    { shortcut: 'Ctrl+Down', action: 'move-down' },
+    { shortcut: 'Mod+D', action: 'duplicate' },       // uses createDuplicateRowCallback if set
+    { shortcut: 'Mod+Up', action: 'move-up' },
+    { shortcut: 'Mod+Down', action: 'move-down' },
     {
       shortcut: 'Shift+F2',
       id: 'edit-details',
@@ -213,7 +231,7 @@ Example:
       onClick: ({ rows, controller }) => controller.removeRows(rows)
     },
     {
-      shortcut: 'Ctrl+E',
+      shortcut: 'Mod+E',
       id: 'export-selection',
       text: 'Export selection',
       onClick: (detail) => {
@@ -234,7 +252,7 @@ Range shortcuts are checked in two places:
    selection when no individual cell has focus)
 
 Built-in range keys (no rangeShortcuts needed):
-  Ctrl+C          Copy selected rows/columns/cells to clipboard as TSV
+  Ctrl/⌘+C        Copy selected rows/columns/cells to clipboard as TSV
   Escape          Clear the current selection
 
 
@@ -268,32 +286,38 @@ Example:
 
 KEY FORMAT
 ----------
-Key combination strings use '+' as a separator between modifiers and the
-main key. Case-insensitive for modifiers, case-insensitive matching for
-letters.
+The shortcut syntax is core's (@keenmate/web-components-core/actions:
+parseShortcut / matchesShortcut / formatShortcut) -- the same in every Keenmate
+component. A chord joins modifiers and one key with '+'; modifiers are
+case-insensitive, letters match case-insensitively.
 
 Modifiers:
-  Ctrl (or Control)
+  Mod               ⌘ (Command) on Apple platforms, Ctrl everywhere else --
+                    the one to use for app shortcuts ('Mod+D' = ⌘D on a Mac,
+                    Ctrl+D on Windows / Linux). Core decides the platform.
+  Ctrl (or Control) the literal Control key on EVERY platform (⌃ on a Mac --
+                    use it only when you really mean Control there)
   Shift
-  Alt
-  Meta (or Cmd, Command)
+  Alt (or Option)
+  Meta (or Cmd, Command)   the literal ⌘ / Windows key
+
+Key: a KeyboardEvent.key name ('Delete', 'F2', 'ArrowUp', 'Escape', a letter,
+'?'); aliases 'Up' / 'Down' / 'Left' / 'Right', 'Del', 'Esc', 'Space', 'Plus'.
 
 Examples:
   'Delete'          Delete key alone
-  'Ctrl+D'          Ctrl and D
-  'Ctrl+Alt+E'      Ctrl, Alt, and E
+  'Mod+D'           ⌘D on a Mac, Ctrl+D elsewhere
+  'Mod+Alt+E'       ⌥⌘E on a Mac, Ctrl+Alt+E elsewhere
   'Shift+F2'        Shift and F2
-  'Ctrl+Up'         Ctrl and Arrow Up (use 'ArrowUp' for the key name)
-  'Ctrl+Shift+Z'    Ctrl, Shift, and Z
+  'Mod+Shift+Z'     ⇧⌘Z on a Mac, Ctrl+Shift+Z elsewhere
+  'Ctrl+Alt+E'      Control + Alt + E on every platform (literal Ctrl)
 
-Note: The key name in the combo is matched against KeyboardEvent.key. For
-arrow keys, you can use either 'Up' or 'ArrowUp' since matching is done via
-e.key.toLowerCase(). The parsed combo stores the key as provided; matching
-compares lowercase versions.
-
-Under the hood, parseKeyCombo() splits on '+', identifies modifiers (ctrl,
-shift, alt, meta), and the remaining part becomes the key. matchesKeyCombo()
-checks that all modifier flags match and the key matches (case-insensitive).
+Modifiers must match exactly ('Mod+D' doesn't fire on Mod+Shift+D). The
+toolbar tooltips and the shortcuts help show the combo formatted for the
+platform (core formatShortcut: 'Ctrl+Shift+Del' on Windows, '⇧⌘⌦' on a Mac).
+On a focused cell a configured shortcut runs before the grid's own keys
+(arrows, F2, Delete, Ctrl/⌘+C / G / Delete, ...), so binding one of those
+replaces that built-in key for the grid.
 
 
 NAVIGATION BEHAVIOR BY EDIT MODE
@@ -309,7 +333,8 @@ NAVIGATE MODE (editTrigger: 'navigate')
 
   When not editing:
     - Arrow keys move focus between cells
-    - Tab/Shift+Tab move between editable cells only
+    - Tab/Shift+Tab leave the grid (one tab stop; Tab comes back to the
+      active cell)
     - Enter moves down (or starts edit for dropdown if configured)
     - F2 starts edit
     - Space toggles checkbox / opens dropdown / opens datepicker
@@ -359,7 +384,7 @@ BUTTON MODE (editTrigger: 'button')
 
 READ-ONLY (isEditingEnabled: false or preset: 'read-only')
   Navigation keys work normally (arrows, Tab, Home, End, PageUp, PageDown).
-  No editing keys function. Ctrl+C copies. Cell selection works if enabled.
+  No editing keys function. Ctrl/⌘+C copies. Cell selection works if enabled.
 
 
 EDITOR-SPECIFIC NAVIGATION
@@ -415,10 +440,10 @@ CUSTOM EDITOR:
 
 CLIPBOARD KEYS
 --------------
-  Ctrl+C          Copy focused cell, selected rows, selected columns, or
+  Ctrl/⌘+C        Copy focused cell, selected rows, selected columns, or
                   cell range to clipboard as TSV (tab-separated values).
                   Compatible with Excel paste.
-  Ctrl+V          Paste TSV data from clipboard into the grid starting at
+  Ctrl/⌘+V        Paste TSV data from clipboard into the grid starting at
                   the focused cell. Multi-cell paste supported. Every
                   editTrigger mode (Excel); inside an 'always' editor a
                   one-cell text is the editor's own paste.

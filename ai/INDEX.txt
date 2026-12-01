@@ -195,6 +195,8 @@ icons, window.components.icons, renderIconCallback, window.components.renderIcon
 renderLoadingCallback, window.components.renderLoadingCallback (loaders) -> callbacks-events.txt, styling-theming.txt
 renderOptionCallback -> dropdown-editors.txt, callbacks-events.txt
 Resize -> columns.txt
+responsive, responsiveCallback, container / breakpoint / device rules -> basic-setup.txt
+Mod (shortcut modifier: ⌘ on Apple, Ctrl elsewhere) -> keyboard-navigation.txt
 Row focus (focus-change) -> selection.txt
 Row locking -> row-locking.txt
 Row numbers -> columns.txt, basic-setup.txt

@@ -101,7 +101,7 @@ controller, element }):
                                     //   when there is no icon or isTextVisible is true
       icon?: string                 // icon HTML / emoji / SVG
       tooltip?: string              // tooltip description line (under the heading)
-      shortcut?: string             // key hint line in the tooltip (e.g. 'Ctrl+D'); also taken from a
+      shortcut?: string             // key hint line in the tooltip (e.g. 'Mod+D'); also taken from a
                                     //   rowShortcuts entry with the same id
       isDanger?: boolean            // destructive styling
       isDisabled?: boolean          // greyed out, not clickable
@@ -432,8 +432,9 @@ HeaderMenuContext<T>:
       isFrozen: boolean
       isTreeMode: boolean
       allColumns: Column<T>[]    // all columns including hidden
-      labels: GridLabels         // grid labels for i18n
-      controller, element        // non-enumerable
+      labels                     // core LabelsView: labels.text(key, params, { fallback }) / labels.html(…)
+      isReadonly, isDisabled     // the grid's state
+      controller, element        // non-enumerable (labels / isReadonly / isDisabled too)
     }
 
 Before-open hook (sync), same contract as the cell menu:
@@ -456,15 +457,15 @@ rowShortcuts are action items bound to a key, run on the focused /
 hovered row; `action` may name a row built-in:
 
     grid.rowShortcuts = [
-      { shortcut: 'Ctrl+D', action: 'duplicate' },
-      { shortcut: 'Ctrl+E', id: 'export', text: 'Export', onClick: ({ row }) => exportRow(row) }
+      { shortcut: 'Mod+D', action: 'duplicate' },
+      { shortcut: 'Mod+E', id: 'export', text: 'Export', onClick: ({ row }) => exportRow(row) }
     ]
 
 rangeShortcuts act on the selected rows / cell range (custom only),
 ctx = { rows, rowIndices, cellRange?, cells? }:
 
     grid.rangeShortcuts = [
-      { shortcut: 'Ctrl+Shift+E', id: 'export-sel', text: 'Export selection', onClick: ({ rows }) => exportRows(rows) }
+      { shortcut: 'Mod+Shift+E', id: 'export-sel', text: 'Export selection', onClick: ({ rows }) => exportRows(rows) }
     ]
 
 See keyboard-navigation.txt for details.

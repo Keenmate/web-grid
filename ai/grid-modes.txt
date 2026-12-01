@@ -41,13 +41,13 @@ Defaults applied:
 
 Use case: Display grids with copy support. Users can browse data,
 select cell ranges by clicking and dragging, and copy selections to
-clipboard with Ctrl+C.
+clipboard with Ctrl/⌘+C.
 
 Behavior:
 - No editing. Cells are never editable.
 - Arrow keys move the focused cell highlight between cells.
 - Click a cell to focus it; click+drag to select a range of cells.
-- Ctrl+C copies the selected cell range as TSV (Excel-compatible).
+- Ctrl/⌘+C copies the selected cell range as TSV (Excel-compatible).
 - Dropdown toggles appear only when a cell is focused (on-focus).
 - editTrigger="always" is not supported and logs a console warning.
 
@@ -95,7 +95,7 @@ Behavior:
   horizontal traversal).
 - Click+drag selects a rectangular cell range.
 - Delete clears the focused cell content.
-- Ctrl+C copies the selected range to clipboard.
+- Ctrl/⌘+C copies the selected range to clipboard.
 - Dropdown toggle buttons are always visible on dropdown columns.
 
 Common configuration:
@@ -184,7 +184,7 @@ Read-only preset:
   Home           Move focus to first cell in row
   End            Move focus to last cell in row
   PageUp/Down    Move focus up/down by visible page height
-  Ctrl+C         Copy selected cell range to clipboard
+  Ctrl/⌘+C       Copy selected cell range to clipboard
   No editing keys are active
 
 Excel preset (navigate state, not editing):
@@ -200,7 +200,7 @@ Excel preset (navigate state, not editing):
   Space          Toggle checkbox / open dropdown / start date edit
   Printable char Start editing with that character (replaces value)
   Escape         (no effect when not editing)
-  Ctrl+C         Copy selected range
+  Ctrl/⌘+C       Copy selected range
 
 Excel preset (editing state):
   Escape         Cancel edit, return to navigate state
@@ -228,7 +228,7 @@ cellSelectionMode = "click" (read-only, excel):
   Click+drag on cells to select a rectangular range.
   Click a single cell to focus it (clears any selection).
   Shift+Click extends the selection from the focused cell.
-  Ctrl+C copies the selection as TSV text.
+  Ctrl/⌘+C copies the selection as TSV text.
   Note: if editTrigger="click" conflicts with cellSelectionMode="click",
   cell selection takes priority. A console warning is logged.
 

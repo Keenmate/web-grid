@@ -140,7 +140,7 @@ The examples site and the e2e server run on the devkit (`@keenmate/web-component
 - `make dev` - Examples dev server with HMR (http://localhost:12600)
 - `make build` - Build the library package (incl. the Custom Elements Manifest)
 - `make build-examples` - Build the static examples site (dist-examples/)
-- `make package` - Build + copy README / ai into the package + npm pack
+- `make package` - Build + npm pack (the package's `prepack` copies the root `ai/` into `packages/web-grid/ai/`, `postpack` removes it again — edit only the root `ai/`)
 - `make publish-rc` / `make publish` - Release gates (check-release, e2e) + publish (Makefile.local)
 - `npx kmwc doctor` - Devkit + rulebook checks
 

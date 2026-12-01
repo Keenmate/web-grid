@@ -28,7 +28,7 @@ User interaction:
   - Click a sortable column header: sets that column as the sole sort (asc).
   - Click the same header again: toggles to desc.
   - Click the same header a third time: clears sorting.
-  - Ctrl+Click (or Cmd+Click) in multi mode: adds the column to the existing
+  - Ctrl/⌘+Click in multi mode: adds the column to the existing
     sort. If already sorted asc, toggles to desc. If already desc, removes it.
 
 When sorting changes (header click or a header-menu sort), the grid resets

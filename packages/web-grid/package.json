@@ -49,7 +49,8 @@
 		"test:watch": "vitest",
 		"test:ui": "vitest --ui",
 		"analyze": "cem analyze",
-		"prepack": "node -e \"const fs=require('fs');fs.rmSync('ai',{recursive:true,force:true});fs.cpSync('../../ai','ai',{recursive:true})\""
+		"prepack": "node -e \"const fs=require('fs');fs.rmSync('ai',{recursive:true,force:true});fs.cpSync('../../ai','ai',{recursive:true})\"",
+		"postpack": "node -e \"require('fs').rmSync('ai',{recursive:true,force:true})\""
 	},
 	"keywords": [
 		"grid",

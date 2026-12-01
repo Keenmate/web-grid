@@ -117,7 +117,13 @@ el.controller, and `controller` on every ctx / detail.
 ----------------------------------------------------------------------
 CONTEXTS
 ----------------------------------------------------------------------
-All extend GridContext<T> (controller + element, non-enumerable).
+All extend GridRenderContext<T> = GridContext<T> (controller + element) + the
+grid's render values: labels (core LabelsView: labels.text(key, params, { fallback }) /
+labels.html(key, params, { fallback }); fallback = this call's default for a key
+with no built-in entry), isReadonly, isDisabled — inherited, non-enumerable, read
+live. A change of labels / locale / translateCallback / the page-wide locale /
+isReadonly / disabled re-runs the rendered callbacks in place (same table;
+selection, active cell, editor, scroll kept). Event details extend GridContext<T>.
 
   RowDataContext<T>    { row }                    getIdCallback, getIsRowEditableCallback,
                                                   column.getIsEditableCallback
@@ -136,7 +142,7 @@ All extend GridContext<T> (controller + element, non-enumerable).
                                                   getValidationTooltipCallback
   RowLockContext<T>    RowContext + { lockInfo }  rowLocking.getCanEditLockedCallback
   OptionContext<T>     { option }                 editorOptions.get*Callback
-  OptionRenderContext<T>  { option, optionIndex, isFocused, isSelected, isDisabled }
+  OptionRenderContext<T>  { option, optionIndex, isFocused, isSelected, isOptionDisabled }
                                                   editorOptions.renderOptionCallback
   OptionSearchContext<T>  CellContext + { term, signal }
                                                   editorOptions.searchCallback

@@ -17,6 +17,19 @@ detail carries `controller` (the public GridController, also el.controller)
 and `element` (the <web-grid> host). Both are non-enumerable, so
 JSON.stringify / console.log show only the data.
 
+Every callback ctx (not event details) also carries the grid's render values
+(GridRenderContext, inherited + read live): labels (core LabelsView:
+ctx.labels.text(key, params, { fallback }) / .html(key, params, { fallback });
+fallback = this call's default text for a key with no built-in entry; instance
+labels / the page dictionary / translateCallback still win), isReadonly,
+isDisabled. A change of labels / locale / translateCallback / the page-wide
+locale / isReadonly / disabled re-runs the rendered callbacks (cells, tooltips,
+summary, pager labels, shortcuts help, chevrons, an open dropdown's options) in
+place — selection, active cell, editor and scroll are kept.
+
+    grid.renderCellCallback = ({ value, labels }) =>
+      value == null ? labels.html('messages.notSet', {}, { fallback: 'Not set' }) : null
+
     grid.getRowClassCallback = ({ rowIndex, controller }) =>
       controller.isRowDirty(rowIndex) ? 'row-dirty' : null
 
@@ -83,7 +96,7 @@ filter-change / onFilterChange
 row-delete / onRowDelete
   Detail: { rows, rowIndices }  (rowIndices = display indices before the removal)
   Fires AFTER the `delete` built-in removed rows (cell menu, row toolbar,
-  Ctrl+Delete). Veto with beforeActionCallback (return false for
+  Ctrl/⌘+Delete). Veto with beforeActionCallback (return false for
   action 'delete'). Programmatic removeRows / removeRow don't fire it.
 
 focus-change / onFocusChange
@@ -115,13 +128,13 @@ cell-selection-change / onCellSelectionChange
 
 row-selection-change / onRowSelectionChange
   Detail: { rows: T[], rowIndices: number[] }
-  Fires when the row selection changes: row-number click / Ctrl / Shift /
+  Fires when the row selection changes: row-number click / Ctrl/⌘ / Shift /
   drag, selectRow / selectRowRange / clearSelection, or rows cleared by a
   cell / column selection.
 
 column-selection-change / onColumnSelectionChange
   Detail: { fields: string[] }   (on-screen order)
-  Fires when the column selection changes: header click / Ctrl / Shift /
+  Fires when the column selection changes: header click / Ctrl/⌘ / Shift /
   drag, controller.selectColumn / selectColumnRange / clearColumnSelection,
   or columns cleared by another selection.
 
@@ -204,7 +217,7 @@ renderSummaryCallback
 
 renderLoadingCallback
   Signature: (ctx: LoaderRenderContext) => void | (() => void)
-  ctx: { component: 'web-grid', context: 'row' | 'search', containerElement, element, label }
+  ctx: { component: 'web-grid', context: 'row' | 'search', containerElement, element, label, labels, isReadonly, isDisabled }
   Draws the grid's loading states: 'row' = the infinite-scroll load-more row
   (label = ariaLabels.loading), 'search' = the autocomplete's async search (label =
   ariaLabels.searching). Fill ctx.containerElement (it already has role="status"
@@ -411,7 +424,8 @@ getGroupCallback
 
 renderOptionCallback
   Signature: (ctx: OptionRenderContext<T>) => string
-  ctx: { option, optionIndex, isFocused, isSelected, isDisabled }
+  ctx: { option, optionIndex, isFocused, isSelected, isOptionDisabled }
+  (ctx.isDisabled is the GRID's disabled state, not the option's.)
   Returns custom HTML for rendering an option in the dropdown.
 
 onSelect

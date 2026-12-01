@@ -173,6 +173,28 @@ overriding individual properties.
 For detailed preset documentation, see grid-modes.txt.
 
 
+RESPONSIVE RULES
+----------------
+Core 1.0.0 responsive rules set any input by device class, window width or the
+grid's OWN width -- page-wide (window.components.responsive), per tag
+(window.components['web-grid'].responsive) or per instance (el.responsive /
+responsive JSON attribute / responsiveCallback):
+
+  grid.responsive = {
+    device: { mobile: { pageSize: 10 } },                  // a phone
+    breakpoint: { mobile: { isRowNumbersShown: false } },  // window < 768px
+    container: { narrow: { menuPresentation: 'sheet' } },  // this grid < 480px
+  }
+
+container = the grid's own box: 'narrow' (< 480px), 'medium' (< 768px),
+'wide' (lines: CSS vars --base-container-narrow / --base-container-medium read
+at the grid), or a line of your own: '<N' (narrower than N px) / '>=N' (from
+N px up), e.g. container: { '<600': { isShortcutsHelpShown: false } }. Switches
+live when the grid's box crosses a line. Order within a map: breakpoint, then
+container, then device (later wins); instance > tag > page, key by key.
+Overrides never reflect to attributes.
+
+
 BROWSER SUPPORT
 ---------------
 Chrome/Edge 123+

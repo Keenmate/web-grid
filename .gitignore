@@ -5,8 +5,9 @@ node_modules/
 dist/
 docs/build/
 
-# README and ai docs copied to package dir during build (source is root)
-packages/web-grid/README.md
+# ai docs: the ONE source is the root ai/. packages/web-grid/ai/ exists only while npm packs
+# (prepack copies it, postpack removes it) — never edit it. packages/web-grid/README.md is the
+# package's own README (tracked), not a copy.
 packages/web-grid/ai/
 
 # IDE

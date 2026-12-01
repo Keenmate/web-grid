@@ -10,6 +10,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 A major: the callback, event and item API below is breaking, so
 `^1.x` consumers (web-grid-showcase `^1.0.0`) must not auto-pull it.
 
+### Fixed — the shipped `ai/*.txt` docs are complete again; one source (2026-12-01)
+- The package's `ai/` is copied from the root `ai/` at pack time, but several doc updates had gone into the gitignored
+  copy and never shipped: callback ctx `labels` / `isReadonly` / `isDisabled` (`GridRenderContext`, incl.
+  `ctx.labels.text(key, params, { fallback })`), `isOptionDisabled` on the option render ctx, the loader ctx's render
+  values, the one-tab-stop keyboard model. All are in the root `ai/` now; `postpack` deletes the package copy again
+  so there's nothing to edit by mistake (`.gitignore` / CLAUDE.md say the root is the source).
+- `ai/keyboard-navigation.txt` KEY FORMAT is core's shortcut syntax: `Mod` (⌘ on Apple, Ctrl elsewhere) for app
+  shortcuts, `Ctrl` = the literal Control key; a configured shortcut runs before the grid's own keys.
+
 ### Changed — BREAKING: `open-dropdown-on-focus` → `open-trigger` = `focus | typing | manual` (rulebook D-NC-27) (2026-12-01)
 - The boolean `shouldOpenDropdownOnFocus` / `open-dropdown-on-focus` is replaced by `openTrigger` / `open-trigger`, the
   same name and values as web-multiselect / web-daterangepicker, grid-wide and per column (`column.openTrigger` wins, like

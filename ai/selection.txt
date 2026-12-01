@@ -17,7 +17,7 @@ Prerequisite:
 
 Interaction patterns:
   Click row number         - Select single row (replaces previous selection)
-  Ctrl+Click row number    - Toggle row in/out of selection (non-contiguous)
+  Ctrl/⌘+Click row number  - Toggle row in/out of selection (non-contiguous)
   Shift+Click row number   - Select range from last selected to clicked row
   Click+Drag row numbers   - Drag to select contiguous range (5px threshold)
   Escape                   - Clear row selection
@@ -75,7 +75,7 @@ Keyboard (any mode but 'none', cell focused, not editing):
   Shift+Arrow          grow / shrink the range by one cell from the focused cell
                        (the anchor keeps focus; crossing it flips the range)
   Shift+Home / End     to the start / end of the row
-  Ctrl+Shift+Arrow     to the data edge (first / last row or column)
+  Ctrl/⌘+Shift+Arrow   to the data edge (first / last row or column)
   While editing, Shift+Arrow selects text in the editor instead.
 
 Property:
@@ -103,7 +103,7 @@ Interaction patterns (cellSelectionMode = 'click'):
   Escape during drag       - Cancel selection, restore focus to start cell
   Return to start cell     - Cancel selection, restore focus
   Escape after selection   - Clear cell selection
-  Ctrl+C                   - Copy selected cells to clipboard
+  Ctrl/⌘+C                 - Copy selected cells to clipboard
 
 Interaction patterns (cellSelectionMode = 'shift'):
   Shift+Click              - Select range from last clicked cell to current
@@ -164,17 +164,17 @@ Grid mode defaults for cellSelectionMode:
 COLUMN SELECTION
 ----------------
 Columns are selected by clicking column headers. Supports multi-column selection
-with Ctrl and Shift modifiers, plus drag-to-select.
+with Ctrl/⌘ and Shift modifiers, plus drag-to-select.
 
 When isColumnReorderAllowed is true:
   Plain click on header    - Starts column reorder drag (NOT selection)
-  Ctrl+Click on header     - Toggle column selection
+  Ctrl/⌘+Click on header   - Toggle column selection
   Shift+Click on header    - Range selection from last to current
   Shift+Drag on header     - Drag to select range of columns
 
 When isColumnReorderAllowed is false:
   Click on header          - Select single column (replace)
-  Ctrl+Click on header     - Toggle column selection
+  Ctrl/⌘+Click on header   - Toggle column selection
   Shift+Click on header    - Range selection from last to current
   Click+Drag on header     - Drag to select range of columns
 
@@ -205,7 +205,7 @@ not on-screen positions; hidden columns are ignored:
   grid.controller.isColumnSelected(colIndex) -> boolean
 
 Copying selected columns (all rows as TSV, respecting shouldCopyWithHeaders)
-is available through Ctrl+C.
+is available through Ctrl/⌘+C.
 
 Visual feedback:
   Selected column headers get the CSS class: wg__header--selected
@@ -274,8 +274,8 @@ Format:
   Columns separated by tab (\t), rows separated by newline (\n).
   If shouldCopyWithHeaders is true, the first line contains column titles.
 
-Built-in Ctrl+C behavior:
-  When a selection exists and the container is focused, Ctrl+C copies:
+Built-in Ctrl/⌘+C behavior:
+  When a selection exists and the container is focused, Ctrl/⌘+C copies:
     1. Cell range selection -> copyCellSelectionToClipboard()
     2. Column selection     -> all rows of the selected columns
     3. Row selection        -> copySelectedRowsToClipboard()
@@ -288,7 +288,7 @@ shouldCopyWithHeaders property:
 
   When true, the first TSV row is column titles. Applies to all copy methods:
   copySelectedRowsToClipboard(), copyCellSelectionToClipboard(), and
-  Ctrl+C on a column selection.
+  Ctrl/⌘+C on a column selection.
 
   Example output (shouldCopyWithHeaders = true):
     Name\tAge\tEmail
@@ -301,7 +301,7 @@ shouldCopyWithHeaders property:
 
 Per-column getCopyValueCallback:
   The text written to the clipboard for a cell (ctx = the cell ctx).
-  Currently applied only when copying a SINGLE focused cell via Ctrl+C.
+  Currently applied only when copying a SINGLE focused cell via Ctrl/⌘+C.
   NOT applied by the bulk copy methods (copySelectedRowsToClipboard, etc.).
 
   column definition:
@@ -328,7 +328,7 @@ Property:
 
 GridRangeShortcut type (an action item bound to a key; custom only):
   {
-    shortcut: string       // e.g., "Delete", "Ctrl+E", "Shift+F2"
+    shortcut: string       // e.g., "Delete", "Mod+E", "Shift+F2" (Mod = ⌘ / Ctrl)
     id?: string            // Identifies the shortcut (reported in the action event)
     text?: string          // Label
     onClick?: (detail) => void | Promise<void>   // detail = ctx + action fields
@@ -366,7 +366,7 @@ Range shortcuts are checked in TWO places:
 
 Built-in keyboard shortcuts (always active, no configuration needed):
   Escape    - Clear selection (cell range > column > row priority)
-  Ctrl+C    - Copy selection to clipboard
+  Ctrl/⌘+C  - Copy selection to clipboard
 
 Example:
   grid.rangeShortcuts = [
@@ -380,7 +380,7 @@ Example:
       }
     },
     {
-      shortcut: 'Ctrl+E',
+      shortcut: 'Mod+E',
       id: 'export-selection',
       text: 'Export selection',
       onClick: (detail) => {
