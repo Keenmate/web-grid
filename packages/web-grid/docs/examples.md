@@ -43,7 +43,7 @@ make dev
 ### Sortable grid
 
 ```javascript
-grid.sortMode = 'multiple'              // or 'single'; click headers to sort, Ctrl+click to add
+grid.sortMode = 'multiple'              // or 'single'; click headers to sort, Ctrl/⌘+click to add
 ```
 
 See [`examples-sorting-paging.html`](../../../examples-sorting-paging.html).
@@ -353,12 +353,12 @@ grid.addEventListener('data-request', async (e) => {
 ```javascript
 grid.rowShortcuts = [
   {
-    shortcut: 'Ctrl+S',
+    shortcut: 'Mod+S',           // ⌘S on a Mac, Ctrl+S elsewhere
     id: 'save',
     text: 'Save row',
     onClick: ({ row, rowIndex }) => saveRow(row)
   },
-  { shortcut: 'Ctrl+D', action: 'duplicate' }    // a row built-in
+  { shortcut: 'Mod+D', action: 'duplicate' }     // a row built-in
 ]
 grid.isShortcutsHelpShown = true    // shows help icon top-right
 ```

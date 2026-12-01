@@ -171,7 +171,7 @@ Toolbar buttons, context-menu items and shortcuts share one shape (web-component
 | `text` / `getTextCallback(ctx)` | Label. On icon toolbar buttons: the accessible name + tooltip heading (shown only without an `icon` or with `isTextVisible`) |
 | `icon` / `getIconCallback(ctx)` | Icon, core `renderIcon` (see [Icons](#icons)): markup (`'<svg …>'`) as is, a built-in name (`'delete'` → the `--base-icon-delete` glyph in `currentColor`), `renderIconCallback`, icon-font classes (`'fa-solid fa-trash'`), anything else (an emoji) as text |
 | `tooltip` / `getTooltipCallback(ctx)` | Tooltip description |
-| `shortcut` | Key hint (`'Ctrl+D'`); the binding on `rowShortcuts` / `rangeShortcuts` |
+| `shortcut` | Key hint (`'Mod+D'` — ⌘ on Apple, Ctrl elsewhere); the binding on `rowShortcuts` / `rangeShortcuts` |
 | `isDanger` | Destructive styling |
 | `isDisabled` / `getIsDisabledCallback(ctx)` | Greyed out |
 | `isVisible` / `getIsVisibleCallback(ctx)` | Default `true` |
@@ -296,7 +296,7 @@ Both menus are the shared Keenmate menu (core `openMenu()`, `@keenmate/web-compo
 
 | Property | Type | Default | Description |
 |---|---|---|---|
-| `cellSelectionMode` | `CellSelectionMode` | `'click'` | `'disabled'`, `'click'` (drag; Shift+click extends from the focused cell), `'shift'` (Shift+click twice). Except `'disabled'`: Shift+Arrow / Shift+Home/End / Ctrl+Shift+Arrow grow the range from the focused cell |
+| `cellSelectionMode` | `CellSelectionMode` | `'click'` | `'disabled'`, `'click'` (drag; Shift+click extends from the focused cell), `'shift'` (Shift+click twice). Except `'disabled'`: Shift+Arrow / Shift+Home/End / Ctrl/⌘+Shift+Arrow grow the range from the focused cell |
 | `shouldCopyWithHeaders` | `boolean` | `false` | Include column headers when copying cell selection to clipboard |
 
 ### Keyboard shortcuts
@@ -496,6 +496,32 @@ window.components.icons = { 'web-grid.duplicate': 'fa-regular fa-copy' }        
 ```js
 grid.renderIconCallback = (name) => name.startsWith('lucide-') ? `<svg class="${name}"><use href="#${name}"/></svg>` : null
 ```
+
+### Responsive rules
+
+Core's responsive rules (`@keenmate/web-components-core` 1.0.0) apply a partial config of inputs by device class,
+window width or the grid's own width — page-wide (`window.components.responsive`), per tag
+(`window.components['web-grid'].responsive`) or per instance (`el.responsive`, the `responsive` JSON attribute,
+`responsiveCallback`):
+
+```js
+grid.responsive = {
+  device: { mobile: { pageSize: 10 } },                    // a phone
+  breakpoint: { mobile: { isRowNumbersShown: false } },    // a window narrower than 768px
+  container: { narrow: { menuPresentation: 'sheet' } },    // this grid narrower than 480px
+}
+```
+
+- **`container`** is keyed by the grid's OWN width (a grid in a sidebar is narrow on a wide monitor): `narrow`
+  (< 480px) · `medium` (< 768px) · `wide`. The lines are the CSS variables `--base-container-narrow` /
+  `--base-container-medium`, read at the grid — set them on `:root`, a section or one grid. A line of your own without
+  moving the shared ones: `'<N'` applies while the grid is narrower than N px, `'>=N'` from N px up
+  (`container: { '<600': { isShortcutsHelpShown: false } }`); every matching key applies, the tightest wins. It
+  switches live when the grid's box crosses a line.
+- Within one map the breakpoint entry applies first, then container, then device (a later axis wins); the instance
+  beats the tag beats the page, key by key; an instance `responsiveCallback = () => null` ignores the page rules.
+  `responsiveCallback(ctx)` gets `ctx.deviceClass`, `ctx.container`, `ctx.width`.
+- Overrides never reflect to attributes; `el.pageSize` etc. read the effective value.
 
 ### Experimental: new empty row
 
@@ -813,7 +839,7 @@ Every grid-level callback is a property-only input (no attribute): assigning any
 | `cell-edit-cancel` | `onCellEditCancel` | A cell edit was cancelled. `{ row, rowIndex, field }` |
 | `validation-error` | `onValidationError` | `validateCallback` rejected a value. `{ row, rowIndex, field, error, source: 'edit' \| 'paste' }` |
 | `focus-change` | `onFocusChange` | The focused row changed. `{ row, rowIndex, oldRowIndex }` |
-| `row-delete` | `onRowDelete` | The `delete` built-in removed rows (menu / toolbar / Ctrl+Delete) — after the fact; veto with `beforeActionCallback`. `{ rows, rowIndices }` |
+| `row-delete` | `onRowDelete` | The `delete` built-in removed rows (menu / toolbar / Ctrl/⌘+Delete) — after the fact; veto with `beforeActionCallback`. `{ rows, rowIndices }` |
 | `cell-selection-change` | `onCellSelectionChange` | The selected cell range changed. `{ range, cellCount, fields, rows }` — `range.startColIndex` / `endColIndex` are on-screen (visual) positions, not `columns` indices; `fields` = the range's columns in on-screen order; `rows` = the row objects in the range. Cleared: `{ range: null, cellCount: 0, fields: [], rows: [] }` |
 | `row-selection-change` | `onRowSelectionChange` | The row selection changed (row numbers, `selectRow` / `selectRowRange` / `clearSelection`, or cleared by another selection). `{ rows, rowIndices }` |
 | `column-selection-change` | `onColumnSelectionChange` | The column selection changed (headers, `controller.selectColumn` / `selectColumnRange` / `clearColumnSelection`, or cleared by another selection). `{ fields }` (on-screen order) |
@@ -874,20 +900,22 @@ Every selection output lists entries in **on-screen order** and identifies a col
 
 ```javascript
 grid.rowShortcuts = [
-  { shortcut: 'Ctrl+D', action: 'duplicate' },               // a row built-in
+  { shortcut: 'Mod+D', action: 'duplicate' },                // a row built-in; Mod = ⌘ / Ctrl
   { shortcut: 'F2', id: 'details', text: 'Details', onClick: ({ row }) => openDetails(row) },
-  { shortcut: 'Ctrl+L', id: 'lock', text: 'Lock', getIsDisabledCallback: ({ row }) => row.locked }
+  { shortcut: 'Mod+L', id: 'lock', text: 'Lock', getIsDisabledCallback: ({ row }) => row.locked }
 ]
 grid.rangeShortcuts = [
-  { shortcut: 'Ctrl+E', id: 'export', text: 'Export selection', onClick: ({ rows }) => exportRows(rows) }
+  { shortcut: 'Mod+E', id: 'export', text: 'Export selection', onClick: ({ rows }) => exportRows(rows) }
 ]
 ```
 
 Row shortcuts run on the focused / hovered row with the cell ctx; range shortcuts on the selected rows / cell range with `{ rows, rowIndices, cellRange?, cells? }` (custom items only). Both fire `action` with `source: 'keyboard'`. A toolbar item with the same `id` shows the shortcut in its tooltip.
 
-The syntax is core's (`@keenmate/web-components-core/actions`): modifiers `Ctrl`, `Shift`, `Alt` / `Option`,
-`Meta` / `Cmd`, and `Mod` = ⌘ on Apple platforms, Ctrl elsewhere (`'Mod+D'`). The tooltip and the shortcuts
-help show it formatted for the platform (`Ctrl+Shift+Del`, Apple `⇧⌘D`).
+The syntax is core's (`@keenmate/web-components-core/actions`): modifiers `Mod`, `Ctrl`, `Shift`, `Alt` / `Option`,
+`Meta` / `Cmd`. **Use `Mod` for app shortcuts** — ⌘ on Apple platforms, Ctrl elsewhere (`'Mod+D'`); `Ctrl` is the
+literal Control key on every platform (⌃ on a Mac). The tooltip and the shortcuts help show it formatted for the
+platform (`Ctrl+Shift+Del`, Apple `⇧⌘⌦`). A configured shortcut runs before the grid's own keys on a focused cell.
+The grid's built-in keys (Ctrl / ⌘ + C / G / Delete / Home / End, Ctrl / ⌘ + click, …) take either modifier.
 
 ## Paste API
 
@@ -1036,7 +1064,7 @@ grid.labels = {
   // Row locking
   'tooltips.rowLocked': 'This row is locked',
   'tooltips.rowLockedBy': 'Locked by {ctx.lockedBy}',
-  // Go-to-row dialog (Ctrl/Cmd+G)
+  // Go-to-row dialog (Ctrl/⌘+G)
   'labels.goToRow': 'Go to row (1-{ctx.max}):',
   'buttons.go': 'Go',
   'buttons.cancel': 'Cancel',

@@ -2119,7 +2119,7 @@
               },
               "default": "false",
               "attribute": "show-row-numbers",
-              "description": "Show the row-number column (a click / Ctrl / Shift / drag on it selects rows). Default: `false`."
+              "description": "Show the row-number column (a click / Ctrl/⌘ / Shift / drag on it selects rows). Default: `false`."
             },
             {
               "kind": "field",
@@ -2305,7 +2305,7 @@
               },
               "default": "'none'",
               "attribute": "sort-mode",
-              "description": "Header-click sorting. Default: `none`.\n\n- `none` — sorting off\n- `single` — one sorted column at a time\n- `multiple` — several sorted columns (Ctrl+click adds a column)"
+              "description": "Header-click sorting. Default: `none`.\n\n- `none` — sorting off\n- `single` — one sorted column at a time\n- `multiple` — several sorted columns (Ctrl/⌘+click adds a column)"
             },
             {
               "kind": "field",
@@ -3532,7 +3532,7 @@
                 "text": "boolean"
               },
               "default": "false",
-              "description": "Show the row-number column (a click / Ctrl / Shift / drag on it selects rows). Default: `false`."
+              "description": "Show the row-number column (a click / Ctrl/⌘ / Shift / drag on it selects rows). Default: `false`."
             },
             {
               "name": "show-dirty-indicator",
@@ -3684,7 +3684,7 @@
                 "text": "'none' | 'single' | 'multiple'"
               },
               "default": "'none'",
-              "description": "Header-click sorting. Default: `none`.\n\n- `none` — sorting off\n- `single` — one sorted column at a time\n- `multiple` — several sorted columns (Ctrl+click adds a column)"
+              "description": "Header-click sorting. Default: `none`.\n\n- `none` — sorting off\n- `single` — one sorted column at a time\n- `multiple` — several sorted columns (Ctrl/⌘+click adds a column)"
             },
             {
               "name": "storage-key",
@@ -4089,7 +4089,7 @@
             },
             {
               "name": "row-delete",
-              "description": "The `delete` built-in removed rows (cell menu / row toolbar / Ctrl+Delete) — after the fact; veto it with `beforeActionCallback`. Programmatic `removeRows` / `removeRow` do not fire it. `detail`: `{ rows, rowIndices }` (indices before the removal). Twin: `onRowDelete(detail)`."
+              "description": "The `delete` built-in removed rows (cell menu / row toolbar / Ctrl/⌘+Delete) — after the fact; veto it with `beforeActionCallback`. Programmatic `removeRows` / `removeRow` do not fire it. `detail`: `{ rows, rowIndices }` (indices before the removal). Twin: `onRowDelete(detail)`."
             },
             {
               "name": "cell-selection-change",
@@ -4097,11 +4097,11 @@
             },
             {
               "name": "row-selection-change",
-              "description": "The row selection changed (row-number click / Ctrl / Shift / drag, `selectRow` / `selectRowRange` / `clearSelection`, or cleared by another selection) — once per gesture / API call, only on a real change. `detail`: `{ rows, rowIndices }` (display order). Twin: `onRowSelectionChange(detail)`."
+              "description": "The row selection changed (row-number click / Ctrl/⌘ / Shift / drag, `selectRow` / `selectRowRange` / `clearSelection`, or cleared by another selection) — once per gesture / API call, only on a real change. `detail`: `{ rows, rowIndices }` (display order). Twin: `onRowSelectionChange(detail)`."
             },
             {
               "name": "column-selection-change",
-              "description": "The column selection changed (header click / Ctrl / Shift / drag, `selectColumn` / `selectColumnRange` / `clearColumnSelection`, or cleared by another selection) — once per gesture / API call, only on a real change. `detail`: `{ fields }` (on-screen order). Twin: `onColumnSelectionChange(detail)`."
+              "description": "The column selection changed (header click / Ctrl/⌘ / Shift / drag, `selectColumn` / `selectColumnRange` / `clearColumnSelection`, or cleared by another selection) — once per gesture / API call, only on a real change. `detail`: `{ fields }` (on-screen order). Twin: `onColumnSelectionChange(detail)`."
             },
             {
               "name": "data-request",

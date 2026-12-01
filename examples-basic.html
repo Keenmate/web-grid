@@ -36,7 +36,7 @@
         <p class="mt-1">
             <strong>Current Sort:</strong>
             <span id="sortState" class="muted">No sorting applied</span><br>
-            <small class="muted">Click column header to sort. Ctrl+Click to add columns (cascading sort).</small>
+            <small class="muted">Click column header to sort. Ctrl/⌘+Click to add columns (cascading sort).</small>
         </p>
 
         <p>
@@ -63,10 +63,10 @@
             <div>
                 <h3>Jump Navigation</h3>
                 <ul>
-                    <li><code>Ctrl+Home</code> - First cell in grid</li>
-                    <li><code>Ctrl+End</code> - Last cell in grid</li>
-                    <li><code>Ctrl+PageUp</code> - First cell in column</li>
-                    <li><code>Ctrl+PageDown</code> - Last cell in column</li>
+                    <li><code>Ctrl/⌘+Home</code> - First cell in grid</li>
+                    <li><code>Ctrl/⌘+End</code> - Last cell in grid</li>
+                    <li><code>Ctrl/⌘+PageUp</code> - First cell in column</li>
+                    <li><code>Ctrl/⌘+PageDown</code> - Last cell in column</li>
                 </ul>
             </div>
         </div>
@@ -391,7 +391,7 @@
         return null
     }
 
-    // Ctrl+Delete runs the `delete` built-in: confirm first (veto), the grid removes the row
+    // Ctrl/⌘+Delete runs the `delete` built-in: confirm first (veto), the grid removes the row
     grid.beforeActionCallback = ({ action, row }) => action !== 'delete' || confirm(`Delete ${row.name}?`)
     grid.onRowDelete = ({ rows }) => console.log('deleted', rows.map(r => r.name))
 

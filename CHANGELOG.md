@@ -10,6 +10,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 A major: the callback, event and item API below is breaking, so
 `^1.x` consumers (web-grid-showcase `^1.0.0`) must not auto-pull it.
 
+### Docs — shortcuts as `Mod+…`, built-in keys as Ctrl / ⌘, accessibility corrections, responsive `container` (2026-12-01)
+- App shortcut examples (usage, examples, accessibility, the shortcuts / selection example pages, `shortcut` JSDoc) use
+  core's `Mod+…` (⌘ on Apple, Ctrl elsewhere) — `Ctrl+…` is the literal Control key, ⌃ on a Mac. The grid's built-in
+  keys (Ctrl / ⌘ + C / V / G / Delete / Home / End / click, …) are written "Ctrl / ⌘": they always took either.
+  The shortcuts example moves rows with `Mod+Alt+↑ / ↓` (⌘M minimizes the window on a Mac).
+- `docs/accessibility.md`: Ctrl / ⌘ + Delete really deletes the row (the `delete` built-in; `row-delete` reports it
+  after the fact, `beforeActionCallback` vetoes) — it said the grid only fires an event; no Ctrl + A select-all row (not
+  a grid key); tree expand / collapse is Ctrl / ⌘ + → / ← (plain arrows move between cells).
+- README, release notes, usage ("Responsive rules") and `ai/basic-setup.txt` cover core 1.0.0's `container` axis: the
+  grid's own width — `narrow` / `medium` / `wide` (`--base-container-narrow` / `-medium`) and lines of your own
+  (`'<N'` / `'>=N'`). Release notes: the phone sheets' ✕ follows `icons`.
+
 ### Fixed — the shipped `ai/*.txt` docs are complete again; one source (2026-12-01)
 - The package's `ai/` is copied from the root `ai/` at pack time, but several doc updates had gone into the gitignored
   copy and never shipped: callback ctx `labels` / `isReadonly` / `isDisabled` (`GridRenderContext`, incl.

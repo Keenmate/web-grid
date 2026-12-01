@@ -7,7 +7,7 @@
         <p>Each row carries a <code>path</code> like <code>"1.2.3"</code>. Levels and parent paths are derived automatically; provide <code>levelMember</code> / <code>parentPathMember</code> if your DB already computes them.</p>
         <p><strong>Sorting in tree mode</strong> is sibling-aware: clicking a header sorts each parent's children among themselves (e.g., "sort each department's sub-teams by Annual Budget"). The hierarchy stays intact — parents always appear above their children.</p>
         <p>For <strong>custom sort logic</strong> (e.g., sort departments by total budget aggregated over all descendants), set <code>isTreeDataSorted: true</code>, listen to the <code>data-request</code> event (<code>onDataRequest</code>), sort the items yourself, and push them back via <code>grid.items = …</code>. The grid will trust your order completely and skip its internal sibling sort.</p>
-        <p><strong>Keyboard:</strong> click a cell, then arrows move focus, <strong>Ctrl/Cmd + ←</strong> collapses the focused parent (or walks up to the nearest expanded ancestor), <strong>Ctrl/Cmd + →</strong> expands. Right-click for tree context-menu items. (This grid is in <code>editTrigger: 'navigate'</code>.)</p>
+        <p><strong>Keyboard:</strong> click a cell, then arrows move focus, <strong>Ctrl/⌘ + ←</strong> collapses the focused parent (or walks up to the nearest expanded ancestor), <strong>Ctrl/⌘ + →</strong> expands. Right-click for tree context-menu items. (This grid is in <code>editTrigger: 'navigate'</code>.)</p>
 
         <div class="controls">
             <label>
@@ -51,8 +51,8 @@
         <h2>TR02 · Keyboard Navigation + Heterogeneous Tree</h2>
         <p>This grid uses <code>editTrigger: 'navigate'</code> — cells are focusable, arrow keys move the focus, and editing starts on Enter / F2 / typing. Click any cell to focus it, then try:</p>
         <ul>
-            <li><strong>Ctrl/Cmd + ←</strong>: collapse the focused parent row, or walk up to the nearest expanded ancestor and collapse that (refocuses the ancestor).</li>
-            <li><strong>Ctrl/Cmd + →</strong>: expand the focused row when it has children and is collapsed.</li>
+            <li><strong>Ctrl/⌘ + ←</strong>: collapse the focused parent row, or walk up to the nearest expanded ancestor and collapse that (refocuses the ancestor).</li>
+            <li><strong>Ctrl/⌘ + →</strong>: expand the focused row when it has children and is collapsed.</li>
             <li><strong>Tab / Shift-Tab</strong> with an editor open (F2): saves and jumps to the next/previous <em>editable</em> cell (without an editor Tab leaves the grid — one tab stop). In this grid <strong>only leaf rows are editable</strong> — Tab skips Acme / Engineering / Platform Team and walks straight from leaf to leaf. The tree column itself is always read-only (since v1.2.0), so Tab skips it too.</li>
             <li><strong>Right-click any row</strong>: tree context-menu items (<code>'expand'</code>, <code>'collapse'</code> (one level), <code>'expand-subtree'</code>, <code>'collapse-subtree'</code>, <code>'expand-all'</code>, <code>'collapse-all'</code>) plus a custom "Show row data" action. The first two only show on parent rows.</li>
         </ul>
@@ -328,7 +328,7 @@ return isExpanded
     grid.expandLevel = 2
     grid.isTreeDataSorted = true
     grid.treeDoubleClickBehavior = 'toggle'
-    grid.editTrigger = 'navigate'   // cells focusable; arrows nav; Ctrl+Arrow toggles tree
+    grid.editTrigger = 'navigate'   // cells focusable; arrows nav; Ctrl/⌘+Arrow toggles tree
     grid.sortMode = 'single'
     grid.isFilteringEnabled = true
     grid.isHoverable = true
@@ -415,7 +415,7 @@ return isExpanded
     navGrid.expandLevel = 99       // start fully expanded so all rows are reachable
     navGrid.isTreeDataSorted = true
     navGrid.treeDoubleClickBehavior = 'toggle'
-    navGrid.editTrigger = 'navigate'      // enables cell focus + Ctrl+arrow keys
+    navGrid.editTrigger = 'navigate'      // enables cell focus + Ctrl/⌘+arrow keys
     navGrid.isEditingEnabled = true             // grid-level editing on (per-row predicate decides)
     navGrid.isHoverable = true
     navGrid.isStriped = true

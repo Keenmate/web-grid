@@ -7,7 +7,7 @@
             <strong>Global Copy Settings:</strong>
             <label>
                 <input type="checkbox" id="globalCopyWithHeaders">
-                <span>Copy with headers (Ctrl+C includes column names)</span>
+                <span>Copy with headers (Ctrl/⌘+C includes column names)</span>
             </label>
         </div>
     </div>
@@ -27,17 +27,17 @@
             <div class="note-title">Row/Column Selection Controls</div>
             <ul>
                 <li><strong>Click</strong> row number - Select single row (clears others)</li>
-                <li><strong>Ctrl+Click</strong> row number - Toggle row in selection</li>
+                <li><strong>Ctrl/⌘+Click</strong> row number - Toggle row in selection</li>
                 <li><strong>Shift+Click</strong> row number - Select range from last selected</li>
                 <li><strong>Click+Drag</strong> on row numbers - Select range while dragging</li>
                 <li><strong>Click #</strong> (top-left) - Select all cells</li>
                 <li><strong>Shift+Click</strong> column header - Select column (or range from last)</li>
                 <li><strong>Shift+Drag</strong> column headers - Select range while dragging</li>
-                <li><strong>Ctrl+Click</strong> column header - Toggle column (non-contiguous)</li>
+                <li><strong>Ctrl/⌘+Click</strong> column header - Toggle column (non-contiguous)</li>
                 <li><strong>Click sort indicator</strong> (▲/▼) - Sort by column</li>
                 <li><strong>Escape</strong> - Clear selection</li>
                 <li><strong>Delete</strong> - Delete selected rows</li>
-                <li><strong>Ctrl+C</strong> - Copy selection to clipboard</li>
+                <li><strong>Ctrl/⌘+C</strong> - Copy selection to clipboard</li>
             </ul>
             <div class="code-block" data-kmwc-snippet data-language="js"><pre><code>cellSelectionMode: 'none'  // No cell range selection</code></pre></div>
         </div>
@@ -101,7 +101,7 @@
                 <li><strong>Shift+Click</strong> - Extend range to clicked cell</li>
                 <li><strong>Escape</strong> - Clear selection</li>
                 <li><strong>Delete</strong> - Clear all values in range</li>
-                <li><strong>Ctrl+C</strong> - Copy to clipboard (Excel-compatible TSV)</li>
+                <li><strong>Ctrl/⌘+C</strong> - Copy to clipboard (Excel-compatible TSV)</li>
             </ul>
             <p class="mt-1">
                 <strong>Mode presets:</strong> The <code>mode</code> property is a convenience that sets multiple properties at once. Changing it will update the controls above:
@@ -135,7 +135,7 @@ shouldCopyWithHeaders: false  // Include headers when copying</code></pre></div>
                 <li><strong>Shift+Click</strong> twice - Select range from first to second cell</li>
                 <li><strong>Escape</strong> - Clear selection</li>
                 <li><strong>Delete</strong> - Clear all values in range</li>
-                <li><strong>Ctrl+C</strong> - Copy to clipboard (Excel-compatible TSV)</li>
+                <li><strong>Ctrl/⌘+C</strong> - Copy to clipboard (Excel-compatible TSV)</li>
             </ul>
             <div class="code-block" data-kmwc-snippet data-language="js"><pre><code>editTrigger: 'click'
 cellSelectionMode: 'shift'  // Avoids conflict</code></pre></div>
@@ -156,10 +156,10 @@ cellSelectionMode: 'shift'  // Avoids conflict</code></pre></div>
         <div class="note mt-1">
             <div class="note-title">Range Shortcuts Example</div>
             <ul>
-                <li><strong>Ctrl+C</strong> - Copy selected rows OR cells to clipboard</li>
+                <li><strong>Ctrl/⌘+C</strong> - Copy selected rows OR cells to clipboard</li>
                 <li><strong>Delete</strong> - Delete selected rows OR clear selected cells</li>
-                <li><strong>Ctrl+Alt+E</strong> - Export selected rows OR cells</li>
-                <li><strong>Ctrl+Alt+S</strong> - Sum values in selected cells (cell range only)</li>
+                <li><strong>Ctrl/⌘+Alt+E</strong> - Export selected rows OR cells</li>
+                <li><strong>Ctrl/⌘+Alt+S</strong> - Sum values in selected cells (cell range only)</li>
             </ul>
             <div class="code-block" data-kmwc-snippet data-language="js"><pre><code>grid.rangeShortcuts = [{
 shortcut: 'Delete',
@@ -411,7 +411,7 @@ grid.focusedRowIndex = null // Clear focus</code></pre></div>
             }
         },
         {
-            shortcut: 'Ctrl+C',
+            shortcut: 'Mod+C',
             id: 'copy-rows',
             text: 'Copy to clipboard',
             onClick: async ({ rows }) => {
@@ -516,7 +516,7 @@ grid.focusedRowIndex = null // Clear focus</code></pre></div>
             }
         },
         {
-            shortcut: 'Ctrl+C',
+            shortcut: 'Mod+C',
             id: 'copy-cells',
             text: 'Copy to clipboard',
             onClick: async ({ cells, cellRange }) => {
@@ -663,7 +663,7 @@ grid.focusedRowIndex = null // Clear focus</code></pre></div>
             }
         },
         {
-            shortcut: 'Ctrl+C',
+            shortcut: 'Mod+C',
             id: 'copy-shift',
             text: 'Copy to clipboard',
             onClick: async ({ rows, cells, cellRange }) => {
@@ -736,7 +736,7 @@ grid.focusedRowIndex = null // Clear focus</code></pre></div>
             }
         },
         {
-            shortcut: 'Ctrl+C',
+            shortcut: 'Mod+C',
             id: 'copy-unified',
             text: 'Copy to clipboard',
             onClick: async ({ rows, cells, cellRange }) => {
@@ -759,7 +759,7 @@ grid.focusedRowIndex = null // Clear focus</code></pre></div>
             }
         },
         {
-            shortcut: 'Ctrl+Alt+E',
+            shortcut: 'Mod+Alt+E',
             id: 'export',
             text: 'Export selected data',
             onClick: ({ rowIndices, cells, cellRange }) => {
@@ -774,7 +774,7 @@ grid.focusedRowIndex = null // Clear focus</code></pre></div>
             }
         },
         {
-            shortcut: 'Ctrl+Alt+S',
+            shortcut: 'Mod+Alt+S',
             id: 'sum-cells',
             text: 'Sum selected cells',
             onClick: ({ cells, cellRange }) => {
@@ -796,10 +796,10 @@ grid.focusedRowIndex = null // Clear focus</code></pre></div>
 
         if (cellRange) {
             const cells = gridRangeShortcuts.getSelectedCells()
-            log.innerHTML = `<strong>Cell Range:</strong> ${cells.length} cell(s) selected - Try Ctrl+C, Delete, Ctrl+Alt+E, or Ctrl+Alt+S`
+            log.innerHTML = `<strong>Cell Range:</strong> ${cells.length} cell(s) selected - Try Ctrl/⌘+C, Delete, Ctrl/⌘+Alt+E, or Ctrl/⌘+Alt+S`
         } else if (selectedRowIndices.length > 0) {
             const names = selectedRowIndices.map(idx => gridRangeShortcuts.items[idx]?.name).filter(Boolean)
-            log.innerHTML = `<strong>Row Selection:</strong> ${selectedRowIndices.length} row(s) - Try Ctrl+C, Delete, or Ctrl+Alt+E`
+            log.innerHTML = `<strong>Row Selection:</strong> ${selectedRowIndices.length} row(s) - Try Ctrl/⌘+C, Delete, or Ctrl/⌘+Alt+E`
         } else {
             log.textContent = 'Select rows (click row numbers) or cells (click+drag on cells)...'
         }

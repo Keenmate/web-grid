@@ -109,7 +109,7 @@
             <div class="note-title mt-1">Test Data & Save Workflow</div>
             <ul>
                 <li><strong>Copy buttons:</strong> Copy test data with 2 valid + 3 invalid rows</li>
-                <li><strong>Paste:</strong> Click NAME cell in empty row, then Ctrl+V</li>
+                <li><strong>Paste:</strong> Click NAME cell in empty row, then Ctrl/⌘+V</li>
                 <li><strong>Save button:</strong> Saves valid rows to fake "database" (200-500ms delay)</li>
                 <li><strong>Invalid rows:</strong> Cannot be saved until errors are fixed</li>
             </ul>
@@ -442,14 +442,14 @@
     document.getElementById('copyTestDataPositional').addEventListener('click', async () => {
         const tsv = testDataPositional.map(row => row.join('\t')).join('\n')
         await navigator.clipboard.writeText(tsv)
-        showCopyStatus('Copied! Click NAME cell in empty row, then Ctrl+V')
+        showCopyStatus('Copied! Click NAME cell in empty row, then Ctrl/⌘+V')
     })
 
     // Copy with headers - paste will match by column names
     document.getElementById('copyTestDataHeaders').addEventListener('click', async () => {
         const tsv = testDataWithHeaders.map(row => row.join('\t')).join('\n')
         await navigator.clipboard.writeText(tsv)
-        showCopyStatus('Copied! Click any cell in empty row, then Ctrl+V')
+        showCopyStatus('Copied! Click any cell in empty row, then Ctrl/⌘+V')
     })
 
     // ========================================

@@ -643,7 +643,7 @@ export type GridLabels = {
 	'tooltips.rowLocked': string             // "This row is locked" — no lockedBy known
 	'tooltips.rowLockedBy': string           // "Locked by {ctx.lockedBy}" — ctx = RowLockLabelContext
 
-	// Go-to-row dialog (Ctrl/Cmd+G)
+	// Go-to-row dialog (Ctrl/⌘+G)
 	'labels.goToRow': string                 // "Go to row (1-{ctx.max}):" — ctx = GoToRowLabelContext
 	'buttons.go': string                     // "Go"
 	'buttons.cancel': string                 // "Cancel"

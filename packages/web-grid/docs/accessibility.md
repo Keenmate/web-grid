@@ -4,7 +4,7 @@
 
 ## Keyboard navigation
 
-Spreadsheet-like key bindings drive all navigation, the same in **every `editTrigger` mode** (`navigate`, `click`, `dblclick`, `button`, `always`, the `read-only` preset): Arrow keys move the focused cell without entering edit mode. The edit trigger only decides how an editor opens — a click, a double click, the edit button, or F2. Like Excel, typing on a focused editable cell starts editing with that key and Ctrl+V pastes into it in every mode (an `always` cell after Escape too).
+Ctrl / ⌘ below: the built-in keys take either, so they work the Windows / Linux way and the Mac way (⌘) alike. Spreadsheet-like key bindings drive all navigation, the same in **every `editTrigger` mode** (`navigate`, `click`, `dblclick`, `button`, `always`, the `read-only` preset): Arrow keys move the focused cell without entering edit mode. The edit trigger only decides how an editor opens — a click, a double click, the edit button, or F2. Like Excel, typing on a focused editable cell starts editing with that key and Ctrl / ⌘ + V pastes into it in every mode (an `always` cell after Escape too).
 
 ### Cell navigation
 
@@ -13,7 +13,7 @@ Spreadsheet-like key bindings drive all navigation, the same in **every `editTri
 | **↑ / ↓ / ← / →** | Move focused cell one step in the arrow's direction |
 | **Tab / Shift + Tab** | Leave the grid to the next / previous focusable on the page (pager, toolbar, …). The grid is **one tab stop** (ARIA grid pattern) in every mode: Tab enters on the active cell — the last focused one, else the first cell — and the next Tab leaves. With an editor open, Tab commits and moves (see Editing) |
 | **Home / End** | Jump to first / last cell of the current row |
-| **Ctrl + Home / End** | Jump to top-left / bottom-right of the grid |
+| **Ctrl / ⌘ + Home / End** | Jump to top-left / bottom-right of the grid |
 | **Page Up / Page Down** | Move focus one page-height of cells up / down |
 | **Enter** | Move down (or open dropdown if `shouldOpenDropdownOnEnter` is `true`) |
 | **Escape** | Cancel an in-progress edit; close an open dropdown |
@@ -50,19 +50,22 @@ The cursor position on cell-edit-start is configurable via `editStartSelection`:
 | Key | Action |
 |---|---|
 | **Shift + click / Shift + Arrow** | Extend cell selection range |
-| **Ctrl + click** | Toggle selection on a row |
-| **Ctrl + A** | Select all cells (where supported) |
-| **Ctrl + C** | Copy the selected range as TSV (Excel-compatible) |
-| **Ctrl + V** | Paste at the focused cell (one value, or TSV over the cells from there; every mode — inside an `always` editor a one-cell text is the editor's own paste) |
-| **Ctrl + Delete** | Request deleting the current row — fires the `row-delete` event (`onRowDelete`); the grid itself doesn't delete |
+| **Ctrl / ⌘ + click** | Toggle a row (row number) or a column (header) in the selection |
+| **Ctrl / ⌘ + Shift + Arrow** | Extend the cell range to the data edge |
+| **Ctrl / ⌘ + C** | Copy the selected range as TSV (Excel-compatible) |
+| **Ctrl / ⌘ + V** | Paste at the focused cell (one value, or TSV over the cells from there; every mode — inside an `always` editor a one-cell text is the editor's own paste) |
+| **Ctrl / ⌘ + Delete** | Delete the focused row — runs the `delete` built-in: the grid removes the row, then `row-delete` (`onRowDelete`) reports it, then `action`. Veto with `beforeActionCallback` (return `false`); nothing happens while `readonly` / `disabled` |
+
+There is no select-all key: Ctrl / ⌘ + A is the browser's own (inside an open editor it selects the editor's text).
 
 ### Tree mode
 
 | Key | Action |
 |---|---|
-| **→** on a collapsed tree node | Expand the node |
-| **←** on an expanded tree node | Collapse the node |
-| **Enter** on a tree row (with `treeDoubleClickBehavior` set) | Triggers the configured behavior |
+| **Ctrl / ⌘ + →** on a collapsed tree node | Expand the node |
+| **Ctrl / ⌘ + ←** on an expanded tree node | Collapse the node (on a leaf / collapsed node: collapse the nearest expanded ancestor and focus it) |
+
+Plain ← / → move between cells like everywhere else; a double click on a tree row follows `treeDoubleClickBehavior`.
 
 ### Custom shortcuts
 
@@ -71,7 +74,7 @@ Per-row and per-range custom shortcuts are registered via `rowShortcuts` and `ra
 ```javascript
 grid.rowShortcuts = [
   {
-    shortcut: 'Ctrl+S',
+    shortcut: 'Mod+S',          // Mod = ⌘ on Apple platforms, Ctrl elsewhere
     id: 'save',
     text: 'Save row',
     onClick: ({ row, rowIndex }) => saveRow(row)
@@ -112,8 +115,8 @@ Interactive controls inside the grid carry their own ARIA:
 | Tree leaf spacer | `aria-hidden="true"` | Invisible decorative spacer skipped by AT |
 | Select / combobox editor wrapper | `role="combobox"`, `aria-haspopup="listbox"` | Announces the combobox pattern |
 | Open cell dropdown | field: `role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant` (+ `aria-autocomplete="list"` on an input); panel `role="listbox"`, options `role="option"` + `aria-selected` / `aria-disabled` | Focus stays in the field; the screen reader follows the highlighted option (core `createActiveDescendant`, ARIA-only mode). The phone sheet stays a `role="dialog"` |
-| Go-to-row dialog (Ctrl+G) | `role="dialog"`, `aria-modal="true"`; the page behind is `inert` | A real modal (core `startModalSession`): Tab stays inside, Escape / Back / backdrop cancel |
-| Body cells (every editTrigger mode) | Roving tabindex: `tabindex="0"` on the active cell only, `tabindex="-1"` on every other body cell | The grid is ONE tab stop (ARIA grid pattern): Tab enters on the active cell, the next Tab leaves the grid; Arrow keys / Home / End / Page Up / Down / Ctrl+Home move the active cell and the tab stop with it. A re-render or a virtual-scroll window swap keeps exactly one stop (the first rendered cell when the active row isn't rendered). Header cells are not focusable; the filter-row inputs are separate widgets and stay tab stops of their own |
+| Go-to-row dialog (Ctrl / ⌘ + G) | `role="dialog"`, `aria-modal="true"`; the page behind is `inert` | A real modal (core `startModalSession`): Tab stays inside, Escape / Back / backdrop cancel |
+| Body cells (every editTrigger mode) | Roving tabindex: `tabindex="0"` on the active cell only, `tabindex="-1"` on every other body cell | The grid is ONE tab stop (ARIA grid pattern): Tab enters on the active cell, the next Tab leaves the grid; Arrow keys / Home / End / Page Up / Down / Ctrl / ⌘ + Home move the active cell and the tab stop with it. A re-render or a virtual-scroll window swap keeps exactly one stop (the first rendered cell when the active row isn't rendered). Header cells are not focusable; the filter-row inputs are separate widgets and stay tab stops of their own |
 | Row-action cells (inline actions, actions column) | `role="gridcell"`, `tabindex="-1"` (the tab stop while focused); their buttons `tabindex="-1"` | Navigable cells holding controls — see [Controls inside cells](#controls-inside-cells) |
 | Controls inside cells (editors, `renderCellCallback` links / buttons / inputs) | `tabindex="-1"` (+ `data-wg-widget` on the rendered ones) | Not tab stops; Enter / F2 on the cell moves into them |
 

@@ -333,10 +333,10 @@ const EVENTS: readonly EventDef[] = [
 	{ name: 'cell-edit-cancel', description: 'A cell edit was cancelled. `detail`: `{ row, rowIndex, field }`. Twin: `onCellEditCancel(detail)`.' },
 	{ name: 'validation-error', description: '`validateCallback` rejected a value. `detail`: `{ row, rowIndex, field, error, source: "edit" | "paste" }`. Twin: `onValidationError(detail)`.' },
 	{ name: 'focus-change', description: 'The focused row changed. `detail`: `{ row, rowIndex, oldRowIndex }`. Twin: `onFocusChange(detail)`.' },
-	{ name: 'row-delete', description: 'The `delete` built-in removed rows (cell menu / row toolbar / Ctrl+Delete) — after the fact; veto it with `beforeActionCallback`. Programmatic `removeRows` / `removeRow` do not fire it. `detail`: `{ rows, rowIndices }` (indices before the removal). Twin: `onRowDelete(detail)`.' },
+	{ name: 'row-delete', description: 'The `delete` built-in removed rows (cell menu / row toolbar / Ctrl/⌘+Delete) — after the fact; veto it with `beforeActionCallback`. Programmatic `removeRows` / `removeRow` do not fire it. `detail`: `{ rows, rowIndices }` (indices before the removal). Twin: `onRowDelete(detail)`.' },
 	{ name: 'cell-selection-change', description: 'The selected cell range changed (once per gesture / API call, only on a real change). `detail`: `{ range, cellCount, fields, rows }` — `range.startColIndex` / `endColIndex` are on-screen (visual) positions, not `columns` indices; `fields` = the range’s columns in on-screen order; `rows` = the row objects in the range. Cleared: `{ range: null, cellCount: 0, fields: [], rows: [] }`. Twin: `onCellSelectionChange(detail)`.' },
-	{ name: 'row-selection-change', description: 'The row selection changed (row-number click / Ctrl / Shift / drag, `selectRow` / `selectRowRange` / `clearSelection`, or cleared by another selection) — once per gesture / API call, only on a real change. `detail`: `{ rows, rowIndices }` (display order). Twin: `onRowSelectionChange(detail)`.' },
-	{ name: 'column-selection-change', description: 'The column selection changed (header click / Ctrl / Shift / drag, `selectColumn` / `selectColumnRange` / `clearColumnSelection`, or cleared by another selection) — once per gesture / API call, only on a real change. `detail`: `{ fields }` (on-screen order). Twin: `onColumnSelectionChange(detail)`.' },
+	{ name: 'row-selection-change', description: 'The row selection changed (row-number click / Ctrl/⌘ / Shift / drag, `selectRow` / `selectRowRange` / `clearSelection`, or cleared by another selection) — once per gesture / API call, only on a real change. `detail`: `{ rows, rowIndices }` (display order). Twin: `onRowSelectionChange(detail)`.' },
+	{ name: 'column-selection-change', description: 'The column selection changed (header click / Ctrl/⌘ / Shift / drag, `selectColumn` / `selectColumnRange` / `clearColumnSelection`, or cleared by another selection) — once per gesture / API call, only on a real change. `detail`: `{ fields }` (on-screen order). Twin: `onColumnSelectionChange(detail)`.' },
 	{ name: 'data-request', description: 'Sort / page / page size changed or more rows are needed (server-side data). `detail`: `{ sort, page, pageSize, trigger, mode, skip }`. Twin: `onDataRequest(detail)`.' },
 	{ name: 'filter-change', description: 'A column filter changed. `detail`: `{ filters }`. With `filter-mode="server"` the consumer filters. Twin: `onFilterChange(detail)`.' },
 	{ name: 'column-resize', description: 'A column was resized. `detail`: `{ field, oldWidth, newWidth, allWidths }`. Twin: `onColumnResize(detail)`.' },
@@ -485,7 +485,7 @@ export interface GridElementConfig<T = unknown> {
 	/** Checkbox cells toggle with one click, even in `navigate` mode. Default: `false`. */
 	isCheckboxAlwaysEditable: boolean
 	// Row numbers & indicators
-	/** Show the row-number column (a click / Ctrl / Shift / drag on it selects rows). Default: `false`. */
+	/** Show the row-number column (a click / Ctrl/⌘ / Shift / drag on it selects rows). Default: `false`. */
 	isRowNumbersShown: boolean
 	/** Mark cells with unsaved changes (drafts). Default: `true`. */
 	isDirtyIndicatorShown: boolean
@@ -560,7 +560,7 @@ export interface GridElementConfig<T = unknown> {
 	 *
 	 * - `none` — sorting off
 	 * - `single` — one sorted column at a time
-	 * - `multiple` — several sorted columns (Ctrl+click adds a column)
+	 * - `multiple` — several sorted columns (Ctrl/⌘+click adds a column)
 	 */
 	sortMode: SortMode
 	// Persisted UI state (core SPEC §12.17)
@@ -901,7 +901,7 @@ export class GridElement<T = unknown> extends BlissElement<GridEventMap<T>, Grid
 		{ configKey: 'shouldOpenDropdownOnEnter', attribute: 'open-dropdown-on-enter', converter: toBool('default-false'), default: false, on: 'update', description: 'Enter on a dropdown cell opens the dropdown (`true`) or moves to the next row (`false`); a column’s own setting wins. Default: `false`.' },
 		{ configKey: 'isCheckboxAlwaysEditable', attribute: 'checkbox-always-editable', converter: toBool('default-false'), default: false, on: 'update', description: 'Checkbox cells toggle with one click, even in `navigate` mode. Default: `false`.' },
 		// Row numbers & indicators
-		{ configKey: 'isRowNumbersShown', attribute: 'show-row-numbers', converter: toBool('default-false'), default: false, on: 'update', description: 'Show the row-number column (a click / Ctrl / Shift / drag on it selects rows). Default: `false`.' },
+		{ configKey: 'isRowNumbersShown', attribute: 'show-row-numbers', converter: toBool('default-false'), default: false, on: 'update', description: 'Show the row-number column (a click / Ctrl/⌘ / Shift / drag on it selects rows). Default: `false`.' },
 		{ configKey: 'isDirtyIndicatorShown', attribute: 'show-dirty-indicator', converter: toBool('default-true'), default: true, on: 'update', description: 'Mark cells with unsaved changes (drafts). Default: `true`.' },
 		{ configKey: 'isStickyRowNumbers', attribute: 'sticky-row-numbers', converter: toBool('default-false'), default: false, on: 'update', description: 'Keep the row-number column in place while scrolling horizontally. Default: `false`.' },
 		{ configKey: 'frozenColumnCount', attribute: 'frozen-column-count', converter: toInt({ min: 0, default: 0 }), default: 0, on: 'update', description: 'Freeze the first N columns while scrolling horizontally (counted after the reorder by `column.isFrozen`). Default: `0`.' },
@@ -948,7 +948,7 @@ export class GridElement<T = unknown> extends BlissElement<GridEventMap<T>, Grid
 
 - \`none\` — sorting off
 - \`single\` — one sorted column at a time
-- \`multiple\` — several sorted columns (Ctrl+click adds a column)` },
+- \`multiple\` — several sorted columns (Ctrl/⌘+click adds a column)` },
 		// Persisted UI state (core createStateStore(), SPEC §12.17 / rulebook C-CA-17): column widths / order
 		// the user arranged, kept under `storage-key` (localStorage `km-state:web-grid:<key>`, or the callbacks).
 		{ configKey: 'storageKey', attribute: 'storage-key', converter: toText({ isNullable: true }), default: null, on: 'update', type: 'string | null', description: 'Key of the persisted column state (widths / order the user arranged; core SPEC §12.17). Unset / empty = off; set = localStorage `km-state:web-grid:<key>`, or `loadStateCallback` / `saveStateCallback`.' },

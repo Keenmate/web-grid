@@ -177,7 +177,7 @@ export type GridContext<T = any> = ComponentContext<GridController<T>>
  * re-runs the rendered callbacks in place — same table, selection, active cell, editor and scroll kept.
  */
 export interface GridRenderContext<T = any> extends GridContext<T> {
-	/** The grid's UI strings (core `LabelsView`, frozen): `ctx.labels.text(key, params?)` / `ctx.labels.html(key, params?)` —
+	/** The grid's UI strings (core `LabelsView`, frozen): `ctx.labels.text(key, params?, { fallback }?)` / `ctx.labels.html(…)` —
 	 *  instance `labels` → own / page-wide `translateCallback` → page-wide labels → English, `{ctx.count}` locale-formatted. */
 	labels: LabelsView<GridLabels>
 	/** Read-only (`isReadonly`): the user can't change the data. */
@@ -234,7 +234,7 @@ export interface GridBeforeScrollContext<T = any> extends GridRenderContext<T> {
 	rowIndex: number
 	/** The cell's field — `null` for a whole row (`scrollToRow`). */
 	field: string | null
-	/** `'keyboard'` (a keyboard / range move), `'scroll-to-row'` (`scrollToRow()`), `'go-to-row'` (the Ctrl+G dialog). */
+	/** `'keyboard'` (a keyboard / range move), `'scroll-to-row'` (`scrollToRow()`), `'go-to-row'` (the Ctrl/⌘+G dialog). */
 	source: GridScrollSource
 	/** The scroll container around the cell (the grid's own, or a wrapper) — `null` = only the page scrolls. */
 	container: HTMLElement | null
@@ -542,7 +542,7 @@ export type GridHeaderMenuEntry<T = any> = GridHeaderAction | MenuEntry<HeaderMe
 
 /**
  * A keyboard shortcut on the focused / hovered row. An action item bound to
- * `shortcut` (`'Ctrl+D'`, `'Delete'`, `'F3'`): fires the `action` event with
+ * `shortcut` (`'Mod+D'` = ⌘D on Apple, Ctrl+D elsewhere; `'Delete'`, `'F3'`): fires the `action` event with
  * `source: 'keyboard'`; `action` may name a row built-in.
  */
 export interface GridShortcut<T = any> extends ActionItem<CellContext<T>, GridRowAction> {
@@ -590,7 +590,7 @@ export interface ValidationErrorEventDetail<T = any> extends EditEventDetail<T> 
 
 export type FocusChangeEventDetail<T = any> = FocusChangeDetail<T> & GridContext<T>
 
-/** `row-delete`: the `delete` built-in removed rows (menu / toolbar / Ctrl+Delete) — after the fact. */
+/** `row-delete`: the `delete` built-in removed rows (menu / toolbar / Ctrl/⌘+Delete) — after the fact. */
 export interface RowDeleteEventDetail<T = any> extends GridContext<T> {
 	/** The removed rows. */
 	rows: T[]

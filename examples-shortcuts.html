@@ -17,12 +17,12 @@
             <table class="reference-table table-compact">
                 <thead><tr><th>Key</th><th>Action</th></tr></thead>
                 <tbody>
-                <tr><td><kbd>Ctrl+Delete</kbd></td><td>Delete row</td></tr>
-                <tr><td><kbd>Ctrl+D</kbd></td><td>Duplicate row</td></tr>
-                <tr><td><kbd>Ctrl+U</kbd></td><td>Move row up</td></tr>
-                <tr><td><kbd>Ctrl+M</kbd></td><td>Move row down</td></tr>
+                <tr><td><kbd>Ctrl/⌘+Delete</kbd></td><td>Delete row</td></tr>
+                <tr><td><kbd>Ctrl/⌘+D</kbd></td><td>Duplicate row</td></tr>
+                <tr><td><kbd>Ctrl/⌘+Alt+↑</kbd></td><td>Move row up</td></tr>
+                <tr><td><kbd>Ctrl/⌘+Alt+↓</kbd></td><td>Move row down</td></tr>
                 <tr><td><kbd>F2</kbd></td><td>Edit cell (built-in navigation key)</td></tr>
-                <tr><td><kbd>Ctrl+E</kbd></td><td>Export row</td></tr>
+                <tr><td><kbd>Ctrl/⌘+E</kbd></td><td>Export row</td></tr>
                 </tbody>
             </table>
         </div>
@@ -38,11 +38,12 @@ grid.editTrigger = 'navigate'
 // 'duplicate' inserts createDuplicateRowCallback's copy
 grid.createDuplicateRowCallback = ({ row }) => ({ ...row, id: nextId++ })
 
+// Mod = ⌘ on Apple platforms, Ctrl elsewhere (core shortcut syntax)
 grid.rowShortcuts = [
-  { shortcut: 'Ctrl+Delete', action: 'delete', text: 'Delete row' },  // plain Delete clears the cell in navigate mode
-  { shortcut: 'Ctrl+D', action: 'duplicate', text: 'Duplicate row' },
+  { shortcut: 'Mod+Delete', action: 'delete', text: 'Delete row' },  // plain Delete clears the cell in navigate mode
+  { shortcut: 'Mod+D', action: 'duplicate', text: 'Duplicate row' },
   {
-    shortcut: 'Ctrl+U',
+    shortcut: 'Mod+Alt+ArrowUp',
     id: 'move-up',
     text: 'Move row up',
     getIsDisabledCallback: ({ rowIndex }) => rowIndex === 0,
@@ -83,7 +84,7 @@ grid.isShortcutsHelpShown = true</code></pre>
             <table class="reference-table table-compact">
                 <thead><tr><th>Property</th><th>Description</th></tr></thead>
                 <tbody>
-                <tr><td><code>shortcut</code></td><td>Key combo (e.g., "Ctrl+Delete", "Ctrl+D", "Shift+F3")</td></tr>
+                <tr><td><code>shortcut</code></td><td>Key combo (e.g., "Mod+Delete", "Mod+D", "Shift+F3"; Mod = ⌘ / Ctrl)</td></tr>
                 <tr><td><code>action</code></td><td>A row built-in to run: 'add' | 'delete' | 'duplicate' | 'move-up' | 'move-down' (optional)</td></tr>
                 <tr><td><code>id</code></td><td>Identifies a custom item (in the <code>action</code> event)</td></tr>
                 <tr><td><code>text</code></td><td>Label for the help overlay</td></tr>
@@ -111,12 +112,13 @@ grid.isShortcutsHelpShown = true</code></pre>
             <h3 class="mt-1">Key Format</h3>
             <p>Supported modifier keys:</p>
             <ul>
-                <li><code>Ctrl+</code> or <code>Control+</code></li>
+                <li><code>Mod+</code> — ⌘ on Apple platforms, Ctrl elsewhere (use it for app shortcuts)</li>
+                <li><code>Ctrl+</code> or <code>Control+</code> — the literal Control key on every platform (⌃ on a Mac)</li>
                 <li><code>Shift+</code></li>
-                <li><code>Alt+</code></li>
-                <li><code>Meta+</code> or <code>Cmd+</code></li>
+                <li><code>Alt+</code> or <code>Option+</code></li>
+                <li><code>Meta+</code> or <code>Cmd+</code> — the literal ⌘ / Windows key</li>
             </ul>
-            <p class="mt-1">Examples: <code>Ctrl+Delete</code>, <code>Ctrl+D</code>, <code>Shift+F3</code>, <code>Ctrl+Alt+E</code>. In navigate mode the grid's own keys (arrows with any modifier, F2, Enter, plain Delete, printable characters) are handled before row shortcuts, so bind shortcuts to other chords.</p>
+            <p class="mt-1">Examples: <code>Mod+Delete</code>, <code>Mod+D</code>, <code>Shift+F3</code>, <code>Mod+Alt+E</code>. The syntax is core's; the help overlay shows each combo the platform's way (<code>Ctrl+D</code> / <code>⌘D</code>). On a focused cell a configured shortcut runs before the grid's own keys (arrows, F2, Delete, …), so binding one of those replaces that built-in key.</p>
         </div>
     </div>
 
@@ -167,11 +169,11 @@ grid.isShortcutsHelpShown = true</code></pre>
 
     // Define keyboard shortcuts
     grid.rowShortcuts = [
-        { shortcut: 'Ctrl+Delete', action: 'delete', text: 'Delete row' },
-        { shortcut: 'Ctrl+D', action: 'duplicate', text: 'Duplicate row' },
+        { shortcut: 'Mod+Delete', action: 'delete', text: 'Delete row' },   // Mod = ⌘ on Apple, Ctrl elsewhere
+        { shortcut: 'Mod+D', action: 'duplicate', text: 'Duplicate row' },
         {
             // Custom items: move via the controller and keep focus on the moved row
-            shortcut: 'Ctrl+U',
+            shortcut: 'Mod+Alt+ArrowUp',
             id: 'move-up',
             text: 'Move row up',
             getIsDisabledCallback: ({ rowIndex }) => rowIndex === 0,
@@ -181,7 +183,7 @@ grid.isShortcutsHelpShown = true</code></pre>
             }
         },
         {
-            shortcut: 'Ctrl+M',
+            shortcut: 'Mod+Alt+ArrowDown',
             id: 'move-down',
             text: 'Move row down',
             getIsDisabledCallback: ({ rowIndex }) => rowIndex === grid.items.length - 1,
@@ -191,7 +193,7 @@ grid.isShortcutsHelpShown = true</code></pre>
             }
         },
         {
-            shortcut: 'Ctrl+E',
+            shortcut: 'Mod+E',
             id: 'export',
             text: 'Export row as JSON',
             onClick: ({ row }) => navigator.clipboard.writeText(JSON.stringify(row, null, 2))
