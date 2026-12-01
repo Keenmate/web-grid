@@ -231,3 +231,44 @@ test.describe('editStartSelection', () => {
 		expect(await onGrid(page, el => el.editStartSelection)).toBe('mouse-position')
 	})
 })
+
+test.describe('field names with markup / selector characters (escaping rule)', () => {
+	const ODD_TEXT = 'a"b<i>'
+	const ODD_SELECT = 'x]y\'z'
+
+	test.beforeEach(async ({ page }) => {
+		await page.evaluate(({ t, s }) => {
+			const el = document.getElementById('grid') as any
+			el.columns = [
+				{ field: t, title: 'Odd text', width: '140px', editor: 'text' },
+				{ field: s, title: 'Odd select', width: '140px', editor: 'select', editTrigger: 'click',
+					editorOptions: { options: [{ value: 'a', label: 'Active' }, { value: 'p', label: 'Paused' }] } }
+			]
+			el.items = [{ id: 1, [t]: 'one', [s]: 'a' }, { id: 2, [t]: 'two', [s]: 'p' }]
+		}, { t: ODD_TEXT, s: ODD_SELECT })
+		await expect(cell(page, 0, 0)).toContainText('one')
+	})
+
+	test('the header / cells carry the raw field (escaped markup, nothing injected); editors commit', async ({ page }) => {
+		const header = gridLocator(page).locator('thead th.wg__header').first()
+		expect(await header.evaluate((th: HTMLElement) => th.dataset.field)).toBe(ODD_TEXT)
+		await expect(gridLocator(page).locator('thead i, tbody i')).toHaveCount(0)
+
+		// text editor: dblclick → the editor is found + focused by its (escaped) selector, Enter commits
+		await cell(page, 0, 0).dblclick()
+		const ed = editorIn(cell(page, 0, 0))
+		await expect(ed).toBeFocused()
+		await ed.fill('changed')
+		await page.keyboard.press('Enter')
+		await expect(ed).toHaveCount(0)
+		expect(await gridLocator(page).evaluate((el: any, f) => (el.getRowDraft(0) ?? el.items[0])[f], ODD_TEXT)).toBe('changed')
+
+		// select editor: click opens the dropdown, an option commits
+		await cell(page, 0, 1).click()
+		const option = gridLocator(page).locator('.wg__dropdown .wg__dropdown-option').filter({ hasText: 'Paused' })
+		await expect(option).toBeVisible()
+		await option.click({ force: true })
+		await expect(gridLocator(page).locator('.wg__dropdown')).toHaveCount(0)
+		expect(await gridLocator(page).evaluate((el: any, f) => (el.getRowDraft(0) ?? el.items[0])[f], ODD_SELECT)).toBe('p')
+	})
+})

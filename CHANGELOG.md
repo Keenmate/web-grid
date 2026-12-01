@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 A major: the callback, event and item API below is breaking, so
 `^1.x` consumers (web-grid-showcase `^1.0.0`) must not auto-pull it.
 
+### Fixed — a column `field` with markup / selector characters (`"`, `<`, `]`, `'`) (2026-12-01)
+- Every `data-field="…"` the grid renders (headers, resize handles, cells, editors, displays) is now HTML-escaped, and every
+  `[data-field="…"]` lookup goes through `CSS.escape` — a field like `a"b` broke the markup / threw in `querySelector`
+  (editor focus, dropdowns, resize, reorder, selection border).
+
 ### Fixed — `ctx.labels.text()` / `.html()` pass core's `{ fallback }` option through (2026-12-01)
 - The callback `ctx.labels` (core `LabelsView`) dropped the third argument, so `ctx.labels.text('commands.myThing', params,
   { fallback: 'Do it' })` showed the key instead of the fallback. Both now forward it (instance labels / the page

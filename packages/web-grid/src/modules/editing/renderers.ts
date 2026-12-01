@@ -78,7 +78,7 @@ export function renderTextEditor<T>(
 			class="wg__editor wg__editor--text ${vAlignClass}"
 			value="${escapeHtml(strValue)}"
 			data-row="${rowIndex}"
-			data-field="${field}"
+			data-field="${escapeHtml(String(field))}"
 			${opts.maxLength ? `maxlength="${opts.maxLength}"` : ''}
 			${opts.placeholder ? `placeholder="${escapeHtml(opts.placeholder)}"` : ''}
 			${opts.pattern ? `pattern="${escapeHtml(opts.pattern)}"` : ''}
@@ -116,7 +116,7 @@ export function renderNumberEditor<T>(
 			class="wg__editor wg__editor--number ${vAlignClass}"
 			value="${escapeHtml(numValue)}"
 			data-row="${rowIndex}"
-			data-field="${field}"
+			data-field="${escapeHtml(String(field))}"
 			${min != null ? `min="${min}"` : ''}
 			${opts.max != null ? `max="${opts.max}"` : ''}
 			${step != null ? `step="${step}"` : ''}
@@ -143,13 +143,13 @@ export function renderDateEditor<T>(
 	const displayValue = initialQuery !== undefined ? initialQuery : formatDateForDisplay(value, opts.dateFormat)
 
 	return `
-		<div class="wg__editor wg__editor--date" data-row="${rowIndex}" data-field="${field}">
+		<div class="wg__editor wg__editor--date" data-row="${rowIndex}" data-field="${escapeHtml(String(field))}">
 			<input tabindex="-1"
 				type="text"
 				class="wg__date-input"
 				value="${escapeHtml(displayValue)}"
 				data-row="${rowIndex}"
-				data-field="${field}"
+				data-field="${escapeHtml(String(field))}"
 				data-date-value="${dateValue}"
 				data-output-format="${opts.outputFormat || 'iso'}"
 				data-date-format="${opts.dateFormat || 'YYYY-MM-DD'}"
@@ -244,7 +244,7 @@ export function renderCheckboxEditor<T>(
 			class="wg__editor wg__editor--checkbox"
 			${isChecked ? 'checked' : ''}
 			data-row="${rowIndex}"
-			data-field="${field}"
+			data-field="${escapeHtml(String(field))}"
 			data-true-value="${escapeHtml(JSON.stringify(opts.trueValue ?? true))}"
 			data-false-value="${escapeHtml(JSON.stringify(opts.falseValue ?? false))}"
 		/>
@@ -282,7 +282,7 @@ export function renderSelectEditor<T>(
 			role="combobox"
 			aria-haspopup="listbox"
 			data-row="${rowIndex}"
-			data-field="${field}"
+			data-field="${escapeHtml(String(field))}"
 			data-value="${escapeHtml(String(value ?? ''))}"
 		>
 			<span class="wg__select-value">${escapeHtml(displayValue)}</span>
@@ -315,13 +315,13 @@ export function renderComboboxEditor<T>(
 	ctx.dropdown.setHighlightedIndex(options.length > 0 ? 0 : -1)
 
 	return `
-		<div class="wg__editor wg__editor--combobox" data-row="${rowIndex}" data-field="${field}">
+		<div class="wg__editor wg__editor--combobox" data-row="${rowIndex}" data-field="${escapeHtml(String(field))}">
 			<input tabindex="-1"
 				type="text"
 				class="wg__combobox-input"
 				value="${escapeHtml(inputValue)}"
 				data-row="${rowIndex}"
-				data-field="${field}"
+				data-field="${escapeHtml(String(field))}"
 			/>
 			<span class="wg__combobox-toggle">▼</span>
 		</div>
@@ -352,14 +352,14 @@ export function renderAutocompleteEditor<T>(
 	ctx.dropdown.setHighlightedIndex(initialOptions.length > 0 ? 0 : -1)
 
 	return `
-		<div class="wg__editor wg__editor--autocomplete" data-row="${rowIndex}" data-field="${field}">
+		<div class="wg__editor wg__editor--autocomplete" data-row="${rowIndex}" data-field="${escapeHtml(String(field))}">
 			<input tabindex="-1"
 				type="text"
 				class="wg__autocomplete-input"
 				value="${escapeHtml(inputValue)}"
 				placeholder="${escapeHtml(opts.placeholder || '')}"
 				data-row="${rowIndex}"
-				data-field="${field}"
+				data-field="${escapeHtml(String(field))}"
 			/>
 			<span class="wg__combobox-toggle">▼</span>
 			<span class="wg__loading-indicator" hidden></span>
@@ -389,7 +389,7 @@ export function renderCustomEditor<T>(
 			class="wg__editor wg__editor--custom"
 			tabindex="-1"
 			data-row="${rowIndex}"
-			data-field="${field}"
+			data-field="${escapeHtml(String(field))}"
 		>
 			<span class="wg__custom-value">${escapeHtml(displayValue)}</span>
 		</div>

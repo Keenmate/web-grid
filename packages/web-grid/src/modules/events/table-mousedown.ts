@@ -206,7 +206,7 @@ export function handleTableMouseDown<T>(ctx: GridHost<T>, e: Event): void {
 					ctx.isTransitioningCells = false
 					// Find the newly rendered date input and open picker
 					const cell = ctx.shadow.querySelector(
-						`.wg__cell[data-row="${rowIndex}"][data-field="${field}"]`
+						`.wg__cell[data-row="${rowIndex}"][data-field="${CSS.escape(String(field))}"]`
 					)
 					const input = cell?.querySelector('.wg__date-input') as HTMLInputElement
 					const anchor = cell?.querySelector('.wg__editor--date') as HTMLElement

@@ -3,7 +3,7 @@
 // Render cells in display (non-editing) mode
 // =============================================================================
 
-import { renderIcon, type SlotHtml } from '@keenmate/web-components-core'
+import { escapeHtml, renderIcon, type SlotHtml } from '@keenmate/web-components-core'
 import { GRID_ICONS } from '../../icons.js'
 import type { Column } from '../../types.js'
 import type { GridHost } from '../grid-context.js'
@@ -69,7 +69,7 @@ function renderCellDisplayContent<T>(
 				${isInteractive ? '' : 'disabled'}
 				tabindex="-1"
 				data-row="${rowIndex}"
-				data-field="${field}"
+				data-field="${escapeHtml(String(field))}"
 			/>
 		`
 	}
@@ -83,7 +83,7 @@ function renderCellDisplayContent<T>(
 		// Only render toggle if cell is editable
 		const toggleHtml = isEditable ? '<span class="wg__select-toggle">▼</span>' : ''
 		return `
-			<div class="wg__cell-dropdown-display ${toggleClass}" data-row="${rowIndex}" data-field="${field}">
+			<div class="wg__cell-dropdown-display ${toggleClass}" data-row="${rowIndex}" data-field="${escapeHtml(String(field))}">
 				<span class="wg__select-value">${html}</span>
 				${toggleHtml}
 			</div>
@@ -101,7 +101,7 @@ function renderCellDisplayContent<T>(
 				</button>`
 			: ''
 		return `
-			<div class="wg__cell-date-display ${toggleClass}" data-row="${rowIndex}" data-field="${field}">
+			<div class="wg__cell-date-display ${toggleClass}" data-row="${rowIndex}" data-field="${escapeHtml(String(field))}">
 				<span class="wg__date-value">${html}</span>
 				${toggleHtml}
 			</div>

@@ -44,10 +44,10 @@ export function captureEditorText<T>(ctx: GridHost<T>): EditorText | null {
 	const editing = ctx[GRID_ENGINE].editingCell
 	if (!editing) return null
 	const input = ctx.shadow.querySelector(
-		`input.wg__editor--text[data-row="${editing.rowIndex}"][data-field="${editing.field}"],
-		 input.wg__editor--number[data-row="${editing.rowIndex}"][data-field="${editing.field}"],
-		 .wg__combobox-input[data-row="${editing.rowIndex}"][data-field="${editing.field}"],
-		 .wg__autocomplete-input[data-row="${editing.rowIndex}"][data-field="${editing.field}"]`
+		`input.wg__editor--text[data-row="${editing.rowIndex}"][data-field="${CSS.escape(String(editing.field))}"],
+		 input.wg__editor--number[data-row="${editing.rowIndex}"][data-field="${CSS.escape(String(editing.field))}"],
+		 .wg__combobox-input[data-row="${editing.rowIndex}"][data-field="${CSS.escape(String(editing.field))}"],
+		 .wg__autocomplete-input[data-row="${editing.rowIndex}"][data-field="${CSS.escape(String(editing.field))}"]`
 	) as HTMLInputElement | null
 	if (!input) return null
 	let selectionStart: number | null = null
@@ -76,14 +76,14 @@ export function restoreFocusAfterRender<T>(
 		const { rowIndex, field } = ctx[GRID_ENGINE].editingCell
 		// Use specific selectors to avoid finding stale editor elements
 		let editor = ctx.shadow.querySelector(
-			`.wg__combobox-input[data-row="${rowIndex}"][data-field="${field}"],
-			 .wg__autocomplete-input[data-row="${rowIndex}"][data-field="${field}"],
-			 .wg__select-trigger[data-row="${rowIndex}"][data-field="${field}"],
-			 .wg__date-input[data-row="${rowIndex}"][data-field="${field}"]`
+			`.wg__combobox-input[data-row="${rowIndex}"][data-field="${CSS.escape(String(field))}"],
+			 .wg__autocomplete-input[data-row="${rowIndex}"][data-field="${CSS.escape(String(field))}"],
+			 .wg__select-trigger[data-row="${rowIndex}"][data-field="${CSS.escape(String(field))}"],
+			 .wg__date-input[data-row="${rowIndex}"][data-field="${CSS.escape(String(field))}"]`
 		) as HTMLElement
 		if (!editor) {
 			editor = ctx.shadow.querySelector(
-				`.wg__editor[data-row="${rowIndex}"][data-field="${field}"]`
+				`.wg__editor[data-row="${rowIndex}"][data-field="${CSS.escape(String(field))}"]`
 			) as HTMLElement
 		}
 		// The same edit re-rendered (not a fresh one): its typed text + caret come back

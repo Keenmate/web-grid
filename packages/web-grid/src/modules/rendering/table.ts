@@ -203,10 +203,10 @@ export function renderHeaderRow<T>(ctx: GridHost<T>): string {
 
 		// Resize handle (always rendered, but disabled class for non-resizable columns)
 		const isResizable = column.isResizable !== false
-		const resizeHandle = `<div class="wg__resize-handle${isResizable ? '' : ' wg__resize-handle--disabled'}" data-field="${field}"></div>`
+		const resizeHandle = `<div class="wg__resize-handle${isResizable ? '' : ' wg__resize-handle--disabled'}" data-field="${escapeHtml(String(field))}"></div>`
 
 		return `
-			<th class="${classes.join(' ')}" ${styleAttr} data-field="${field}" role="columnheader" aria-colindex="${leadCount + visualIndex + 1}"${headerSortAttr(ctx, field)}>
+			<th class="${classes.join(' ')}" ${styleAttr} data-field="${escapeHtml(String(field))}" role="columnheader" aria-colindex="${leadCount + visualIndex + 1}"${headerSortAttr(ctx, field)}>
 				<div class="wg__header-container">
 					<div class="wg__header-content wg__header-content--align-${hAlign} wg__header-content--valign-${vAlign}">
 						<span class="wg__header-title">${escapeHtml(column.title)}</span>
@@ -444,7 +444,7 @@ export function renderDataRows<T>(ctx: GridHost<T>): string {
 					style="${cellStyleProps}"
 					data-row="${rowIndex}"
 					data-col="${originalIndex}"
-					data-field="${field}"
+					data-field="${escapeHtml(String(field))}"
 					role="gridcell"
 					aria-colindex="${leadCount + visualIndex + 1}"
 					${cellAriaAttrs(ctx, rowIndex, visualIndex, isEditable)}
@@ -692,7 +692,7 @@ export function renderDataRowsVirtual<T>(ctx: GridHost<T>, params: VirtualScroll
 					style="${cellStyleProps}"
 					data-row="${rowIndex}"
 					data-col="${originalIndex}"
-					data-field="${field}"
+					data-field="${escapeHtml(String(field))}"
 					role="gridcell"
 					aria-colindex="${leadCount + visualIndex + 1}"
 					${cellAriaAttrs(ctx, rowIndex, visualIndex, isEditable)}

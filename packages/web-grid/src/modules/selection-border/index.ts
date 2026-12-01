@@ -153,7 +153,7 @@ export function createColumnSelectionBorders<T>(ctx: GridHost<T>): void {
 
 		// Find the header cell for the first column in this segment (by field)
 		const firstHeader = ctx.shadow.querySelector(
-			`.wg__header[data-field="${firstField}"]`
+			`.wg__header[data-field="${CSS.escape(String(firstField))}"]`
 		) as HTMLElement
 
 		// Find the last cell in the last row for the last column (by originalIndex)
@@ -166,7 +166,7 @@ export function createColumnSelectionBorders<T>(ctx: GridHost<T>): void {
 
 		// For width, get the last column's header to find right edge
 		const lastHeader = ctx.shadow.querySelector(
-			`.wg__header[data-field="${lastField}"]`
+			`.wg__header[data-field="${CSS.escape(String(lastField))}"]`
 		) as HTMLElement
 
 		if (!lastHeader) continue

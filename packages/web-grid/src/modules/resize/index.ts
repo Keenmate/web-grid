@@ -91,7 +91,7 @@ export function createColumnResize<T>(ctx: GridHost<T>, host: HTMLElement): Poin
 			// Store the width in grid state (skip re-render since we already updated inline styles)
 			ctx[GRID_ENGINE].setColumnWidth(field, newWidthStr, true)
 			// Update the <col> element in colgroup for table-layout: fixed
-			const col = ctx.shadow.querySelector(`col[data-field="${field}"]`) as HTMLElement | null
+			const col = ctx.shadow.querySelector(`col[data-field="${CSS.escape(String(field))}"]`) as HTMLElement | null
 			if (col) col.style.width = newWidthStr
 			endResizeVisuals(ctx)
 			ctx[GRID_ENGINE].dispatchEngineEvent('column-resize', {
@@ -117,7 +117,7 @@ export function createColumnResize<T>(ctx: GridHost<T>, host: HTMLElement): Poin
  */
 function updateAllColumnCells<T>(ctx: GridHost<T>, field: string, width: string): void {
 	// Update all body cells with this field
-	const cells = ctx.shadow.querySelectorAll(`td[data-field="${field}"]`) as NodeListOf<HTMLElement>
+	const cells = ctx.shadow.querySelectorAll(`td[data-field="${CSS.escape(String(field))}"]`) as NodeListOf<HTMLElement>
 	cells.forEach(cell => {
 		cell.style.width = width
 		cell.style.maxWidth = width
@@ -145,12 +145,12 @@ function updateFrozenColumnOffsets<T>(ctx: GridHost<T>): void {
 		const field = String(column.field)
 
 		// Update header and body cells with same offset
-		const header = ctx.shadow.querySelector(`th[data-field="${field}"]`) as HTMLElement
+		const header = ctx.shadow.querySelector(`th[data-field="${CSS.escape(String(field))}"]`) as HTMLElement
 		if (header) {
 			header.style.left = `${offset}px`
 
 			// Update all body cells in this column
-			const cells = ctx.shadow.querySelectorAll(`td[data-field="${field}"]`) as NodeListOf<HTMLElement>
+			const cells = ctx.shadow.querySelectorAll(`td[data-field="${CSS.escape(String(field))}"]`) as NodeListOf<HTMLElement>
 			cells.forEach(cell => {
 				cell.style.left = `${offset}px`
 			})

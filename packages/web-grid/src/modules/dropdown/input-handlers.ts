@@ -120,7 +120,7 @@ function rerenderAutocomplete<T>(ctx: GridHost<T>, opts: Column<T>['editorOption
 	const { rowIndex, field } = editingCell
 	// Specific selector: a stale editor of another cell may still be in the DOM
 	const wrapper = ctx.shadow.querySelector(
-		`.wg__editor--autocomplete[data-row="${rowIndex}"][data-field="${field}"]`
+		`.wg__editor--autocomplete[data-row="${rowIndex}"][data-field="${CSS.escape(String(field))}"]`
 	) as HTMLElement
 	if (!wrapper) return
 	const dropdown = renderDropdown(ctx, wrapper, ctx.dropdown.options, opts)

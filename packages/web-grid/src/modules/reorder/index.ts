@@ -185,7 +185,7 @@ function findDropIndex<T>(ctx: GridHost<T>, mouseX: number): number {
 
 	// Get the first non-frozen column to check if mouse is in frozen area
 	const firstNonFrozenField = String(nonFrozenCols[0].column.field)
-	const firstNonFrozenHeader = ctx.shadow.querySelector(`th[data-field="${firstNonFrozenField}"]`) as HTMLElement
+	const firstNonFrozenHeader = ctx.shadow.querySelector(`th[data-field="${CSS.escape(String(firstNonFrozenField))}"]`) as HTMLElement
 
 	// If mouse is to the left of the first non-frozen column, clamp to minimum valid position
 	if (firstNonFrozenHeader) {
@@ -198,7 +198,7 @@ function findDropIndex<T>(ctx: GridHost<T>, mouseX: number): number {
 	// Get header cells for non-frozen columns
 	for (let i = 0; i < nonFrozenCols.length; i++) {
 		const field = String(nonFrozenCols[i].column.field)
-		const header = ctx.shadow.querySelector(`th[data-field="${field}"]`) as HTMLElement
+		const header = ctx.shadow.querySelector(`th[data-field="${CSS.escape(String(field))}"]`) as HTMLElement
 		if (header) {
 			const rect = header.getBoundingClientRect()
 			const midpoint = rect.left + rect.width / 2
@@ -230,7 +230,7 @@ function updateDropIndicator<T>(ctx: GridHost<T>, indicator: HTMLElement, dropIn
 	if (dropIndex >= nonFrozenCols.length) {
 		// After last column
 		const lastField = String(nonFrozenCols[nonFrozenCols.length - 1].column.field)
-		const lastHeader = ctx.shadow.querySelector(`th[data-field="${lastField}"]`) as HTMLElement
+		const lastHeader = ctx.shadow.querySelector(`th[data-field="${CSS.escape(String(lastField))}"]`) as HTMLElement
 		if (lastHeader) {
 			const rect = lastHeader.getBoundingClientRect()
 			targetX = rect.right - containerRect.left + container.scrollLeft
@@ -240,7 +240,7 @@ function updateDropIndicator<T>(ctx: GridHost<T>, indicator: HTMLElement, dropIn
 	} else {
 		// Before column at dropIndex
 		const field = String(nonFrozenCols[dropIndex].column.field)
-		const header = ctx.shadow.querySelector(`th[data-field="${field}"]`) as HTMLElement
+		const header = ctx.shadow.querySelector(`th[data-field="${CSS.escape(String(field))}"]`) as HTMLElement
 		if (header) {
 			const rect = header.getBoundingClientRect()
 			targetX = rect.left - containerRect.left + container.scrollLeft

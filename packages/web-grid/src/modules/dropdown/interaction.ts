@@ -220,9 +220,9 @@ export function openDropdownForCurrentEditor<T>(ctx: GridHost<T>): void {
 		}
 	}
 	const wrapper = ctx.shadow.querySelector(
-		`.wg__editor--select[data-row="${rowIndex}"][data-field="${field}"],
-		 .wg__editor--combobox[data-row="${rowIndex}"][data-field="${field}"],
-		 .wg__editor--autocomplete[data-row="${rowIndex}"][data-field="${field}"]`
+		`.wg__editor--select[data-row="${rowIndex}"][data-field="${CSS.escape(String(field))}"],
+		 .wg__editor--combobox[data-row="${rowIndex}"][data-field="${CSS.escape(String(field))}"],
+		 .wg__editor--autocomplete[data-row="${rowIndex}"][data-field="${CSS.escape(String(field))}"]`
 	) as HTMLElement
 	if (wrapper && ctx.dropdown.options.length > 0) {
 		// Save filterText before renderDropdown (which calls removeDropdown that clears it)
@@ -239,11 +239,11 @@ export function openDropdownForCurrentEditor<T>(ctx: GridHost<T>): void {
 		// Refocus the editor after dropdown renders (select trigger or input)
 		// Use specific selectors to avoid finding stale elements
 		const selectTrigger = ctx.shadow.querySelector(
-			`.wg__select-trigger[data-row="${rowIndex}"][data-field="${field}"]`
+			`.wg__select-trigger[data-row="${rowIndex}"][data-field="${CSS.escape(String(field))}"]`
 		) as HTMLElement
 		const input = ctx.shadow.querySelector(
-			`.wg__combobox-input[data-row="${rowIndex}"][data-field="${field}"],
-			 .wg__autocomplete-input[data-row="${rowIndex}"][data-field="${field}"]`
+			`.wg__combobox-input[data-row="${rowIndex}"][data-field="${CSS.escape(String(field))}"],
+			 .wg__autocomplete-input[data-row="${rowIndex}"][data-field="${CSS.escape(String(field))}"]`
 		) as HTMLElement
 		const focusTarget = selectTrigger || input
 		// (the phone sheet took the focus into itself)
