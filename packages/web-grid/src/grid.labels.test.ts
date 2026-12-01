@@ -26,4 +26,15 @@ describe('GridEngine labels without a host', () => {
 		;(window as any).components.security = { shouldEscapeLabels: true }
 		expect(r.labelHtml('labels.pageInfo', { ctx: { currentPage: 2 } })).toBe('&lt;b&gt;2&lt;/b&gt;')
 	})
+
+	it('ctx.labels (labelsView) passes core { fallback } through to text() / html()', () => {
+		const r = new GridEngine()
+		const view = r.labelsView as unknown as { text(k: string, p?: object, o?: object): string; html(k: string, p?: object, o?: object): string }
+		// a key with no built-in entry: the fallback stands in for the default (was: the key itself)
+		expect(view.text('commands.myThing', { ctx: { n: 3 } }, { fallback: 'Do {ctx.n}' })).toBe('Do 3')
+		expect(view.html('commands.myThing', { ctx: { n: '<i>' } }, { fallback: '<b>{ctx.n}</b>' })).toBe('<b>&lt;i&gt;</b>')
+		// instance labels still win over the fallback
+		r.labels = { 'menuItems.deleteRow': 'Pryč' } as never
+		expect(view.text('menuItems.deleteRow', undefined, { fallback: 'X' })).toBe('Pryč')
+	})
 })

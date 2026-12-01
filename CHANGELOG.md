@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 A major: the callback, event and item API below is breaking, so
 `^1.x` consumers (web-grid-showcase `^1.0.0`) must not auto-pull it.
 
+### Fixed — `ctx.labels.text()` / `.html()` pass core's `{ fallback }` option through (2026-12-01)
+- The callback `ctx.labels` (core `LabelsView`) dropped the third argument, so `ctx.labels.text('commands.myThing', params,
+  { fallback: 'Do it' })` showed the key instead of the fallback. Both now forward it (instance labels / the page
+  dictionary / `translateCallback` still win, as in core).
+
 ### Fixed — ⌘ + a header-menu sort item adds to the multi-sort on a Mac (2026-12-01)
 - With `sort-mode="multiple"`, a header context-menu *Sort ascending / descending* picked with Ctrl added the column to
   the sort, ⌘ (Mac) replaced it. Both now add, like Ctrl / ⌘ + click on the header itself (Excel-like on both OSes).

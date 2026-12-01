@@ -20,7 +20,7 @@
 //   into attribute markup).
 
 import { escapeHtml } from '@keenmate/web-components-core'
-import { createLabels, formatLabel as formatTemplate, getPageSecurity, resolveLabel, type LabelParams, type Labels, type LabelsView } from '@keenmate/web-components-core/locale'
+import { createLabels, formatLabel as formatTemplate, getPageSecurity, resolveLabel, type LabelOptions, type LabelParams, type Labels, type LabelsView } from '@keenmate/web-components-core/locale'
 import type { GridLabels, GridLabelsInput } from './types.js'
 
 /** The built-in UI strings (English only). */
@@ -167,13 +167,13 @@ export class GridLabelsResolver {
 		return createLabels<GridLabels>(host, DEFAULT_LABELS, () => this.#input, { tag: TAG, getLocale: () => this.#locale })
 	}
 
-	text(key: GridLabelKey, params?: LabelParams): string {
-		return this.#handle.text(key, params)
+	text(key: GridLabelKey, params?: LabelParams, options?: LabelOptions): string {
+		return this.#handle.text(key, params, options)
 	}
 
 	/** One label for innerHTML: template markup kept, `{…}` params escaped (all escaped with `shouldEscapeLabels`). */
-	html(key: GridLabelKey, params?: LabelParams): string {
-		return this.#handle.html(key, params)
+	html(key: GridLabelKey, params?: LabelParams, options?: LabelOptions): string {
+		return this.#handle.html(key, params, options)
 	}
 
 	readonly format: LabelFormat = (key, _template, params) => this.text(key, params)
@@ -183,8 +183,8 @@ export class GridLabelsResolver {
 	 * `{ text, html }` running the whole chain, never the grid's resolved labels object.
 	 */
 	readonly view: LabelsView<GridLabels> = Object.freeze({
-		text: (key: GridLabelKey, params?: LabelParams) => this.text(key, params),
-		html: (key: GridLabelKey, params?: LabelParams) => this.html(key, params)
+		text: (key: GridLabelKey, params?: LabelParams, options?: LabelOptions) => this.text(key, params, options),
+		html: (key: GridLabelKey, params?: LabelParams, options?: LabelOptions) => this.html(key, params, options)
 	})
 
 	resolve(): GridLabels {
