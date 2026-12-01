@@ -13,7 +13,7 @@
        `html { color-scheme: light dark }` once; every component follows it, live.
      - Page / theme-source signal: `data-theme`, `data-bs-theme`, `.dark` /
        `.light` on <html> then <body>, the element named by `theme-source`, or
-       `setThemeMode()`. Detected once per page by @keenmate/web-components-core
+       `window.components.theme`. Detected once per page by @keenmate/web-components-core
        (re-detected when those attributes / classes change) and mirrored onto
        the host as `data-context-theme`. Replaces `:host-context()`, which
        Firefox doesn't support and Safari only partly.
