@@ -7,13 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.0.0-rc01] - 2026-11-22
 
+A major: the callback, event and item API below is breaking, so
+`^1.x` consumers (web-grid-showcase `^1.0.0`) must not auto-pull it.
+
+### Fixed — the dragged header's reorder outline follows the grid's focus tokens (2026-12-02)
+- The column-reorder outline read `--base-outline-width` directly; it now reads `--wg-focus-border-width` /
+  `--wg-focus-outline-offset` (which default to the base tokens), so a grid that restyles its focus marks restyles this
+  one too (rulebook C-BV-9).
+
 ### Internal — core `^1.0.0` (npm) and devkit `^1.0.0-rc21` (2026-12-03)
 - `@keenmate/web-components-core` → `^1.0.0`, the first stable core, tested through a local link during the final audit.
   devkit `^1.0.0-rc21`: e2e tests that provoke an error now name it (`expectConsoleErrors` / `expectPageErrors`)
   instead of tolerating it; `kmwc sync` refreshed the generated Makefile and the CLAUDE.md devkit block.
-
-A major: the callback, event and item API below is breaking, so
-`^1.x` consumers (web-grid-showcase `^1.0.0`) must not auto-pull it.
 
 ### Internal — Go to row in a virtual grid waits for the scroll, not two frames (2026-12-01)
 - The Ctrl / ⌘ + G dialog focuses the target cell when `scrollRowIntoView()`'s promise settles (the window is rendered
