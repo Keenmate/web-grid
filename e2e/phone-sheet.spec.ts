@@ -1,5 +1,11 @@
 import { test, expect, devices, type Page, gridLocator, cell, loadFixture } from './fixtures'
 
+test.use({
+	// WebKit's noise: test/phone-sheet.html's viewport meta carries Chrome's `interactive-widget`
+	// (the on-screen keyboard resizes the page, as on a phone); WebKit doesn't know the key and logs it.
+	ignoredConsoleErrors: [/Viewport argument key "interactive-widget" not recognized/],
+})
+
 /**
  * Phone presentation of the cell popups (test/phone-sheet.html; rulebook C-RO-*, D-RO-*): on a phone
  * (core resolvePresentation(): touch-primary + a short viewport side) the cell dropdown and the date
