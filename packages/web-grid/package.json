@@ -97,6 +97,6 @@
 		"vitest": "^5.1.2"
 	},
 	"dependencies": {
-		"@keenmate/web-components-core": "^1.0.0-rc28"
+		"@keenmate/web-components-core": "^1.0.0"
 	}
 }

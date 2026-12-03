@@ -43,10 +43,13 @@ locally — every local fork is how they drifted apart.
   a CSS variable carries `data-kmwc-css-variable` (+ `-unit`, `-target`; `<output for>`,
   `data-kmwc-css-variables-readout`, `-reset`) and a `<pre>` that shows a component's value
   carries `data-kmwc-value-readout="<id>"` — no `setProperty` / `JSON.stringify` wiring. Page colours come from the kit's `--kmwc-*`
-  tokens or `light-dark()` — a literal doesn't follow dark mode (doctor warns);
-  a demo that shows fixed colours on purpose goes in `<style data-kmwc-fixed-colors>`
-  (one rule: a `/* kmwc-fixed-colors: why */` comment before it; an element's own
-  `style="…"`: the attribute on the element).
+  tokens or `light-dark()` — a literal doesn't follow dark mode (doctor warns, in linked
+  stylesheets too); CSS a script hands a component (`customStyles`, `getCustomStylesCallback`)
+  takes the component's `--<prefix>-*` tokens or `light-dark()`. Monospace text is
+  `var(--kmwc-mono-font-family)` or `.mono`, never a spelled-out stack.
+  A demo that shows fixed colours on purpose goes in `<style data-kmwc-fixed-colors>`
+  (`<script data-kmwc-fixed-colors>` for script CSS; one rule: a `/* kmwc-fixed-colors: why */`
+  comment before it; an element's own `style="…"`: the attribute on the element).
   If a second component needs a pattern, it belongs in the devkit.
 - **Example pages are fragments:** no `<html>`/`<head>`/`<header>` — start with
   `<meta name="kmwc:title" content="…">`, the devkit layout adds the rest (head,
@@ -77,7 +80,7 @@ locally — every local fork is how they drifted apart.
   `listen`, `nextTick`, `stubMatchMedia` …) — never a hand-written copy (C-TE-16); a gap is fixed in
   core. Tool versions (vite, vitest, happy-dom, jsdom,
   `@playwright/test`) and `engines.node` stay inside the devkit's `peerDependencies` — bump there
-  first (doctor `deps`, rulebook C-TE-15).
+  first (doctor `dependencies`, rulebook C-TE-15).
 - **Found a bug in a shared helper?** Fix it in `../web-components` (so every
   component gets it), not here. Say so in your summary if you can't.
 - **Never ship AI-assistant files:** `package.json` `files` must keep

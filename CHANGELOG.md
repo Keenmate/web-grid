@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.0.0-rc01] - 2026-11-22
 
+### Internal — core `^1.0.0` (npm) and devkit `^1.0.0-rc21` (2026-12-03)
+- `@keenmate/web-components-core` → `^1.0.0`, the first stable core, tested through a local link during the final audit.
+  devkit `^1.0.0-rc21`: e2e tests that provoke an error now name it (`expectConsoleErrors` / `expectPageErrors`)
+  instead of tolerating it; `kmwc sync` refreshed the generated Makefile and the CLAUDE.md devkit block.
+
 A major: the callback, event and item API below is breaking, so
 `^1.x` consumers (web-grid-showcase `^1.0.0`) must not auto-pull it.
 

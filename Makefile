@@ -99,7 +99,7 @@ sync: ## Regenerate devkit-owned files (Dockerfile, nginx.conf, Makefile, …)
 	npx kmwc sync
 
 test: ## Run unit tests
-	npm test
+	npm run test:unit --if-present
 
 test-e2e: ## Run Playwright e2e tests in Chromium (headless)
 	npm run test:e2e
