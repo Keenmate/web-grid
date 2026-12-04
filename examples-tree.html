@@ -216,7 +216,7 @@ files.getCustomStylesCallback = () =&gt; `
 .fa-folder::before      { content: '\f07b'; }
 .fa-folder-open::before { content: '\f07c'; }
 .fa-file::before        { content: '\f15b'; }
-.fa-folder, .fa-folder-open { color: #f4c430; }
+.fa-folder, .fa-folder-open { color: light-dark(#e0a800, #f4c430); }
 `
 
 files.renderChevronCallback = ({ isExpanded, hasChildren }) =&gt; {
@@ -335,7 +335,7 @@ return isExpanded
     grid.isStriped = true
 
     grid.getCustomStylesCallback = () => `
-        .status-warn { color: #b54708; font-weight: 500; }
+        .status-warn { color: light-dark(#b54708, #fdba74); font-weight: 500; }
     `
 
     // Tree context menu — 'expand' / 'collapse' one level, '*-subtree' the row and
@@ -421,7 +421,7 @@ return isExpanded
     navGrid.isStriped = true
 
     navGrid.getCustomStylesCallback = () => `
-        .status-warn { color: #b54708; font-weight: 500; }
+        .status-warn { color: light-dark(#b54708, #fdba74); font-weight: 500; }
     `
 
     navGrid.contextMenu = [
@@ -470,7 +470,7 @@ return isExpanded
     rowGateGrid.isStriped = true
 
     rowGateGrid.getCustomStylesCallback = () => `
-        .status-warn { color: #b54708; font-weight: 500; }
+        .status-warn { color: light-dark(#b54708, #fdba74); font-weight: 500; }
     `
 
     rowGateGrid.contextMenu = [
@@ -699,7 +699,7 @@ return isExpanded
         .fa-folder::before { content: '\\f07b'; }
         .fa-folder-open::before { content: '\\f07c'; }
         .fa-file::before { content: '\\f15b'; }
-        .fa-folder, .fa-folder-open { color: #f4c430; }
+        .fa-folder, .fa-folder-open { color: light-dark(#e0a800, #f4c430); }
     `
 
     // Per-row chevron — folder vs file icon. Cached per (row, expanded), so

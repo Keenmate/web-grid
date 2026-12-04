@@ -380,9 +380,9 @@
 
     // Inject custom styles for dynamic classes (Shadow DOM requires this)
     grid.getCustomStylesCallback = () => `
-        .salary-highlight { background-color: #fef9c3 !important; }
-        .salary-high { background-color: #d1fae5 !important; color: #065f46; }
-        .row-inactive { opacity: 0.6; background-color: #f3f4f6 !important; }
+        .salary-highlight { background-color: light-dark(#fef9c3, #713f12) !important; }
+        .salary-high { background-color: light-dark(#d1fae5, #064e3b) !important; color: light-dark(#065f46, #a7f3d0); }
+        .row-inactive { opacity: 0.6; background-color: light-dark(#f3f4f6, #374151) !important; }
     `
 
     // Dynamic row styling based on status

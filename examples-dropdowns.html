@@ -85,10 +85,10 @@
 
 // Inject styles into shadow DOM
 grid.getCustomStylesCallback = () =&gt; `
-    .priority-critical { background: color-mix(in srgb, #dc3545 12%, transparent); }
-    .priority-high { background: color-mix(in srgb, #fd7e14 12%, transparent); }
-    .priority-medium { background: color-mix(in srgb, #ffc107 12%, transparent); }
-    .priority-low { background: color-mix(in srgb, #28a745 12%, transparent); }
+    .priority-critical { background: color-mix(in srgb, light-dark(#dc3545, #f87171) 12%, transparent); }
+    .priority-high { background: color-mix(in srgb, light-dark(#fd7e14, #fb923c) 12%, transparent); }
+    .priority-medium { background: color-mix(in srgb, light-dark(#ffc107, #facc15) 12%, transparent); }
+    .priority-low { background: color-mix(in srgb, light-dark(#28a745, #4ade80) 12%, transparent); }
 `</code></pre>
         </div>
 
@@ -239,9 +239,9 @@ grid.getCustomStylesCallback = () =&gt; `
 
     // Inject custom styles into shadow DOM for getCellClassCallback classes
     grid.getCustomStylesCallback = () => `
-        .priority-critical { background: color-mix(in srgb, #dc3545 12%, transparent); }
-        .priority-high { background: color-mix(in srgb, #fd7e14 12%, transparent); }
-        .priority-medium { background: color-mix(in srgb, #ffc107 12%, transparent); }
-        .priority-low { background: color-mix(in srgb, #28a745 12%, transparent); }
+        .priority-critical { background: color-mix(in srgb, light-dark(#dc3545, #f87171) 12%, transparent); }
+        .priority-high { background: color-mix(in srgb, light-dark(#fd7e14, #fb923c) 12%, transparent); }
+        .priority-medium { background: color-mix(in srgb, light-dark(#ffc107, #facc15) 12%, transparent); }
+        .priority-low { background: color-mix(in srgb, light-dark(#28a745, #4ade80) 12%, transparent); }
     `
 </script>

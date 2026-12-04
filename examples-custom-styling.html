@@ -112,8 +112,8 @@ return null
         <h3>3. getCustomStylesCallback (Required for Shadow DOM)</h3>
         <p>Injects CSS into the shadow root:</p>
         <div class="code-block" data-kmwc-snippet data-language="js"><pre><code>grid.getCustomStylesCallback = () =&gt; `
-.salary-1 { background: #fee2e2 !important; }
-.salary-2 { background: #ffedd5 !important; }
+.salary-1 { background: light-dark(#fee2e2, #7f1d1d) !important; }
+.salary-2 { background: light-dark(#ffedd5, #7c2d12) !important; }
 .row-inactive { opacity: 0.5; }
 `</code></pre></div>
     </div>
@@ -136,17 +136,17 @@ return null
             <div>
                 <h3>+ its own <code>custom-styles</code> (wins)</h3>
                 <web-grid id="gridOwnCss" style="max-height: 220px;"
-                    custom-styles=".wg__header { background: #fef3c7; } .wg__cell { color: #92400e; }"></web-grid>
+                    custom-styles=".wg__header { background: light-dark(#fef3c7, #78350f); } .wg__cell { color: light-dark(#92400e, #fde68a); }"></web-grid>
             </div>
         </div>
         <div class="code-block" data-kmwc-snippet data-language="js"><pre><code>// every grid on the page
 window.components['web-grid'].customStyles = `
-.wg__header { background: #dbeafe; }
-.wg__cell { color: #1e3a8a; }
+.wg__header { background: light-dark(#dbeafe, #1e3a8a); }
+.wg__cell { color: light-dark(#1e3a8a, #bfdbfe); }
 `
 // one grid — applied after the page layer, so it wins
-&lt;web-grid custom-styles=".wg__header { background: #fef3c7; }"&gt;&lt;/web-grid&gt;
-grid.customStyles = '.wg__cell { color: #92400e; }'</code></pre></div>
+&lt;web-grid custom-styles=".wg__header { background: light-dark(#fef3c7, #78350f); }"&gt;&lt;/web-grid&gt;
+grid.customStyles = '.wg__cell { color: light-dark(#92400e, #fde68a); }'</code></pre></div>
     </div>
 
 <script type="module">
@@ -486,8 +486,8 @@ grid.customStyles = '.wg__cell { color: #92400e; }'</code></pre></div>
         g.columns = borderDemoColumns
     }
     const PAGE_CSS = `
-        .wg__header { background: #dbeafe; }
-        .wg__cell { color: #1e3a8a; }
+        .wg__header { background: light-dark(#dbeafe, #1e3a8a); }
+        .wg__cell { color: light-dark(#1e3a8a, #bfdbfe); }
     `
     document.getElementById('pageCssOn').addEventListener('click', () => {
         window.components['web-grid'].customStyles = PAGE_CSS
