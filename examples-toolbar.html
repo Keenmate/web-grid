@@ -3,80 +3,141 @@
 
     <div class="card">
         <h2>TB01 · Controls</h2>
-        <div class="controls">
-            <label>
-                Toolbar Trigger:
-                <select id="triggerSelect">
-                    <option value="hover">Hover</option>
-                    <option value="click">Click</option>
-                    <option value="button">Button</option>
-                </select>
-            </label>
-            <label>
-                Toolbar Position:
-                <select id="positionSelect">
-                    <option value="auto">Auto (default)</option>
-                    <option value="left">Left</option>
-                    <option value="right">Right</option>
-                    <option value="top">Top</option>
-                    <option value="inline">Inline (column)</option>
-                </select>
-            </label>
-            <label>
-                Vertical Align:
-                <select id="verticalAlignSelect">
-                    <option value="top">Top (rows above)</option>
-                    <option value="center">Center</option>
-                    <option value="bottom">Bottom (default)</option>
-                </select>
-            </label>
-            <label>
-                Horizontal Align:
-                <select id="horizontalAlignSelect">
-                    <option value="start">Start</option>
-                    <option value="center">Center (default)</option>
-                    <option value="end">End</option>
-                    <option value="cursor">Cursor</option>
-                </select>
-            </label>
-            <label>
-                Toolbar Column:
-                <select id="toolbarColumnSelect">
-                    <option value="">None (use align)</option>
-                    <option value="title">Over "Task" column</option>
-                    <option value="priority">Over "Priority" column</option>
-                    <option value="status">Over "Status" column</option>
-                </select>
-            </label>
-            <label>
-                <input type="checkbox" id="followCursorCheck">
-                Follow Cursor
-            </label>
-            <label>
-                Cell Toolbar Offset:
-                <input type="text" id="cellToolbarOffsetInput" value="0.2" placeholder="0.2 or 2rem" class="w-sm">
-            </label>
-            <label>
-                Btn Min Width:
-                <input type="text" id="btnMinWidthInput" value="" placeholder="e.g. 40px" class="w-sm">
-            </label>
+        <p>These switches drive the toolbars below: trigger, position and alignment the grids in TB02 and TB08,
+            the cell offset and button width the grids in TB02 and TB09.</p>
+        <div class="control-panel">
+            <div class="control-panel__header">
+                <h3 class="control-panel__title">Toolbar settings</h3>
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-reset>Reset</button>
+                </div>
+            </div>
+            <div class="control-row">
+                <fieldset class="control-group">
+                    <legend>Showing</legend>
+                    <label title="What shows the toolbar"><code>toolbar-trigger</code>
+                        <select id="tb01-trigger" data-kmwc-attribute="tb02-grid, tb08-grid:toolbar-trigger">
+                            <option value="">hover (default)</option>
+                            <option value="click">click</option>
+                            <option value="button">button</option>
+                        </select>
+                    </label>
+                    <label title="Where the toolbar appears"><code>toolbar-position</code>
+                        <select id="tb01-position" data-kmwc-attribute="tb02-grid, tb08-grid:toolbar-position">
+                            <option value="">auto (default)</option>
+                            <option value="left">left</option>
+                            <option value="right">right</option>
+                            <option value="top">top</option>
+                            <option value="inline">inline (column)</option>
+                        </select>
+                    </label>
+                </fieldset>
+                <fieldset class="control-group">
+                    <legend>Alignment</legend>
+                    <label title="Vertical placement against the row"><code>toolbar-vertical-align</code>
+                        <select id="tb01-vertical-align" data-kmwc-attribute="tb02-grid, tb08-grid:toolbar-vertical-align">
+                            <option value="top">top (rows above)</option>
+                            <option value="center">center</option>
+                            <option value="" selected>bottom (default)</option>
+                        </select>
+                    </label>
+                    <label title="Only applies when the toolbar appears above the row (top position)"><code>toolbar-horizontal-align</code>
+                        <select id="tb01-horizontal-align" data-kmwc-attribute="tb02-grid, tb08-grid:toolbar-horizontal-align">
+                            <option value="start">start</option>
+                            <option value="" selected>center (default)</option>
+                            <option value="end">end</option>
+                            <option value="cursor">cursor</option>
+                        </select>
+                    </label>
+                    <label title="Positions the toolbar over a specific column (overrides horizontal align)"><code>toolbarColumn</code>
+                        <select id="tb01-toolbar-column">
+                            <option value="">none (use align)</option>
+                            <option value="title">over "Task"</option>
+                            <option value="priority">over "Priority"</option>
+                            <option value="status">over "Status"</option>
+                        </select>
+                    </label>
+                    <label title="The toolbar follows the mouse horizontally"><input type="checkbox" id="tb01-follow-cursor"
+                        data-kmwc-attribute="tb02-grid, tb08-grid:toolbar-follow-cursor"> <code>toolbar-follow-cursor</code></label>
+                </fieldset>
+                <fieldset class="control-group">
+                    <legend>Size</legend>
+                    <label title="Horizontal position within the cell: a 0–1 fraction (0.2 = 20% from the left) or a CSS length (2rem, 24px)"><code>cell-toolbar-offset</code>
+                        <input type="text" id="tb01-cell-offset" value="" placeholder="0.2 or 2rem" class="w-sm"
+                            data-kmwc-attribute="tb02-grid, tb09-grid:cell-toolbar-offset"></label>
+                    <label title="Minimum width of the toolbar buttons (e.g. 40px); empty = default"><code>toolbar-btn-min-width</code>
+                        <input type="text" id="tb01-btn-min-width" value="" placeholder="e.g. 40px" class="w-sm"
+                            data-kmwc-attribute="tb02-grid, tb09-grid:toolbar-btn-min-width"></label>
+                </fieldset>
+            </div>
         </div>
-        <p class="note mt-1">
-            <strong>Horizontal Align</strong> only applies when toolbar appears above the row (top position).<br>
-            <strong>Toolbar Column</strong> positions the toolbar over a specific column (overrides horizontal align).<br>
-            <strong>Follow Cursor</strong> makes the toolbar follow your mouse horizontally.<br>
-            <strong>Cell Toolbar Offset</strong> controls horizontal position within the cell. Number 0-1 as fraction (0.2 = 20% from left), or CSS length (e.g. "2rem", "24px").<br>
-            <strong>Btn Min Width</strong> sets minimum width for toolbar buttons (e.g. "40px"). Leave empty for default.
-        </p>
     </div>
 
     <div class="card">
         <h2>TB02 · Tasks List with Row Actions</h2>
-        <p>Hover over a row to see the toolbar. Press <kbd>D</kbd> to duplicate, <kbd>Delete</kbd> to delete, or <kbd>↑</kbd>/<kbd>↓</kbd> to move.</p>
+        <p>Hover over a row to see the toolbar. Press <kbd>D</kbd> to duplicate, <kbd>Delete</kbd> to delete, or <kbd>↑</kbd>/<kbd>↓</kbd> to move.
+            The tooltips show the item's <code>text</code>, its <code>tooltip</code> and the <code>rowShortcuts</code> key.</p>
 
-        <web-grid id="grid" isStriped isHoverable style="max-height: 400px;"></web-grid>
-        <div class="output-label mt-1">Action log</div>
-        <div class="log-panel" id="gridLog"></div>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-panel__footer">
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="tb02-log">Clear log</button>
+                    </div>
+                </div>
+            </div>
+            <web-grid id="tb02-grid" show-row-toolbar style="max-height: 400px;"></web-grid>
+            <div class="log-panel" id="tb02-log" data-empty="(no actions yet)"></div>
+            <script type="module" data-kmwc-show>
+                import { appendLogLine } from '@keenmate/web-components-devkit/examples'
+                import { getTasks, taskColumns, getNextTaskId, escapeHtml, getBuiltInActionLogLine } from './examples-data/toolbar.js'
+
+                const grid = document.getElementById('tb02-grid')
+                grid.items = getTasks()
+                grid.columns = taskColumns
+
+                // A divider separates move and CRUD actions; the tooltip shows text + description + shortcut
+                grid.rowToolbar = [
+                    { action: 'move-up', icon: '↑', text: 'Move up', tooltip: 'Move this task higher in the list' },
+                    { action: 'move-down', icon: '↓', text: 'Move down', tooltip: 'Move this task lower in the list' },
+                    { divider: true },
+                    { action: 'add', icon: '+', text: 'Add', tooltip: 'Insert a new task below this one' },
+                    { action: 'duplicate', icon: '⧉', text: 'Duplicate', tooltip: 'Create a copy of this task' },
+                    {
+                        action: 'delete', icon: '−', text: 'Delete',
+                        // Dynamic description from the row (escaped — the description renders as HTML):
+                        // italic task title + a status chip. Text only, nothing clickable in a tooltip.
+                        getTooltipCallback: ({ row }) => `Permanently remove <em>${escapeHtml(row.title)}</em>`
+                            + `<br><span data-kmwc-fixed-colors style="display: inline-block; margin-top: .25rem; padding: 0 .45rem; border-radius: 999px; font-size: .85em; color: #fff; background: ${row.status === 'Done' ? '#16a34a' : row.priority === 'High' ? '#dc2626' : '#6366f1'};">`
+                            + `${escapeHtml(row.status)} · ${escapeHtml(row.priority)} · ${escapeHtml(row.assignee)}</span>`,
+                    },
+                ]
+
+                // Shortcuts work on the hovered row; they run the same built-ins (the `action` event's source: 'keyboard')
+                grid.rowShortcuts = [
+                    { shortcut: 'd', action: 'duplicate', text: 'Duplicate row' },
+                    { shortcut: 'Delete', action: 'delete', text: 'Delete row' },
+                    { shortcut: 'ArrowUp', action: 'move-up', text: 'Move row up' },
+                    { shortcut: 'ArrowDown', action: 'move-down', text: 'Move row down' },
+                ]
+
+                // The built-ins do the work; these shape the rows `add` / `duplicate` insert
+                grid.createEmptyRowCallback = () => ({ id: getNextTaskId(grid.items), title: 'New Task', priority: 'Medium', status: 'Todo', assignee: '' })
+                grid.createDuplicateRowCallback = ({ row }) => ({ ...row, id: getNextTaskId(grid.items), title: row.title + ' (copy)' })
+
+                const log = document.getElementById('tb02-log')
+                grid.onAction = (detail) => {
+                    const line = getBuiltInActionLogLine(detail)
+                    if (line) appendLogLine(log, line)
+                }
+
+                // toolbarColumn has no attribute: TB01's select sets the property
+                const columnSelect = document.getElementById('tb01-toolbar-column')
+                const showToolbarColumn = () => { grid.toolbarColumn = columnSelect.value || undefined }
+                columnSelect.addEventListener('change', showToolbarColumn)
+                showToolbarColumn()
+            </script>
+        </kmwc-demo>
     </div>
 
     <div class="grid-2">
@@ -212,454 +273,186 @@ grid.rowShortcuts = [
     <div class="card">
         <h2>TB08 · Multi-Row Toolbar with Dividers</h2>
         <p>Use the <code>row</code> property and <code>{ divider: true }</code> entries to organize toolbar buttons into multiple rows and groups:</p>
-        <web-grid id="grid2" isStriped isHoverable style="max-height: 400px;"></web-grid>
-        <div class="output-label mt-1">Action log</div>
-        <div class="log-panel" id="grid2Log"></div>
-        <div class="code-block mt-1" data-kmwc-snippet data-language="js">
-            <pre><code>// Row 1: Move actions | CRUD actions
-// Row 2: Custom actions (one with a visible text label)
-grid.rowToolbar = [
-    { action: 'move-up', icon: '↑', text: 'Move up', row: 1 },
-    { action: 'move-down', icon: '↓', text: 'Move down', row: 1 },
-    { divider: true },
-    { action: 'add', icon: '+', text: 'Add', row: 1 },
-    { action: 'duplicate', icon: '⧉', text: 'Duplicate', row: 1 },
-    { action: 'delete', icon: '−', text: 'Delete', isDanger: true, row: 1 },
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-panel__footer">
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="tb08-log">Clear log</button>
+                    </div>
+                </div>
+            </div>
+            <web-grid id="tb08-grid" show-row-toolbar style="max-height: 400px;"></web-grid>
+            <div class="log-panel" id="tb08-log" data-empty="(no actions yet)"></div>
+            <script type="module" data-kmwc-show>
+                import { appendLogLine } from '@keenmate/web-components-devkit/examples'
+                import { getTasks, taskColumns, getNextTaskId, getBuiltInActionLogLine } from './examples-data/toolbar.js'
 
-    { id: 'export', icon: '📤', text: 'Export row', row: 2 },
-    { id: 'preview', icon: '👁', text: 'View', isTextVisible: true, row: 2 },
-    { divider: true },
-    { id: 'archive', icon: '📦', text: 'Archive', row: 2 }
-]</code></pre>
-        </div>
+                const grid = document.getElementById('tb08-grid')
+                grid.items = getTasks()
+                grid.columns = taskColumns
+
+                grid.rowToolbar = [
+                    // Row 1: Move actions | CRUD actions
+                    { action: 'move-up', icon: '↑', text: 'Move up', row: 1 },
+                    { action: 'move-down', icon: '↓', text: 'Move down', row: 1 },
+                    { divider: true },
+                    { action: 'add', icon: '+', text: 'Add', row: 1 },
+                    { action: 'duplicate', icon: '⧉', text: 'Duplicate', row: 1 },
+                    { action: 'delete', icon: '−', text: 'Delete', isDanger: true, row: 1 },
+
+                    // Row 2: Custom actions (one with a visible text label)
+                    { id: 'export', icon: '📤', text: 'Export row', row: 2 },
+                    { id: 'preview', icon: '👁', text: 'View', isTextVisible: true, row: 2 },
+                    { divider: true },
+                    { id: 'archive', icon: '📦', text: 'Archive', row: 2 },
+                ]
+
+                grid.createEmptyRowCallback = () => ({ id: getNextTaskId(grid.items), title: 'New Task', priority: 'Medium', status: 'Todo', assignee: '' })
+                grid.createDuplicateRowCallback = ({ row }) => ({ ...row, id: getNextTaskId(grid.items), title: row.title + ' (copy)' })
+
+                const log = document.getElementById('tb08-log')
+                grid.onAction = (detail) => {
+                    const line = detail.action === 'custom'
+                        ? { name: detail.id, detail: `${detail.item.text}: ${detail.row.title}`, variant: 'info' }
+                        : getBuiltInActionLogLine(detail)
+                    if (line) appendLogLine(log, line)
+                }
+
+                // toolbarColumn has no attribute: TB01's select sets the property
+                const columnSelect = document.getElementById('tb01-toolbar-column')
+                const showToolbarColumn = () => { grid.toolbarColumn = columnSelect.value || undefined }
+                columnSelect.addEventListener('change', showToolbarColumn)
+                showToolbarColumn()
+            </script>
+        </kmwc-demo>
     </div>
 
     <div class="card">
         <h2>TB09 · Cell-Aware Toolbar</h2>
         <p>Use the <code>getCellToolbarItemsCallback</code> callback to show different toolbar options based on which cell the user is hovering over
-           (merged over <code>rowToolbar</code> by <code>id</code> / <code>action</code>).
-           Combined with <code>shouldToolbarFollowCursor</code>, the toolbar follows your mouse and updates its buttons per column.</p>
-        <web-grid id="grid4" isStriped isHoverable style="max-height: 400px;"></web-grid>
-        <div class="output-label mt-1">Action log</div>
-        <div class="log-panel" id="grid4Log"></div>
-        <div class="code-block mt-1" data-kmwc-snippet data-language="js">
-            <pre><code>grid.toolbarPosition = 'top'
-grid.shouldToolbarFollowCursor = true  // Toolbar follows mouse
-grid.cellToolbarOffset = 0.2     // Position at 20% from cell left edge (0-1)
+           (merged over <code>rowToolbar</code> by <code>id</code> / <code>action</code>; the context has <code>row</code>, <code>rowIndex</code>,
+           <code>column</code>, <code>colIndex</code>, <code>field</code>, <code>value</code>).
+           Combined with <code>toolbar-follow-cursor</code>, the toolbar follows your mouse and updates its buttons per column;
+           TB01's <code>cell-toolbar-offset</code> places it within the cell.</p>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-panel__footer">
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="tb09-log">Clear log</button>
+                    </div>
+                </div>
+            </div>
+            <web-grid id="tb09-grid" show-row-toolbar toolbar-position="top" toolbar-follow-cursor style="max-height: 400px;"></web-grid>
+            <div class="log-panel" id="tb09-log" data-empty="(no actions yet)"></div>
+            <script type="module" data-kmwc-show>
+                import { appendLogLine } from '@keenmate/web-components-devkit/examples'
+                import { getTasks, taskColumns, getNextTaskId, getBuiltInActionLogLine } from './examples-data/toolbar.js'
 
-// Different actions per column (ctx: row, rowIndex, column, colIndex, field, value)
-grid.getCellToolbarItemsCallback = ({ field }) => {
-    switch (field) {
-        case 'priority':
-            return [
-                { id: 'setHigh', icon: '🔴', text: 'Set High' },
-                { id: 'setMedium', icon: '🟡', text: 'Set Medium' },
-                { id: 'setLow', icon: '🟢', text: 'Set Low' }
-            ]
-        case 'status':
-            return [
-                { id: 'setTodo', icon: '📋', text: 'Set Todo' },
-                { id: 'setProgress', icon: '🔄', text: 'Set In Progress' },
-                { id: 'setDone', icon: '✅', text: 'Set Done' }
-            ]
-        default:
-            return undefined  // Use default toolbar
-    }
-}
+                const grid = document.getElementById('tb09-grid')
+                grid.items = getTasks()
+                grid.columns = taskColumns
 
-grid.onAction = ({ id, row }) => { /* id === 'setHigh', ... */ }</code></pre>
-        </div>
+                // The default toolbar, and different actions per column
+                grid.rowToolbar = ['add', 'delete', 'duplicate']
+                grid.getCellToolbarItemsCallback = ({ field }) => {
+                    switch (field) {
+                        case 'priority':
+                            return [
+                                { id: 'setHigh', icon: '🔴', text: 'Set High Priority' },
+                                { id: 'setMedium', icon: '🟡', text: 'Set Medium Priority' },
+                                { id: 'setLow', icon: '🟢', text: 'Set Low Priority' },
+                            ]
+                        case 'status':
+                            return [
+                                { id: 'setTodo', icon: '📋', text: 'Set Todo' },
+                                { id: 'setProgress', icon: '🔄', text: 'Set In Progress' },
+                                { id: 'setDone', icon: '✅', text: 'Set Done' },
+                            ]
+                        default:
+                            return undefined // the default toolbar
+                    }
+                }
+
+                grid.createEmptyRowCallback = () => ({ id: getNextTaskId(grid.items), title: 'New Task', priority: 'Medium', status: 'Todo', assignee: '' })
+                grid.createDuplicateRowCallback = ({ row }) => ({ ...row, id: getNextTaskId(grid.items), title: row.title + ' (copy)' })
+
+                // add / delete / duplicate are built-ins; the cell items are custom — the page applies them
+                const cellUpdates = {
+                    setHigh: ['priority', 'High', 'danger'], setMedium: ['priority', 'Medium', 'info'], setLow: ['priority', 'Low', 'success'],
+                    setTodo: ['status', 'Todo', 'info'], setProgress: ['status', 'In Progress', 'info'], setDone: ['status', 'Done', 'success'],
+                }
+                const log = document.getElementById('tb09-log')
+                grid.onAction = (detail) => {
+                    const update = cellUpdates[detail.id]
+                    if (detail.action !== 'custom' || !update) {
+                        const line = getBuiltInActionLogLine(detail)
+                        if (line) appendLogLine(log, line)
+                        return
+                    }
+                    const [field, value, variant] = update
+                    grid.items = grid.items.map(row => row === detail.row ? { ...row, [field]: value } : row)
+                    appendLogLine(log, { name: detail.id, detail: `Set "${detail.row.title}" to ${value}${field === 'priority' ? ' priority' : ''}`, variant })
+                }
+            </script>
+        </kmwc-demo>
     </div>
 
     <div class="card">
         <h2>TB10 · Inline Actions Column</h2>
-        <p>Use <code>toolbarPosition="inline"</code> to render toolbar buttons as a fixed column instead of a floating popup.
+        <p>Use <code>toolbar-position="inline"</code> to render toolbar buttons as a fixed column instead of a floating popup.
            Buttons are always visible, with support for <code>getIsDisabledCallback</code> and <code>getIsVisibleCallback</code> per row.
            Keyboard shortcuts via <code>rowShortcuts</code> work when hovering over a row (try <kbd>Delete</kbd> or <kbd>A</kbd>);
-           <code>beforeActionCallback</code> vetoes deleting high-priority tasks.</p>
-        <web-grid id="grid3" isStriped isHoverable style="max-height: 400px;"></web-grid>
-        <div class="output-label mt-1">Action log</div>
-        <div class="log-panel" id="grid3Log"></div>
-        <div class="code-block mt-1" data-kmwc-snippet data-language="js">
-            <pre><code>grid.isRowToolbarShown = true
-grid.toolbarPosition = 'inline'  // Renders as column
-grid.labels = { 'columnHeaders.inlineActions': 'Actions' }  // Optional header ('' = blank)
+           <code>beforeActionCallback</code> vetoes deleting high-priority tasks. The column header is
+           <code>labels['columnHeaders.inlineActions']</code> (<code>''</code> = blank).</p>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-panel__footer">
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="tb10-log">Clear log</button>
+                    </div>
+                </div>
+            </div>
+            <web-grid id="tb10-grid" show-row-toolbar toolbar-position="inline" style="max-height: 400px;"></web-grid>
+            <div class="log-panel" id="tb10-log" data-empty="(no actions yet)"></div>
+            <script type="module" data-kmwc-show>
+                import { appendLogLine } from '@keenmate/web-components-devkit/examples'
+                import { getTasks, taskColumns } from './examples-data/toolbar.js'
 
-grid.rowToolbar = [
-    {
-        id: 'edit',
-        icon: '✏️',
-        text: 'Edit',
-        getIsDisabledCallback: ({ row }) => row.status === 'Done'  // Disable for completed tasks
-    },
-    {
-        action: 'delete',
-        icon: '🗑️',
-        text: 'Delete',
-        getIsVisibleCallback: ({ row }) => row.priority !== 'High'  // Hide for high priority tasks
-    },
-    {
-        id: 'archive',
-        icon: '📦',
-        text: 'Archive'
-    }
-]
+                const grid = document.getElementById('tb10-grid')
+                const log = document.getElementById('tb10-log')
+                grid.items = getTasks()
+                grid.columns = taskColumns
 
-// The Delete shortcut doesn't see the button's visibility — veto it here
-grid.beforeActionCallback = ({ action, row }) => {
-    if (action === 'delete' && row.priority === 'High') return false
-}</code></pre>
-        </div>
+                grid.rowToolbar = [
+                    { id: 'edit', icon: '✏️', text: 'Edit task', getIsDisabledCallback: ({ row }) => row.status === 'Done' }, // disabled when completed
+                    { action: 'delete', icon: '🗑️', text: 'Delete task', isDanger: true, getIsVisibleCallback: ({ row }) => row.priority !== 'High' }, // hidden for high priority
+                    { id: 'archive', icon: '📦', text: 'Archive task' },
+                ]
+
+                // Shortcuts: hover a row and press the key
+                grid.rowShortcuts = [
+                    { shortcut: 'Delete', action: 'delete', text: 'Delete row' },
+                    { shortcut: 'a', id: 'archive', text: 'Archive row' },
+                ]
+
+                // The Delete shortcut doesn't know the button is hidden for high priority — veto it here
+                grid.beforeActionCallback = ({ action, row }) => {
+                    if (action === 'delete' && row.priority === 'High') {
+                        appendLogLine(log, { name: 'delete', detail: 'Cannot delete high priority tasks', variant: 'danger' })
+                        return false
+                    }
+                }
+
+                grid.onAction = ({ action, id, row }) => {
+                    if (id === 'edit') appendLogLine(log, { name: 'edit', detail: `Editing: ${row.title}`, variant: 'info' })
+                    else if (action === 'delete') appendLogLine(log, { name: 'delete', detail: `Deleted: ${row.title}`, variant: 'danger' })
+                    else if (id === 'archive') appendLogLine(log, { name: 'archive', detail: `Archived: ${row.title}`, variant: 'success' })
+                }
+            </script>
+        </kmwc-demo>
     </div>
 
 <script type="module">
-    import { appendLogLine } from '@keenmate/web-components-devkit/examples'
-
-    // localStorage keys
-    const STORAGE_TRIGGER = 'wg-toolbar-trigger'
-    const STORAGE_POSITION = 'wg-toolbar-position'
-    const STORAGE_VERTICAL_ALIGN = 'wg-toolbar-vertical-align'
-    const STORAGE_HORIZONTAL_ALIGN = 'wg-toolbar-horizontal-align'
-    const STORAGE_TOOLBAR_COLUMN = 'wg-toolbar-column'
-    const STORAGE_FOLLOW_CURSOR = 'wg-toolbar-follow-cursor'
-    const STORAGE_CELL_TOOLBAR_OFFSET = 'wg-cell-toolbar-offset'
-    const STORAGE_BTN_MIN_WIDTH = 'wg-toolbar-btn-min-width'
-
-    // Load saved settings
-    const savedTrigger = localStorage.getItem(STORAGE_TRIGGER) || 'hover'
-    const savedPosition = localStorage.getItem(STORAGE_POSITION) || 'auto'
-    const savedVerticalAlign = localStorage.getItem(STORAGE_VERTICAL_ALIGN) || 'bottom'
-    const savedHorizontalAlign = localStorage.getItem(STORAGE_HORIZONTAL_ALIGN) || 'center'
-    const savedToolbarColumn = localStorage.getItem(STORAGE_TOOLBAR_COLUMN) || ''
-    const savedFollowCursor = localStorage.getItem(STORAGE_FOLLOW_CURSOR) === 'true'
-    const savedCellToolbarOffsetRaw = localStorage.getItem(STORAGE_CELL_TOOLBAR_OFFSET) || '0.2'
-    const savedCellToolbarOffset = /^[\d.]+$/.test(savedCellToolbarOffsetRaw) ? parseFloat(savedCellToolbarOffsetRaw) : savedCellToolbarOffsetRaw
-    const savedBtnMinWidth = localStorage.getItem(STORAGE_BTN_MIN_WIDTH) || ''
-
-    // Set select values from storage
-    document.getElementById('triggerSelect').value = savedTrigger
-    document.getElementById('positionSelect').value = savedPosition
-    document.getElementById('verticalAlignSelect').value = savedVerticalAlign
-    document.getElementById('horizontalAlignSelect').value = savedHorizontalAlign
-    document.getElementById('toolbarColumnSelect').value = savedToolbarColumn
-    document.getElementById('followCursorCheck').checked = savedFollowCursor
-    document.getElementById('cellToolbarOffsetInput').value = savedCellToolbarOffset
-    document.getElementById('btnMinWidthInput').value = savedBtnMinWidth
-
-    // Sample data
-    // Escape row data for the HTML tooltip description
-    const esc = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
-
-    const tasks = [
-        { id: 1, title: 'Design system architecture', priority: 'High', status: 'In Progress', assignee: 'Alice' },
-        { id: 2, title: 'Implement user authentication', priority: 'High', status: 'Todo', assignee: 'Bob' },
-        { id: 3, title: 'Create database schema', priority: 'Medium', status: 'Done', assignee: 'Carol' },
-        { id: 4, title: 'Write API documentation', priority: 'Low', status: 'Todo', assignee: 'David' },
-        { id: 5, title: 'Set up CI/CD pipeline', priority: 'Medium', status: 'In Progress', assignee: 'Eve' },
-        { id: 6, title: 'Performance optimization', priority: 'Low', status: 'Todo', assignee: 'Frank' },
-        { id: 7, title: 'Unit test coverage', priority: 'High', status: 'In Progress', assignee: 'Alice' },
-        { id: 8, title: 'Code review process', priority: 'Medium', status: 'Done', assignee: 'Bob' },
-        { id: 9, title: 'Security audit', priority: 'High', status: 'Todo', assignee: 'Carol' },
-        { id: 10, title: 'Load testing', priority: 'Medium', status: 'Todo', assignee: 'David' },
-        { id: 11, title: 'Mobile responsiveness', priority: 'High', status: 'In Progress', assignee: 'Eve' },
-        { id: 12, title: 'Accessibility compliance', priority: 'Medium', status: 'Todo', assignee: 'Frank' },
-        { id: 13, title: 'Error handling', priority: 'High', status: 'Done', assignee: 'Alice' },
-        { id: 14, title: 'Logging implementation', priority: 'Low', status: 'Todo', assignee: 'Bob' },
-        { id: 15, title: 'Cache optimization', priority: 'Medium', status: 'In Progress', assignee: 'Carol' },
-        { id: 16, title: 'Database indexing', priority: 'High', status: 'Todo', assignee: 'David' },
-        { id: 17, title: 'API rate limiting', priority: 'Medium', status: 'Done', assignee: 'Eve' },
-        { id: 18, title: 'User notifications', priority: 'Low', status: 'Todo', assignee: 'Frank' },
-        { id: 19, title: 'Data export feature', priority: 'Medium', status: 'In Progress', assignee: 'Alice' },
-        { id: 20, title: 'Search functionality', priority: 'High', status: 'Todo', assignee: 'Bob' },
-        { id: 21, title: 'File upload system', priority: 'Medium', status: 'Done', assignee: 'Carol' },
-        { id: 22, title: 'Email integration', priority: 'Low', status: 'Todo', assignee: 'David' },
-        { id: 23, title: 'Analytics dashboard', priority: 'High', status: 'In Progress', assignee: 'Eve' },
-        { id: 24, title: 'Backup strategy', priority: 'Medium', status: 'Todo', assignee: 'Frank' },
-        { id: 25, title: 'Disaster recovery plan', priority: 'High', status: 'Done', assignee: 'Alice' },
-        { id: 26, title: 'Third-party integrations', priority: 'Low', status: 'Todo', assignee: 'Bob' }
-    ]
-
-    const columns = [
-        { field: 'id', title: 'ID', width: '60px', horizontalAlign: 'center' },
-        { field: 'title', title: 'Task', isSortable: true },
-        { field: 'priority', title: 'Priority', width: '100px', isSortable: true },
-        { field: 'status', title: 'Status', width: '120px' },
-        { field: 'assignee', title: 'Assignee', width: '100px' }
-    ]
-
-    // Action log: one line in the log panel under the grid that fired it
-    const LOG_VARIANTS = { info: 'info', success: 'success', error: 'danger' }
-    function logAction(g, message, type = 'info') {
-        appendLogLine(document.getElementById(`${g.id}Log`), { name: type, detail: message, variant: LOG_VARIANTS[type] })
-    }
-
-    const nextId = (rows) => Math.max(0, ...rows.map(t => t.id)) + 1
-
-    // The row built-ins (add / delete / duplicate / move-up / move-down) do the work;
-    // these factories shape the rows `add` / `duplicate` insert, and onAction logs.
-    function wireStandard(g) {
-        g.createEmptyRowCallback = () => ({ id: nextId(g.items), title: 'New Task', priority: 'Medium', status: 'Todo', assignee: '' })
-        g.createDuplicateRowCallback = ({ row }) => ({ ...row, id: nextId(g.items), title: row.title + ' (copy)' })
-        g.onAction = (detail) => {
-            const { action, row, rowIndex, source } = detail
-            console.log('Action:', action, detail.id, rowIndex, source)
-            switch (action) {
-                case 'add': logAction(g, `Added new task at row ${rowIndex + 2}`, 'success'); break
-                case 'delete': logAction(g, `Deleted: ${row.title}`, 'error'); break
-                case 'duplicate': logAction(g, `Duplicated: ${row.title}`, 'success'); break
-                case 'move-up': logAction(g, `Moved "${row.title}" up`); break
-                case 'move-down': logAction(g, `Moved "${row.title}" down`); break
-            }
-        }
-    }
-
-    // Initialize grid
-    const grid = document.getElementById('grid')
-    grid.items = tasks
-    grid.columns = columns
-    grid.isRowToolbarShown = true
-    // A divider separates move and CRUD actions
-    // Tooltips show text + description + keyboard shortcut (auto-detected from rowShortcuts)
-    grid.rowToolbar = [
-        { action: 'move-up', icon: '↑', text: 'Move up', tooltip: 'Move this task higher in the list' },
-        { action: 'move-down', icon: '↓', text: 'Move down', tooltip: 'Move this task lower in the list' },
-        { divider: true },
-        { action: 'add', icon: '+', text: 'Add', tooltip: 'Insert a new task below this one' },
-        { action: 'duplicate', icon: '⧉', text: 'Duplicate', tooltip: 'Create a copy of this task' },
-        {
-            action: 'delete', icon: '−', text: 'Delete',
-            // Dynamic description from the row (escaped — the description renders as HTML):
-            // italic task title + a status chip. Text only, nothing clickable in a tooltip.
-            getTooltipCallback: ({ row }) => `Permanently remove <em>${esc(row.title)}</em>`
-                + `<br><span data-kmwc-fixed-colors style="display: inline-block; margin-top: .25rem; padding: 0 .45rem; border-radius: 999px; font-size: .85em; color: #fff; background: ${row.status === 'Done' ? '#16a34a' : row.priority === 'High' ? '#dc2626' : '#6366f1'};">`
-                + `${esc(row.status)} · ${esc(row.priority)} · ${esc(row.assignee)}</span>`
-        }
-    ]
-    grid.toolbarTrigger = savedTrigger
-    grid.toolbarPosition = savedPosition
-    grid.toolbarVerticalAlign = savedVerticalAlign
-    grid.toolbarHorizontalAlign = savedHorizontalAlign
-    grid.toolbarColumn = savedToolbarColumn || undefined
-    grid.shouldToolbarFollowCursor = savedFollowCursor
-    grid.cellToolbarOffset = savedCellToolbarOffset
-    if (savedBtnMinWidth) grid.toolbarBtnMinWidth = savedBtnMinWidth
-
-    // Keyboard shortcuts - work on hovered row when toolbar is visible.
-    // They run the same built-ins (and fire the same `action` event, source: 'keyboard').
-    grid.rowShortcuts = [
-        { shortcut: 'd', action: 'duplicate', text: 'Duplicate row' },
-        { shortcut: 'Delete', action: 'delete', text: 'Delete row' },
-        { shortcut: 'ArrowUp', action: 'move-up', text: 'Move row up' },
-        { shortcut: 'ArrowDown', action: 'move-down', text: 'Move row down' }
-    ]
-    wireStandard(grid)
-
-    // Trigger control
-    document.getElementById('triggerSelect').addEventListener('change', (e) => {
-        const value = e.target.value
-        localStorage.setItem(STORAGE_TRIGGER, value)
-        grid.toolbarTrigger = value
-        grid2.toolbarTrigger = value
-        // Force re-render to apply new trigger mode
-        grid.items = [...grid.items]
-        grid2.items = [...grid2.items]
-    })
-
-    // Position control
-    document.getElementById('positionSelect').addEventListener('change', (e) => {
-        const value = e.target.value
-        localStorage.setItem(STORAGE_POSITION, value)
-        grid.toolbarPosition = value
-        grid2.toolbarPosition = value
-    })
-
-    // Vertical align control
-    document.getElementById('verticalAlignSelect').addEventListener('change', (e) => {
-        const value = e.target.value
-        localStorage.setItem(STORAGE_VERTICAL_ALIGN, value)
-        grid.toolbarVerticalAlign = value
-        grid2.toolbarVerticalAlign = value
-    })
-
-    // Horizontal align control
-    document.getElementById('horizontalAlignSelect').addEventListener('change', (e) => {
-        const value = e.target.value
-        localStorage.setItem(STORAGE_HORIZONTAL_ALIGN, value)
-        grid.toolbarHorizontalAlign = value
-        grid2.toolbarHorizontalAlign = value
-    })
-
-    // Toolbar column control
-    document.getElementById('toolbarColumnSelect').addEventListener('change', (e) => {
-        const value = e.target.value
-        localStorage.setItem(STORAGE_TOOLBAR_COLUMN, value)
-        grid.toolbarColumn = value || undefined
-        grid2.toolbarColumn = value || undefined
-    })
-
-    // Follow cursor control
-    document.getElementById('followCursorCheck').addEventListener('change', (e) => {
-        const value = e.target.checked
-        localStorage.setItem(STORAGE_FOLLOW_CURSOR, value)
-        grid.shouldToolbarFollowCursor = value
-        grid2.shouldToolbarFollowCursor = value
-    })
-
-    // Cell toolbar offset control
-    document.getElementById('cellToolbarOffsetInput').addEventListener('change', (e) => {
-        const raw = e.target.value.trim()
-        const value = /^[\d.]+$/.test(raw) ? parseFloat(raw) : raw
-        localStorage.setItem(STORAGE_CELL_TOOLBAR_OFFSET, raw)
-        grid.cellToolbarOffset = value
-        grid4.cellToolbarOffset = value
-    })
-
-    // Button min-width control
-    document.getElementById('btnMinWidthInput').addEventListener('change', (e) => {
-        const value = e.target.value.trim()
-        localStorage.setItem(STORAGE_BTN_MIN_WIDTH, value)
-        grid.toolbarBtnMinWidth = value || undefined
-        grid4.toolbarBtnMinWidth = value || undefined
-    })
-
-    // ============================================================
-    // Multi-row toolbar example
-    // ============================================================
-    const grid2 = document.getElementById('grid2')
-    grid2.items = tasks.map(t => ({...t}))  // Clone for independent data
-    grid2.columns = columns
-
-    grid2.isRowToolbarShown = true
-    grid2.toolbarTrigger = savedTrigger
-    grid2.toolbarPosition = savedPosition
-    grid2.toolbarVerticalAlign = savedVerticalAlign
-    grid2.toolbarHorizontalAlign = savedHorizontalAlign
-
-    // Multi-row toolbar configuration
-    grid2.rowToolbar = [
-        // Row 1: Move actions | CRUD actions
-        { action: 'move-up', icon: '↑', text: 'Move up', row: 1 },
-        { action: 'move-down', icon: '↓', text: 'Move down', row: 1 },
-        { divider: true },
-        { action: 'add', icon: '+', text: 'Add', row: 1 },
-        { action: 'duplicate', icon: '⧉', text: 'Duplicate', row: 1 },
-        { action: 'delete', icon: '−', text: 'Delete', isDanger: true, row: 1 },
-
-        // Row 2: Custom actions
-        { id: 'export', icon: '📤', text: 'Export row', row: 2 },
-        { id: 'preview', icon: '👁', text: 'View', isTextVisible: true, row: 2 },
-        { divider: true },
-        { id: 'archive', icon: '📦', text: 'Archive', row: 2 }
-    ]
-
-    wireStandard(grid2)
-    const standardAction2 = grid2.onAction
-    grid2.onAction = (detail) => {
-        standardAction2(detail)
-        if (detail.action === 'custom') logAction(grid2, `${detail.item.text}: ${detail.row.title}`)
-    }
-
-    // ============================================================
-    // Cell-aware toolbar example
-    // ============================================================
-    const grid4 = document.getElementById('grid4')
-    grid4.items = tasks.map(t => ({...t}))  // Clone for independent data
-    grid4.columns = columns
-
-    grid4.isRowToolbarShown = true
-    grid4.toolbarPosition = 'top'
-    grid4.shouldToolbarFollowCursor = true  // Toolbar follows mouse horizontally
-    grid4.cellToolbarOffset = savedCellToolbarOffset
-    if (savedBtnMinWidth) grid4.toolbarBtnMinWidth = savedBtnMinWidth
-
-    // Default toolbar items
-    grid4.rowToolbar = ['add', 'delete', 'duplicate']
-
-    // Cell-specific toolbar - different actions per column
-    grid4.getCellToolbarItemsCallback = ({ field }) => {
-        switch (field) {
-            case 'priority':
-                return [
-                    { id: 'setHigh', icon: '🔴', text: 'Set High Priority' },
-                    { id: 'setMedium', icon: '🟡', text: 'Set Medium Priority' },
-                    { id: 'setLow', icon: '🟢', text: 'Set Low Priority' }
-                ]
-            case 'status':
-                return [
-                    { id: 'setTodo', icon: '📋', text: 'Set Todo' },
-                    { id: 'setProgress', icon: '🔄', text: 'Set In Progress' },
-                    { id: 'setDone', icon: '✅', text: 'Set Done' }
-                ]
-            default:
-                return undefined  // Use default toolbar
-        }
-    }
-
-    // add / delete / duplicate are built-ins (wireStandard); the cell items are custom
-    wireStandard(grid4)
-    const standardAction4 = grid4.onAction
-    const cellUpdates = {
-        setHigh: ['priority', 'High', 'error'], setMedium: ['priority', 'Medium', 'info'], setLow: ['priority', 'Low', 'success'],
-        setTodo: ['status', 'Todo', 'info'], setProgress: ['status', 'In Progress', 'info'], setDone: ['status', 'Done', 'success']
-    }
-    grid4.onAction = (detail) => {
-        standardAction4(detail)
-        const update = cellUpdates[detail.id]
-        if (detail.action !== 'custom' || !update) return
-        const [field, value, logType] = update
-        grid4.items = grid4.items.map(r => r === detail.row ? { ...r, [field]: value } : r)
-        logAction(grid4, `Set "${detail.row.title}" to ${value}${field === 'priority' ? ' priority' : ''}`, logType)
-    }
-
-    // ============================================================
-    // Inline actions column example
-    // ============================================================
-    const grid3 = document.getElementById('grid3')
-    grid3.items = tasks.map(t => ({...t}))  // Clone for independent data
-    grid3.columns = columns
-
-    grid3.isRowToolbarShown = true
-    grid3.toolbarPosition = 'inline'  // Key setting: renders as column
-
-    // Inline toolbar with disabled / visible callbacks
-    grid3.rowToolbar = [
-        {
-            id: 'edit',
-            icon: '✏️',
-            text: 'Edit task',
-            getIsDisabledCallback: ({ row }) => row.status === 'Done'  // Disable for completed
-        },
-        {
-            action: 'delete',
-            icon: '🗑️',
-            text: 'Delete task',
-            isDanger: true,
-            getIsVisibleCallback: ({ row }) => row.priority !== 'High'  // Hide for high priority
-        },
-        {
-            id: 'archive',
-            icon: '📦',
-            text: 'Archive task'
-        }
-    ]
-
-    // Keyboard shortcuts - triggered by hovering a row and pressing the key
-    grid3.rowShortcuts = [
-        { shortcut: 'Delete', action: 'delete', text: 'Delete row' },
-        { shortcut: 'a', id: 'archive', text: 'Archive row' }
-    ]
-
-    // The Delete shortcut doesn't know the button is hidden for high priority — veto it
-    grid3.beforeActionCallback = ({ action, row }) => {
-        if (action === 'delete' && row.priority === 'High') {
-            logAction(grid3, 'Cannot delete high priority tasks', 'error')
-            return false
-        }
-    }
-
-    grid3.onAction = ({ action, id, row }) => {
-        if (id === 'edit') logAction(grid3, `Editing: ${row.title}`)
-        else if (action === 'delete') logAction(grid3, `Deleted: ${row.title}`, 'error')
-        else if (id === 'archive') logAction(grid3, `Archived: ${row.title}`, 'success')
-    }
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples'
+    attachControlsPersistence('toolbar')
 </script>
