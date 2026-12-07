@@ -7,8 +7,94 @@
             Click on any cell to focus it (navigate mode), then use the keyboard shortcuts below.
             Press F2 or Enter to edit. Hover over the <strong>ⓘ</strong> icon to see available shortcuts.
         </p>
-        <web-grid id="grid1" isStriped isHoverable style="max-height: 400px;"></web-grid>
-        <pre id="actionLog" class="log-panel log-panel--dark mt-1" data-empty="Focus a cell and press a shortcut key..."></pre>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-panel__footer">
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="sh01-log">Clear log</button>
+                    </div>
+                </div>
+            </div>
+            <web-grid id="sh01-grid" enable-editing edit-trigger="navigate" show-shortcuts-help style="max-height: 400px;"></web-grid>
+            <div class="log-panel log-panel--dark" id="sh01-log" data-empty="Focus a cell and press a shortcut key..."></div>
+            <script type="module" data-kmwc-show>
+                import { appendLogLine } from '@keenmate/web-components-devkit/examples'
+
+                let nextId = 9
+                const grid = document.getElementById('sh01-grid')
+                grid.items = [
+                    { id: 1, name: 'Laptop Pro', category: 'Electronics', price: 1299, stock: 15 },
+                    { id: 2, name: 'Wireless Mouse', category: 'Electronics', price: 49, stock: 120 },
+                    { id: 3, name: 'Office Chair', category: 'Furniture', price: 299, stock: 8 },
+                    { id: 4, name: 'Standing Desk', category: 'Furniture', price: 599, stock: 3 },
+                    { id: 5, name: 'Monitor 27"', category: 'Electronics', price: 449, stock: 22 },
+                    { id: 6, name: 'Keyboard RGB', category: 'Electronics', price: 89, stock: 65 },
+                    { id: 7, name: 'Desk Lamp', category: 'Accessories', price: 45, stock: 40 },
+                    { id: 8, name: 'Webcam HD', category: 'Electronics', price: 79, stock: 34 },
+                ]
+                grid.columns = [
+                    { field: 'id', title: 'ID', width: '60px', horizontalAlign: 'center' },
+                    { field: 'name', title: 'Product Name', isEditable: true, editor: 'text' },
+                    { field: 'category', title: 'Category', width: '120px', isEditable: true, editor: 'select',
+                        editorOptions: { options: ['Electronics', 'Furniture', 'Accessories'].map((value) => ({ value, label: value })) } },
+                    { field: 'price', title: 'Price', width: '100px', horizontalAlign: 'right', isEditable: true, editor: 'number',
+                        getDisplayValueCallback: ({ value }) => `$${value.toFixed(2)}` },
+                    { field: 'stock', title: 'Stock', width: '80px', horizontalAlign: 'center', isEditable: true, editor: 'number' },
+                ]
+
+                // Row built-ins (delete / duplicate) do the work; this factory shapes the copy
+                grid.createDuplicateRowCallback = ({ row }) => ({ ...row, id: nextId++ })
+
+                // Mod = ⌘ on Apple platforms, Ctrl elsewhere (core shortcut syntax)
+                grid.rowShortcuts = [
+                    { shortcut: 'Mod+Delete', action: 'delete', text: 'Delete row' },  // plain Delete clears the cell in navigate mode
+                    { shortcut: 'Mod+D', action: 'duplicate', text: 'Duplicate row' },
+                    {
+                        // Custom items: move via the controller and keep focus on the moved row
+                        shortcut: 'Mod+Alt+ArrowUp',
+                        id: 'move-up',
+                        text: 'Move row up',
+                        getIsDisabledCallback: ({ rowIndex }) => rowIndex === 0,
+                        onClick: ({ row, rowIndex, colIndex, controller }) => {
+                            controller.moveRow(row, -1)
+                            controller.focusCell(rowIndex - 1, colIndex)
+                        },
+                    },
+                    {
+                        shortcut: 'Mod+Alt+ArrowDown',
+                        id: 'move-down',
+                        text: 'Move row down',
+                        getIsDisabledCallback: ({ rowIndex }) => rowIndex === grid.items.length - 1,
+                        onClick: ({ row, rowIndex, colIndex, controller }) => {
+                            controller.moveRow(row, 1)
+                            controller.focusCell(rowIndex + 1, colIndex)
+                        },
+                    },
+                    {
+                        shortcut: 'Mod+E',
+                        id: 'export',
+                        text: 'Export row as JSON',
+                        onClick: ({ row }) => navigator.clipboard.writeText(JSON.stringify(row, null, 2)),
+                    },
+                ]
+
+                grid.renderShortcutsHelpCallback = () => '<p style="margin:0;font-size:12px;">Click a cell to focus, then use shortcuts</p>'
+
+                // Keep the edits
+                grid.onRowChange = (detail) => {
+                    if (detail.isValid) grid.items = grid.items.map((row) => row === detail.row ? { ...row, [detail.field]: detail.newValue } : row)
+                }
+
+                // Every shortcut fires the `action` event (source: 'keyboard'); its detail also carries
+                // the shortcut item, the key event and the trigger element, so the log shows a summary
+                grid.addEventListener('action', ({ detail }) => {
+                    appendLogLine(document.getElementById('sh01-log'), {
+                        name: detail.action === 'custom' ? detail.id : detail.action,
+                        detail: { rowIndex: detail.rowIndex, field: detail.field, value: detail.value },
+                    })
+                })
+            </script>
+        </kmwc-demo>
     </div>
 
     <div class="grid-2">
@@ -29,40 +115,14 @@
 
         <div class="card">
             <h2>SH03 · Configuration</h2>
-            <div class="code-block" data-kmwc-snippet data-language="js">
-                <pre><code>// Enable navigate mode for cell focus
-grid.isEditingEnabled = true
-grid.editTrigger = 'navigate'
-
-// Row built-ins do the work: 'delete' removes the row,
-// 'duplicate' inserts createDuplicateRowCallback's copy
-grid.createDuplicateRowCallback = ({ row }) => ({ ...row, id: nextId++ })
-
-// Mod = ⌘ on Apple platforms, Ctrl elsewhere (core shortcut syntax)
-grid.rowShortcuts = [
-  { shortcut: 'Mod+Delete', action: 'delete', text: 'Delete row' },  // plain Delete clears the cell in navigate mode
-  { shortcut: 'Mod+D', action: 'duplicate', text: 'Duplicate row' },
-  {
-    shortcut: 'Mod+Alt+ArrowUp',
-    id: 'move-up',
-    text: 'Move row up',
-    getIsDisabledCallback: ({ rowIndex }) => rowIndex === 0,
-    // custom item: move via the controller, keep focus on the moved row
-    onClick: ({ row, rowIndex, colIndex, controller }) => {
-      controller.moveRow(row, -1)
-      controller.focusCell(rowIndex - 1, colIndex)
-    }
-  }
-]
-
-// Every shortcut also fires the `action` event (source: 'keyboard')
-grid.onAction = ({ action, id, rowIndex }) => {
-  console.log(action === 'custom' ? id : action, rowIndex)
-}
-
-// Show help icon
-grid.isShortcutsHelpShown = true</code></pre>
-            </div>
+            <p>SH01's code tabs hold the whole setup:</p>
+            <ul>
+                <li><code>enable-editing</code> + <code>edit-trigger="navigate"</code> — a click focuses a cell, the keys work on it</li>
+                <li><code>rowShortcuts</code> — row built-ins (<code>action: 'delete'</code>, <code>'duplicate'</code>) and custom items (<code>id</code> + <code>onClick</code>, which gets the <code>controller</code>)</li>
+                <li><code>createDuplicateRowCallback</code> — shapes the copy <code>'duplicate'</code> inserts</li>
+                <li>the <code>action</code> event (<code>source: 'keyboard'</code>) — fired for every shortcut</li>
+                <li><code>show-shortcuts-help</code> — the ⓘ icon with the help overlay</li>
+            </ul>
         </div>
     </div>
 
@@ -121,103 +181,3 @@ grid.isShortcutsHelpShown = true</code></pre>
             <p class="mt-1">Examples: <code>Mod+Delete</code>, <code>Mod+D</code>, <code>Shift+F3</code>, <code>Mod+Alt+E</code>. The syntax is core's; the help overlay shows each combo the platform's way (<code>Ctrl+D</code> / <code>⌘D</code>). On a focused cell a configured shortcut runs before the grid's own keys (arrows, F2, Delete, …), so binding one of those replaces that built-in key.</p>
         </div>
     </div>
-
-<script type="module">
-    const items = [
-        { id: 1, name: 'Laptop Pro', category: 'Electronics', price: 1299, stock: 15 },
-        { id: 2, name: 'Wireless Mouse', category: 'Electronics', price: 49, stock: 120 },
-        { id: 3, name: 'Office Chair', category: 'Furniture', price: 299, stock: 8 },
-        { id: 4, name: 'Standing Desk', category: 'Furniture', price: 599, stock: 3 },
-        { id: 5, name: 'Monitor 27"', category: 'Electronics', price: 449, stock: 22 },
-        { id: 6, name: 'Keyboard RGB', category: 'Electronics', price: 89, stock: 65 },
-        { id: 7, name: 'Desk Lamp', category: 'Accessories', price: 45, stock: 40 },
-        { id: 8, name: 'Webcam HD', category: 'Electronics', price: 79, stock: 34 }
-    ]
-
-    let nextId = 9
-
-    const columns = [
-        { field: 'id', title: 'ID', width: '60px', horizontalAlign: 'center' },
-        { field: 'name', title: 'Product Name', isEditable: true, editor: 'text' },
-        { field: 'category', title: 'Category', width: '120px', isEditable: true, editor: 'select',
-          editorOptions: {
-            options: [
-              { value: 'Electronics', label: 'Electronics' },
-              { value: 'Furniture', label: 'Furniture' },
-              { value: 'Accessories', label: 'Accessories' }
-            ]
-          }
-        },
-        { field: 'price', title: 'Price', width: '100px', horizontalAlign: 'right', isEditable: true, editor: 'number',
-          getDisplayValueCallback: ({ value: v }) => `$${v.toFixed(2)}` },
-        { field: 'stock', title: 'Stock', width: '80px', horizontalAlign: 'center', isEditable: true, editor: 'number' }
-    ]
-
-    function logAction(action, ctx) {
-        const log = document.getElementById('actionLog')
-        log.textContent = `${action} | row: ${ctx.rowIndex}, column: "${ctx.field}", value: "${ctx.value}"`
-    }
-
-    const grid = document.getElementById('grid1')
-    grid.items = items
-    grid.columns = columns
-    grid.isEditingEnabled = true
-    grid.editTrigger = 'navigate'  // Enable navigate mode for keyboard focus
-
-    // Row built-ins (delete / duplicate) do the work; this factory shapes the copy
-    grid.createDuplicateRowCallback = ({ row }) => ({ ...row, id: nextId++ })
-
-    // Define keyboard shortcuts
-    grid.rowShortcuts = [
-        { shortcut: 'Mod+Delete', action: 'delete', text: 'Delete row' },   // Mod = ⌘ on Apple, Ctrl elsewhere
-        { shortcut: 'Mod+D', action: 'duplicate', text: 'Duplicate row' },
-        {
-            // Custom items: move via the controller and keep focus on the moved row
-            shortcut: 'Mod+Alt+ArrowUp',
-            id: 'move-up',
-            text: 'Move row up',
-            getIsDisabledCallback: ({ rowIndex }) => rowIndex === 0,
-            onClick: ({ row, rowIndex, colIndex, controller }) => {
-                controller.moveRow(row, -1)
-                controller.focusCell(rowIndex - 1, colIndex)
-            }
-        },
-        {
-            shortcut: 'Mod+Alt+ArrowDown',
-            id: 'move-down',
-            text: 'Move row down',
-            getIsDisabledCallback: ({ rowIndex }) => rowIndex === grid.items.length - 1,
-            onClick: ({ row, rowIndex, colIndex, controller }) => {
-                controller.moveRow(row, 1)
-                controller.focusCell(rowIndex + 1, colIndex)
-            }
-        },
-        {
-            shortcut: 'Mod+E',
-            id: 'export',
-            text: 'Export row as JSON',
-            onClick: ({ row }) => navigator.clipboard.writeText(JSON.stringify(row, null, 2))
-        }
-    ]
-
-    // Every shortcut fires the `action` event (source: 'keyboard') — log it
-    const actionLabels = {
-        'delete': 'Deleted row', 'duplicate': 'Duplicated row', 'move-up': 'Moved row up',
-        'move-down': 'Moved row down', 'export': 'Exported row to clipboard'
-    }
-    grid.onAction = (detail) => {
-        logAction(actionLabels[detail.action === 'custom' ? detail.id : detail.action], detail)
-    }
-
-    // Show shortcuts help icon
-    grid.isShortcutsHelpShown = true
-    grid.shortcutsHelpPosition = 'top-right'
-    grid.renderShortcutsHelpCallback = () => '<p style="margin:0;font-size:12px;">Click a cell to focus, then use shortcuts</p>'
-
-    // Handle row changes
-    grid.onRowChange = (detail) => {
-        if (detail.isValid) {
-            grid.items = grid.items.map(r => r === detail.row ? { ...r, [detail.field]: detail.newValue } : r)
-        }
-    }
-</script>
