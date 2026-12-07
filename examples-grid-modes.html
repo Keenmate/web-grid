@@ -4,64 +4,124 @@
     <!-- GM01: Grid Modes -->
     <div class="card">
         <h2>GM01 · Grid Modes</h2>
-        <p>The <code>preset</code> property sets sensible defaults for common use cases. Switch between modes to see how editing behavior changes.</p>
+        <p>The <code>preset</code> attribute sets sensible defaults for common use cases. Switch between modes to see how editing behavior changes.</p>
 
-        <div class="controls">
-            <button class="mode-btn" data-mode="excel" onclick="setMode('excel', this)">excel</button>
-            <button class="mode-btn btn-outline" data-mode="read-only" onclick="setMode('read-only', this)">read-only</button>
-            <button class="mode-btn btn-outline" data-mode="input-matrix" onclick="setMode('input-matrix', this)">input-matrix</button>
-        </div>
+        <kmwc-demo>
+            <div class="controls">
+                <span class="output-label"><code>preset</code></span>
+                <label title="Spreadsheet-like editing"><input type="radio" name="gm01-preset" id="gm01-preset-excel" value="excel" checked
+                    data-kmwc-attribute="gm01-grid:preset"> excel</label>
+                <label title="Data display only"><input type="radio" name="gm01-preset" id="gm01-preset-read-only" value="read-only"
+                    data-kmwc-attribute="gm01-grid:preset"> read-only</label>
+                <label title="All cells always in edit mode"><input type="radio" name="gm01-preset" id="gm01-preset-input-matrix" value="input-matrix"
+                    data-kmwc-attribute="gm01-grid:preset"> input-matrix</label>
+            </div>
+            <web-grid id="gm01-grid" preset="excel" style="max-height: 300px;"></web-grid>
+            <div class="output">
+                <div class="output-label">What the preset set:</div>
+                <pre id="gm01-state"></pre>
+            </div>
+            <script type="module" data-kmwc-show>
+                import { getEmployees, mixedColumns } from './examples-data/grid-modes.js'
 
-        <web-grid id="modesGrid" style="max-height: 300px;"></web-grid>
+                const grid = document.getElementById('gm01-grid')
+                grid.columns = mixedColumns
+                grid.items = getEmployees()
 
-        <div id="modeInfo" class="note mt-1">
-            <strong>excel</strong> &mdash; Spreadsheet-like editing. Navigate with arrows, type or double-click to edit.
-            <dl class="mono">
-                <dt>isEditingEnabled</dt><dd>true</dd>
-                <dt>editTrigger</dt><dd>'navigate'</dd>
-                <dt>dropdownToggleVisibility</dt><dd>'always'</dd>
-                <dt>openTrigger</dt><dd>'typing'</dd>
-                <dt>cellSelectionMode</dt><dd>'click'</dd>
-            </dl>
+                // A derived read-out: the properties the preset sets, read back from the grid
+                const renderState = () => {
+                    const { isEditingEnabled, editTrigger, dropdownToggleVisibility, openTrigger, cellSelectionMode } = grid
+                    document.getElementById('gm01-state').textContent = JSON.stringify(
+                        { isEditingEnabled, editTrigger, dropdownToggleVisibility, openTrigger, cellSelectionMode }, null, 2)
+                }
+                new MutationObserver(renderState).observe(grid, { attributeFilter: ['preset'] })
+                customElements.whenDefined('web-grid').then(renderState)
+            </script>
+        </kmwc-demo>
+
+        <div class="note mt-1">
+            <ul>
+                <li><strong>excel</strong> &mdash; Spreadsheet-like editing. Navigate with arrows, type or double-click to edit.</li>
+                <li><strong>read-only</strong> &mdash; Data display only. No editing, no edit triggers.</li>
+                <li><strong>input-matrix</strong> &mdash; All cells always in edit mode. Tab/Enter to move between cells.</li>
+            </ul>
         </div>
     </div>
 
     <!-- GM02: Edit Triggers -->
     <div class="card">
         <h2>GM02 · Edit Triggers</h2>
-        <p>Control how users enter edit mode with <code>editTrigger</code>.</p>
+        <p>Control how users enter edit mode with <code>edit-trigger</code>.</p>
 
-        <div class="controls">
-            <button class="mode-btn btn-outline" data-trigger="click" onclick="setTrigger('click', this)">click</button>
-            <button class="mode-btn" data-trigger="dblclick" onclick="setTrigger('dblclick', this)">dblclick</button>
-            <button class="mode-btn btn-outline" data-trigger="navigate" onclick="setTrigger('navigate', this)">navigate</button>
-            <button class="mode-btn btn-outline" data-trigger="always" onclick="setTrigger('always', this)">always</button>
-            <button class="mode-btn btn-outline" data-trigger="button" onclick="setTrigger('button', this)">button</button>
-        </div>
+        <kmwc-demo>
+            <div class="controls">
+                <span class="output-label"><code>edit-trigger</code></span>
+                <label><input type="radio" name="gm02-trigger" id="gm02-trigger-click" value="click" data-kmwc-attribute="gm02-grid:edit-trigger"> click</label>
+                <label><input type="radio" name="gm02-trigger" id="gm02-trigger-dblclick" value="dblclick" checked data-kmwc-attribute="gm02-grid:edit-trigger"> dblclick</label>
+                <label><input type="radio" name="gm02-trigger" id="gm02-trigger-navigate" value="navigate" data-kmwc-attribute="gm02-grid:edit-trigger"> navigate</label>
+                <label><input type="radio" name="gm02-trigger" id="gm02-trigger-always" value="always" data-kmwc-attribute="gm02-grid:edit-trigger"> always</label>
+                <label><input type="radio" name="gm02-trigger" id="gm02-trigger-button" value="button" data-kmwc-attribute="gm02-grid:edit-trigger"> button</label>
+            </div>
+            <web-grid id="gm02-grid" enable-editing edit-trigger="dblclick" style="max-height: 300px;"></web-grid>
+            <script type="module" data-kmwc-show>
+                import { getEmployees, formatSalary } from './examples-data/grid-modes.js'
 
-        <web-grid id="triggerGrid" style="max-height: 300px;"></web-grid>
+                const grid = document.getElementById('gm02-grid')
+                grid.items = getEmployees()
+                grid.columns = [
+                    { field: 'id', title: 'ID', width: '60px', isEditable: false, horizontalAlign: 'center' },
+                    { field: 'name', title: 'Name', width: '150px', editor: 'text' },
+                    { field: 'department', title: 'Department', width: '140px', editor: 'text' },
+                    { field: 'salary', title: 'Salary', width: '120px', editor: 'number', horizontalAlign: 'right', getDisplayValueCallback: formatSalary, editorOptions: { min: 0, step: 1000 } },
+                ]
+            </script>
+        </kmwc-demo>
 
-        <div id="triggerInfo" class="note mt-1">
-            <strong>dblclick</strong> &mdash; Double-click to enter edit mode. Default trigger. Prevents accidental edits.
+        <div class="note mt-1">
+            <ul>
+                <li><strong>click</strong> &mdash; Single click enters edit mode. Simple and direct.</li>
+                <li><strong>dblclick</strong> &mdash; Double-click to enter edit mode. Default trigger. Prevents accidental edits.</li>
+                <li><strong>navigate</strong> &mdash; Excel-like: start typing to enter edit mode. Double-click, F2, or Enter also enter editing. Arrow keys navigate between cells.</li>
+                <li><strong>always</strong> &mdash; Cells are always in edit mode. Used by input-matrix mode. Tab/Enter to move between cells.</li>
+                <li><strong>button</strong> &mdash; An edit button appears in cells. Click the button to enter edit mode.</li>
+            </ul>
         </div>
     </div>
 
     <!-- GM03: Edit Start Selection -->
     <div class="card">
         <h2>GM03 · Edit Start Selection</h2>
-        <p>Control cursor position when entering edit mode with <code>editStartSelection</code>.</p>
+        <p>Control cursor position when entering edit mode with <code>edit-start-selection</code>.</p>
 
-        <div class="controls">
-            <button class="mode-btn" data-selection="select-all" onclick="setSelection('select-all', this)">select-all</button>
-            <button class="mode-btn btn-outline" data-selection="mouse-position" onclick="setSelection('mouse-position', this)">mouse-position</button>
-            <button class="mode-btn btn-outline" data-selection="cursor-at-start" onclick="setSelection('cursor-at-start', this)">cursor-at-start</button>
-            <button class="mode-btn btn-outline" data-selection="cursor-at-end" onclick="setSelection('cursor-at-end', this)">cursor-at-end</button>
-        </div>
+        <kmwc-demo>
+            <div class="controls">
+                <span class="output-label"><code>edit-start-selection</code></span>
+                <label><input type="radio" name="gm03-selection" id="gm03-selection-select-all" value="select-all" checked data-kmwc-attribute="gm03-grid:edit-start-selection"> select-all</label>
+                <label><input type="radio" name="gm03-selection" id="gm03-selection-mouse-position" value="mouse-position" data-kmwc-attribute="gm03-grid:edit-start-selection"> mouse-position</label>
+                <label><input type="radio" name="gm03-selection" id="gm03-selection-cursor-at-start" value="cursor-at-start" data-kmwc-attribute="gm03-grid:edit-start-selection"> cursor-at-start</label>
+                <label><input type="radio" name="gm03-selection" id="gm03-selection-cursor-at-end" value="cursor-at-end" data-kmwc-attribute="gm03-grid:edit-start-selection"> cursor-at-end</label>
+            </div>
+            <web-grid id="gm03-grid" enable-editing edit-trigger="click" edit-start-selection="select-all" style="max-height: 300px;"></web-grid>
+            <script type="module" data-kmwc-show>
+                import { getEmployees, formatSalary } from './examples-data/grid-modes.js'
 
-        <web-grid id="selectionGrid" style="max-height: 300px;"></web-grid>
+                const grid = document.getElementById('gm03-grid')
+                grid.items = getEmployees()
+                grid.columns = [
+                    { field: 'name', title: 'Name', width: '180px', editor: 'text' },
+                    { field: 'department', title: 'Department', width: '160px', editor: 'text' },
+                    { field: 'salary', title: 'Salary', width: '120px', editor: 'number', horizontalAlign: 'right', getDisplayValueCallback: formatSalary },
+                ]
+            </script>
+        </kmwc-demo>
 
-        <div id="selectionInfo" class="note mt-1">
-            <strong>select-all</strong> &mdash; All text is selected when entering edit mode. Typing replaces the entire value.
+        <div class="note mt-1">
+            <ul>
+                <li><strong>select-all</strong> &mdash; All text is selected when entering edit mode. Typing replaces the entire value.</li>
+                <li><strong>mouse-position</strong> &mdash; Cursor is placed at the click position. Best for precise in-place editing. This is the default.</li>
+                <li><strong>cursor-at-start</strong> &mdash; Cursor is placed at the beginning of the text. Good for prepending content.</li>
+                <li><strong>cursor-at-end</strong> &mdash; Cursor is placed at the end of the text. Good for appending content.</li>
+            </ul>
         </div>
     </div>
 
@@ -70,26 +130,48 @@
         <h2>GM04 · Dropdown Behavior</h2>
         <p>Configure dropdown toggle visibility and auto-open behavior for select, combobox, and autocomplete editors.</p>
 
-        <div>
-            <div class="output-label">dropdownToggleVisibility</div>
-            <div class="controls">
-                <button class="mode-btn" onclick="setToggleVisibility('always', this)">always</button>
-                <button class="mode-btn btn-outline" onclick="setToggleVisibility('on-focus', this)">on-focus</button>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-panel__header">
+                    <h3 class="control-panel__title">Dropdown cells</h3>
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-reset>Reset</button>
+                    </div>
+                </div>
+                <div class="control-row">
+                    <fieldset class="control-group">
+                        <legend><code>dropdown-toggle-visibility</code></legend>
+                        <label><input type="radio" name="gm04-toggle" id="gm04-toggle-always" value="always" checked data-kmwc-attribute="gm04-grid:dropdown-toggle-visibility"> always</label>
+                        <label><input type="radio" name="gm04-toggle" id="gm04-toggle-on-focus" value="on-focus" data-kmwc-attribute="gm04-grid:dropdown-toggle-visibility"> on-focus</label>
+                    </fieldset>
+                    <fieldset class="control-group">
+                        <legend><code>open-trigger</code> <small class="muted">(what opens the list)</small></legend>
+                        <label><input type="radio" name="gm04-open" id="gm04-open-focus" value="focus" checked data-kmwc-attribute="gm04-grid:open-trigger"> focus</label>
+                        <label><input type="radio" name="gm04-open" id="gm04-open-typing" value="typing" data-kmwc-attribute="gm04-grid:open-trigger"> typing</label>
+                        <label><input type="radio" name="gm04-open" id="gm04-open-manual" value="manual" data-kmwc-attribute="gm04-grid:open-trigger"> manual</label>
+                    </fieldset>
+                    <fieldset class="control-group">
+                        <legend>Enter</legend>
+                        <label title="Enter opens the dropdown instead of moving down"><input type="checkbox" id="gm04-open-on-enter"
+                            data-kmwc-attribute="gm04-grid:open-dropdown-on-enter"> <code>open-dropdown-on-enter</code></label>
+                    </fieldset>
+                </div>
             </div>
+            <web-grid id="gm04-grid" enable-editing edit-trigger="navigate" dropdown-toggle-visibility="always" open-trigger="focus" style="max-height: 300px;"></web-grid>
+            <script type="module" data-kmwc-show>
+                import { getEmployees, departmentOptions, statusOptions, formatSalary } from './examples-data/grid-modes.js'
 
-            <div class="output-label">openTrigger <small class="muted">(what opens the list)</small></div>
-            <div class="controls">
-                <button class="mode-btn" onclick="setOpenTrigger('focus', this)">focus</button>
-                <button class="mode-btn btn-outline" onclick="setOpenTrigger('typing', this)">typing</button>
-                <button class="mode-btn btn-outline" onclick="setOpenTrigger('manual', this)">manual</button>
-            </div>
-
-            <div class="check-list">
-                <label><input type="checkbox" id="openOnEnter" onchange="setOpenOnEnter(this.checked)"> <span><strong>shouldOpenDropdownOnEnter</strong> <small class="muted">(Enter opens dropdown vs moves down)</small></span></label>
-            </div>
-        </div>
-
-        <web-grid id="dropdownGrid" style="max-height: 300px;"></web-grid>
+                const grid = document.getElementById('gm04-grid')
+                grid.items = getEmployees()
+                grid.columns = [
+                    { field: 'name', title: 'Name', width: '140px', editor: 'text' },
+                    { field: 'department', title: 'Department', width: '150px', editor: 'combobox', editorOptions: { options: departmentOptions, valueMember: 'value', displayMember: 'label', placeholder: 'Search...' } },
+                    // A column's own openTrigger wins over the grid's
+                    { field: 'status', title: 'Status (manual)', width: '140px', editor: 'select', editorOptions: { options: statusOptions, valueMember: 'value', displayMember: 'label' }, openTrigger: 'manual' },
+                    { field: 'salary', title: 'Salary', width: '110px', editor: 'number', horizontalAlign: 'right', getDisplayValueCallback: formatSalary },
+                ]
+            </script>
+        </kmwc-demo>
 
         <div class="note mt-1">
             <code>always</code> shows the dropdown arrow even when not editing. <code>on-focus</code> shows it only when the cell is focused.
@@ -103,105 +185,160 @@
         <h2>GM05 · Playground</h2>
         <p>Mix and match any combination of properties to test edge cases.</p>
 
-        <div class="grid">
-            <div>
-                <div class="output-label">isEditingEnabled</div>
-                <div class="controls" id="pg-editable-btns">
-                    <button class="mode-btn" onclick="pgSet('isEditingEnabled', true, this)">true</button>
-                    <button class="mode-btn btn-outline" onclick="pgSet('isEditingEnabled', false, this)">false</button>
+        <kmwc-demo>
+            <div class="control-panel" id="gm05-panel">
+                <div class="control-panel__header">
+                    <h3 class="control-panel__title">Settings</h3>
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-reset>Reset</button>
+                    </div>
+                </div>
+                <div class="control-row">
+                    <fieldset class="control-group">
+                        <legend>Editing</legend>
+                        <label><input type="checkbox" id="gm05-editing" checked data-kmwc-attribute="gm05-grid:enable-editing"> <code>enable-editing</code></label>
+                        <label><code>edit-trigger</code>
+                            <select id="gm05-trigger" data-kmwc-attribute="gm05-grid:edit-trigger">
+                                <option value="click">click</option>
+                                <option value="dblclick" selected>dblclick</option>
+                                <option value="navigate">navigate</option>
+                                <option value="always">always</option>
+                                <option value="button">button</option>
+                            </select>
+                        </label>
+                        <label><code>edit-start-selection</code>
+                            <select id="gm05-selection" data-kmwc-attribute="gm05-grid:edit-start-selection">
+                                <option value="select-all" selected>select-all</option>
+                                <option value="mouse-position">mouse-position</option>
+                                <option value="cursor-at-start">cursor-at-start</option>
+                                <option value="cursor-at-end">cursor-at-end</option>
+                            </select>
+                        </label>
+                    </fieldset>
+                    <fieldset class="control-group">
+                        <legend>Selection</legend>
+                        <label><code>cell-selection-mode</code>
+                            <select id="gm05-cell-selection" data-kmwc-attribute="gm05-grid:cell-selection-mode">
+                                <option value="none">none</option>
+                                <option value="click" selected>click</option>
+                                <option value="shift">shift</option>
+                            </select>
+                        </label>
+                        <label><input type="checkbox" id="gm05-checkbox-always" data-kmwc-attribute="gm05-grid:checkbox-always-editable"> <code>checkbox-always-editable</code></label>
+                    </fieldset>
+                    <fieldset class="control-group">
+                        <legend>Dropdown</legend>
+                        <label><code>dropdown-toggle-visibility</code>
+                            <select id="gm05-toggle" data-kmwc-attribute="gm05-grid:dropdown-toggle-visibility">
+                                <option value="always" selected>always</option>
+                                <option value="on-focus">on-focus</option>
+                            </select>
+                        </label>
+                        <label><code>open-trigger</code>
+                            <select id="gm05-open" data-kmwc-attribute="gm05-grid:open-trigger">
+                                <option value="focus" selected>focus</option>
+                                <option value="typing">typing</option>
+                                <option value="manual">manual</option>
+                            </select>
+                        </label>
+                        <label><input type="checkbox" id="gm05-open-on-enter" data-kmwc-attribute="gm05-grid:open-dropdown-on-enter"> <code>open-dropdown-on-enter</code></label>
+                    </fieldset>
                 </div>
             </div>
-
-            <div>
-                <div class="output-label">editTrigger</div>
-                <div class="controls" id="pg-trigger-btns">
-                    <button class="mode-btn btn-outline" onclick="pgSet('editTrigger', 'click', this)">click</button>
-                    <button class="mode-btn" onclick="pgSet('editTrigger', 'dblclick', this)">dblclick</button>
-                    <button class="mode-btn btn-outline" onclick="pgSet('editTrigger', 'navigate', this)">navigate</button>
-                    <button class="mode-btn btn-outline" onclick="pgSet('editTrigger', 'always', this)">always</button>
-                    <button class="mode-btn btn-outline" onclick="pgSet('editTrigger', 'button', this)">button</button>
-                </div>
-            </div>
-
-            <div>
-                <div class="output-label">editStartSelection</div>
-                <div class="controls" id="pg-selection-btns">
-                    <button class="mode-btn" onclick="pgSet('editStartSelection', 'select-all', this)">select-all</button>
-                    <button class="mode-btn btn-outline" onclick="pgSet('editStartSelection', 'mouse-position', this)">mouse-position</button>
-                    <button class="mode-btn btn-outline" onclick="pgSet('editStartSelection', 'cursor-at-start', this)">cursor-at-start</button>
-                    <button class="mode-btn btn-outline" onclick="pgSet('editStartSelection', 'cursor-at-end', this)">cursor-at-end</button>
-                </div>
-            </div>
-
-            <div>
-                <div class="output-label">cellSelectionMode</div>
-                <div class="controls" id="pg-cellsel-btns">
-                    <button class="mode-btn btn-outline" onclick="pgSet('cellSelectionMode', 'none', this)">none</button>
-                    <button class="mode-btn" onclick="pgSet('cellSelectionMode', 'click', this)">click</button>
-                    <button class="mode-btn btn-outline" onclick="pgSet('cellSelectionMode', 'shift', this)">shift</button>
-                </div>
-            </div>
-
-            <div>
-                <div class="output-label">dropdownToggleVisibility</div>
-                <div class="controls" id="pg-toggle-btns">
-                    <button class="mode-btn" onclick="pgSet('dropdownToggleVisibility', 'always', this)">always</button>
-                    <button class="mode-btn btn-outline" onclick="pgSet('dropdownToggleVisibility', 'on-focus', this)">on-focus</button>
-                </div>
-            </div>
-
-            <div>
-                <div class="output-label">openTrigger</div>
-                <div class="controls" id="pg-open-trigger-btns">
-                    <button class="mode-btn" onclick="pgSet('openTrigger', 'focus', this)">focus</button>
-                    <button class="mode-btn btn-outline" onclick="pgSet('openTrigger', 'typing', this)">typing</button>
-                    <button class="mode-btn btn-outline" onclick="pgSet('openTrigger', 'manual', this)">manual</button>
-                </div>
-            </div>
-
-            <div>
-                <div class="output-label">Checkbox &amp; Dropdown</div>
-                <div class="check-list">
-                    <label><input type="checkbox" id="pgOpenOnEnter" onchange="pgSet('shouldOpenDropdownOnEnter', this.checked)"> <span>shouldOpenDropdownOnEnter</span></label>
-                    <label><input type="checkbox" id="pgCheckboxAlways" onchange="pgSet('isCheckboxAlwaysEditable', this.checked)"> <span>isCheckboxAlwaysEditable</span></label>
-                </div>
-            </div>
-        </div>
-
-        <div class="mt-1">
-            <div class="output-label">Quick Presets</div>
             <div class="controls">
-                <button class="btn-outline" onclick="pgPreset('read-only')">read-only</button>
-                <button class="btn-outline" onclick="pgPreset('excel')">excel</button>
-                <button class="btn-outline" onclick="pgPreset('input-matrix')">input-matrix</button>
-                <button class="btn-secondary" onclick="pgReset()">Reset</button>
+                <span class="output-label">Quick presets</span>
+                <button type="button" class="btn-outline" data-gm05-preset="read-only">read-only</button>
+                <button type="button" class="btn-outline" data-gm05-preset="excel">excel</button>
+                <button type="button" class="btn-outline" data-gm05-preset="input-matrix">input-matrix</button>
             </div>
-        </div>
+            <web-grid id="gm05-grid" enable-editing edit-trigger="dblclick" edit-start-selection="select-all" cell-selection-mode="click"
+                dropdown-toggle-visibility="always" open-trigger="focus" style="max-height: 300px;"></web-grid>
+            <div class="output">
+                <div class="output-label">Grid state:</div>
+                <pre id="gm05-state"></pre>
+            </div>
+            <script type="module" data-kmwc-show>
+                import { getEmployees, mixedColumns } from './examples-data/grid-modes.js'
 
-        <web-grid id="playgroundGrid" style="max-height: 300px;"></web-grid>
+                const grid = document.getElementById('gm05-grid')
+                grid.columns = mixedColumns
+                grid.items = getEmployees()
 
-        <div id="pgState" class="note mt-1">
-            <dl class="mono" id="pgStateProps"></dl>
-        </div>
+                // A derived read-out: the grid's properties, re-read whenever an attribute changes
+                const renderState = () => {
+                    const { isEditingEnabled, editTrigger, editStartSelection, cellSelectionMode, dropdownToggleVisibility,
+                        openTrigger, shouldOpenDropdownOnEnter, isCheckboxAlwaysEditable } = grid
+                    document.getElementById('gm05-state').textContent = JSON.stringify({ isEditingEnabled, editTrigger, editStartSelection,
+                        cellSelectionMode, dropdownToggleVisibility, openTrigger, shouldOpenDropdownOnEnter, isCheckboxAlwaysEditable }, null, 2)
+                }
+                new MutationObserver(renderState).observe(grid, { attributes: true })
+                customElements.whenDefined('web-grid').then(renderState)
+
+                // A preset sets several properties at once; the switches follow what it set
+                // (each fires change, so its attribute matches the property again)
+                const setControl = (id, value) => {
+                    const control = document.getElementById(id)
+                    if (control.type === 'checkbox') control.checked = Boolean(value)
+                    else control.value = value
+                    control.dispatchEvent(new Event('change', { bubbles: true }))
+                }
+                document.querySelectorAll('[data-gm05-preset]').forEach(button => button.addEventListener('click', () => {
+                    grid.preset = button.dataset.gm05Preset
+                    setControl('gm05-editing', grid.isEditingEnabled)
+                    setControl('gm05-trigger', grid.editTrigger)
+                    setControl('gm05-selection', grid.editStartSelection)
+                    setControl('gm05-cell-selection', grid.cellSelectionMode)
+                    setControl('gm05-checkbox-always', grid.isCheckboxAlwaysEditable)
+                    setControl('gm05-toggle', grid.dropdownToggleVisibility)
+                    setControl('gm05-open', grid.openTrigger)
+                    setControl('gm05-open-on-enter', grid.shouldOpenDropdownOnEnter)
+                }))
+            </script>
+        </kmwc-demo>
     </div>
 
     <!-- GM06: Per-Column Edit Triggers -->
     <div class="card">
         <h2>GM06 · Per-Column Edit Triggers</h2>
-        <p>The same <code>editTrigger</code> values from GM02, but applied as a <strong>per-column override</strong>. Here the buttons change the trigger only for the <strong>Status</strong> and <strong>Remote</strong> (checkbox) columns &mdash; the other columns keep the grid default of <code>dblclick</code>.</p>
+        <p>The same <code>editTrigger</code> values from GM02, but applied as a <strong>per-column override</strong>. Here the switch changes the trigger only for the <strong>Status</strong> and <strong>Remote</strong> (checkbox) columns &mdash; the other columns keep the grid default of <code>dblclick</code>.</p>
 
-        <div class="controls">
-            <button class="mode-btn btn-outline" data-coltrigger="click" onclick="setColTrigger('click', this)">click</button>
-            <button class="mode-btn" data-coltrigger="dblclick" onclick="setColTrigger('dblclick', this)">dblclick</button>
-            <button class="mode-btn btn-outline" data-coltrigger="navigate" onclick="setColTrigger('navigate', this)">navigate</button>
-            <button class="mode-btn btn-outline" data-coltrigger="always" onclick="setColTrigger('always', this)">always</button>
-            <button class="mode-btn btn-outline" data-coltrigger="button" onclick="setColTrigger('button', this)">button</button>
-        </div>
+        <kmwc-demo>
+            <div class="controls">
+                <span class="output-label">column <code>editTrigger</code></span>
+                <label><input type="radio" name="gm06-trigger" id="gm06-trigger-click" value="click"> click</label>
+                <label><input type="radio" name="gm06-trigger" id="gm06-trigger-dblclick" value="dblclick" checked> dblclick</label>
+                <label><input type="radio" name="gm06-trigger" id="gm06-trigger-navigate" value="navigate"> navigate</label>
+                <label><input type="radio" name="gm06-trigger" id="gm06-trigger-always" value="always"> always</label>
+                <label><input type="radio" name="gm06-trigger" id="gm06-trigger-button" value="button"> button</label>
+            </div>
+            <web-grid id="gm06-grid" enable-editing edit-trigger="dblclick" style="max-height: 300px;"></web-grid>
+            <script type="module" data-kmwc-show>
+                import { getEmployees, statusOptions, formatSalary } from './examples-data/grid-modes.js'
 
-        <web-grid id="colTriggerGrid" style="max-height: 300px;"></web-grid>
+                const grid = document.getElementById('gm06-grid')
+                grid.items = getEmployees()
 
-        <div id="colTriggerInfo" class="note mt-1">
-            <strong>dblclick</strong> &mdash; Only <strong>Status</strong> and <strong>Remote</strong> use this trigger. Name and Salary always require a double-click regardless of the selection.
+                // Only Status and Remote take the chosen trigger; the rest keep the grid's edit-trigger (dblclick)
+                const getColumns = (trigger) => [
+                    { field: 'id', title: 'ID', width: '60px', isEditable: false, horizontalAlign: 'center' },
+                    { field: 'name', title: 'Name', width: '150px', editor: 'text' },
+                    { field: 'status', title: 'Status', width: '120px', editor: 'select', editTrigger: trigger, editorOptions: { options: statusOptions, valueMember: 'value', displayMember: 'label' } },
+                    { field: 'salary', title: 'Salary', width: '120px', editor: 'number', horizontalAlign: 'right', getDisplayValueCallback: formatSalary, editorOptions: { min: 0, step: 1000 } },
+                    { field: 'isRemote', title: 'Remote', width: '90px', editor: 'checkbox', editTrigger: trigger, horizontalAlign: 'center' },
+                ]
+
+                // A column setting has no attribute, so the switch is a listener
+                const radios = document.querySelectorAll('input[name="gm06-trigger"]')
+                const applyTrigger = () => { grid.columns = getColumns(document.querySelector('input[name="gm06-trigger"]:checked').value) }
+                radios.forEach(radio => radio.addEventListener('change', applyTrigger))
+                applyTrigger()
+            </script>
+        </kmwc-demo>
+
+        <div class="note mt-1">
+            Name and Salary always need a double-click (the grid's <code>edit-trigger</code>); <strong>Status</strong> and <strong>Remote</strong> follow the switch:
+            <code>click</code> &mdash; a single click; <code>navigate</code> &mdash; typing / Enter / F2 while navigating;
+            <code>always</code> &mdash; always in edit mode; <code>button</code> &mdash; an edit button in those cells only.
         </div>
     </div>
 
@@ -271,280 +408,6 @@
     </div>
 
 <script type="module">
-
-    const employees = [
-        { id: 1, name: 'Alice Johnson', department: 'Engineering', salary: 95000, status: 'active', isRemote: true },
-        { id: 2, name: 'Bob Smith', department: 'Marketing', salary: 72000, status: 'pending', isRemote: false },
-        { id: 3, name: 'Charlie Brown', department: 'Sales', salary: 88000, status: 'active', isRemote: true },
-        { id: 4, name: 'Diana Prince', department: 'Engineering', salary: 105000, status: 'active', isRemote: false },
-        { id: 5, name: 'Eve Wilson', department: 'HR', salary: 68000, status: 'inactive', isRemote: true }
-    ]
-
-    const departmentOptions = [
-        { value: 'Engineering', label: 'Engineering' },
-        { value: 'Marketing', label: 'Marketing' },
-        { value: 'Sales', label: 'Sales' },
-        { value: 'HR', label: 'HR' },
-        { value: 'Finance', label: 'Finance' }
-    ]
-
-    const statusOptions = [
-        { value: 'active', label: 'Active' },
-        { value: 'pending', label: 'Pending' },
-        { value: 'inactive', label: 'Inactive' }
-    ]
-
-    const mixedColumns = [
-        { field: 'id', title: 'ID', width: '60px', isEditable: false, horizontalAlign: 'center' },
-        { field: 'name', title: 'Name', width: '140px', editor: 'text' },
-        { field: 'department', title: 'Department', width: '140px', editor: 'combobox', editorOptions: { options: departmentOptions, valueMember: 'value', displayMember: 'label' } },
-        { field: 'salary', title: 'Salary', width: '110px', editor: 'number', horizontalAlign: 'right', getDisplayValueCallback: ({ value: v }) => '$' + v.toLocaleString(), editorOptions: { min: 0, step: 1000 } },
-        { field: 'status', title: 'Status', width: '110px', editor: 'select', editorOptions: { options: statusOptions, valueMember: 'value', displayMember: 'label' } },
-        { field: 'isRemote', title: 'Remote', width: '80px', editor: 'checkbox', horizontalAlign: 'center' }
-    ]
-
-    const textColumns = [
-        { field: 'id', title: 'ID', width: '60px', isEditable: false, horizontalAlign: 'center' },
-        { field: 'name', title: 'Name', width: '150px', editor: 'text' },
-        { field: 'department', title: 'Department', width: '140px', editor: 'text' },
-        { field: 'salary', title: 'Salary', width: '120px', editor: 'number', horizontalAlign: 'right', getDisplayValueCallback: ({ value: v }) => '$' + v.toLocaleString(), editorOptions: { min: 0, step: 1000 } }
-    ]
-
-    const dropdownColumns = [
-        { field: 'name', title: 'Name', width: '140px', editor: 'text' },
-        { field: 'department', title: 'Department', width: '150px', editor: 'combobox', editorOptions: { options: departmentOptions, valueMember: 'value', displayMember: 'label', placeholder: 'Search...' } },
-        { field: 'status', title: 'Status (manual)', width: '140px', editor: 'select', editorOptions: { options: statusOptions, valueMember: 'value', displayMember: 'label' }, openTrigger: 'manual' },
-        { field: 'salary', title: 'Salary', width: '110px', editor: 'number', horizontalAlign: 'right', getDisplayValueCallback: ({ value: v }) => v ? '$' + v.toLocaleString() : '' }
-    ]
-
-    // --- GM01: Grid Modes ---
-    const modesGrid = document.getElementById('modesGrid')
-    modesGrid.columns = mixedColumns
-    modesGrid.items = employees.map(e => ({...e}))
-    modesGrid.preset = 'excel'
-    modesGrid.isStriped = true
-
-    const modeDescriptions = {
-        'read-only': {
-            text: '<strong>read-only</strong> &mdash; Data display only. No editing, no edit triggers.',
-            props: { isEditingEnabled: 'false', dropdownToggleVisibility: "'on-focus'", cellSelectionMode: "'click'" }
-        },
-        'excel': {
-            text: '<strong>excel</strong> &mdash; Spreadsheet-like editing. Navigate with arrows, type or double-click to edit.',
-            props: { isEditingEnabled: 'true', editTrigger: "'navigate'", dropdownToggleVisibility: "'always'", openTrigger: "'typing'", cellSelectionMode: "'click'" }
-        },
-        'input-matrix': {
-            text: '<strong>input-matrix</strong> &mdash; All cells always in edit mode. Tab/Enter to move between cells.',
-            props: { isEditingEnabled: 'true', editTrigger: "'always'", dropdownToggleVisibility: "'always'", openTrigger: "'focus'", cellSelectionMode: "'shift'" }
-        }
-    }
-
-    window.setMode = function(mode, btn) {
-        document.querySelectorAll('[data-mode]').forEach(b => b.classList.add('btn-outline'))
-        btn.classList.remove('btn-outline')
-        modesGrid.preset = mode
-
-        const desc = modeDescriptions[mode]
-        const propsHtml = Object.entries(desc.props)
-            .map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`)
-            .join('')
-        document.getElementById('modeInfo').innerHTML = `${desc.text}<dl class="mono">${propsHtml}</dl>`
-    }
-
-    // --- GM02: Edit Triggers ---
-    const triggerGrid = document.getElementById('triggerGrid')
-    triggerGrid.columns = textColumns
-    triggerGrid.items = employees.map(e => ({...e}))
-    triggerGrid.isEditingEnabled = true
-    triggerGrid.editTrigger = 'dblclick'
-    triggerGrid.isStriped = true
-
-    const triggerDescriptions = {
-        'click': '<strong>click</strong> &mdash; Single click enters edit mode. Simple and direct.',
-        'dblclick': '<strong>dblclick</strong> &mdash; Double-click to enter edit mode. Default trigger. Prevents accidental edits.',
-        'navigate': '<strong>navigate</strong> &mdash; Excel-like: start typing to enter edit mode. Double-click, F2, or Enter also enter editing. Arrow keys navigate between cells.',
-        'always': '<strong>always</strong> &mdash; Cells are always in edit mode. Used by input-matrix mode. Tab/Enter to move between cells.',
-        'button': '<strong>button</strong> &mdash; An edit button appears in cells. Click the button to enter edit mode.'
-    }
-
-    window.setTrigger = function(trigger, btn) {
-        document.querySelectorAll('[data-trigger]').forEach(b => b.classList.add('btn-outline'))
-        btn.classList.remove('btn-outline')
-        triggerGrid.editTrigger = trigger
-        document.getElementById('triggerInfo').innerHTML = triggerDescriptions[trigger]
-    }
-
-    // --- GM03: Edit Start Selection ---
-    const selectionGrid = document.getElementById('selectionGrid')
-    selectionGrid.columns = [
-        { field: 'name', title: 'Name', width: '180px', editor: 'text' },
-        { field: 'department', title: 'Department', width: '160px', editor: 'text' },
-        { field: 'salary', title: 'Salary', width: '120px', editor: 'number', horizontalAlign: 'right', getDisplayValueCallback: ({ value: v }) => '$' + v.toLocaleString() }
-    ]
-    selectionGrid.items = employees.map(e => ({...e}))
-    selectionGrid.isEditingEnabled = true
-    selectionGrid.editTrigger = 'click'
-    selectionGrid.editStartSelection = 'select-all'
-    selectionGrid.isStriped = true
-
-    const selectionDescriptions = {
-        'select-all': '<strong>select-all</strong> &mdash; All text is selected when entering edit mode. Typing replaces the entire value.',
-        'mouse-position': '<strong>mouse-position</strong> &mdash; Cursor is placed at the click position. Best for precise in-place editing. This is the default.',
-        'cursor-at-start': '<strong>cursor-at-start</strong> &mdash; Cursor is placed at the beginning of the text. Good for prepending content.',
-        'cursor-at-end': '<strong>cursor-at-end</strong> &mdash; Cursor is placed at the end of the text. Good for appending content.'
-    }
-
-    window.setSelection = function(selection, btn) {
-        document.querySelectorAll('[data-selection]').forEach(b => b.classList.add('btn-outline'))
-        btn.classList.remove('btn-outline')
-        selectionGrid.editStartSelection = selection
-        document.getElementById('selectionInfo').innerHTML = selectionDescriptions[selection]
-    }
-
-    // --- GM04: Dropdown Behavior ---
-    const dropdownGrid = document.getElementById('dropdownGrid')
-    dropdownGrid.columns = dropdownColumns
-    dropdownGrid.items = employees.map(e => ({...e}))
-    dropdownGrid.isEditingEnabled = true
-    dropdownGrid.editTrigger = 'navigate'
-    dropdownGrid.dropdownToggleVisibility = 'always'
-    dropdownGrid.openTrigger = 'focus'
-    dropdownGrid.shouldOpenDropdownOnEnter = false
-    dropdownGrid.isStriped = true
-
-    window.setToggleVisibility = function(value, btn) {
-        btn.parentElement.querySelectorAll('.mode-btn').forEach(b => b.classList.add('btn-outline'))
-        btn.classList.remove('btn-outline')
-        dropdownGrid.dropdownToggleVisibility = value
-    }
-
-    window.setOpenTrigger = function(value, btn) {
-        btn.parentElement.querySelectorAll('.mode-btn').forEach(b => b.classList.add('btn-outline'))
-        btn.classList.remove('btn-outline')
-        dropdownGrid.openTrigger = value
-    }
-
-    window.setOpenOnEnter = function(checked) {
-        dropdownGrid.shouldOpenDropdownOnEnter = checked
-    }
-
-    // --- GM05: Playground ---
-    const playgroundGrid = document.getElementById('playgroundGrid')
-    playgroundGrid.columns = mixedColumns
-    playgroundGrid.items = employees.map(e => ({...e}))
-    playgroundGrid.isEditingEnabled = true
-    playgroundGrid.editTrigger = 'dblclick'
-    playgroundGrid.editStartSelection = 'select-all'
-    playgroundGrid.cellSelectionMode = 'click'
-    playgroundGrid.dropdownToggleVisibility = 'always'
-    playgroundGrid.openTrigger = 'focus'
-    playgroundGrid.shouldOpenDropdownOnEnter = false
-    playgroundGrid.isCheckboxAlwaysEditable = false
-    playgroundGrid.isStriped = true
-
-    function pgUpdateStateDisplay() {
-        const props = {
-            isEditingEnabled: playgroundGrid.isEditingEnabled,
-            editTrigger: `'${playgroundGrid.editTrigger}'`,
-            editStartSelection: `'${playgroundGrid.editStartSelection}'`,
-            cellSelectionMode: `'${playgroundGrid.cellSelectionMode}'`,
-            dropdownToggleVisibility: `'${playgroundGrid.dropdownToggleVisibility}'`,
-            openTrigger: `'${playgroundGrid.openTrigger}'`,
-            shouldOpenDropdownOnEnter: playgroundGrid.shouldOpenDropdownOnEnter,
-            isCheckboxAlwaysEditable: playgroundGrid.isCheckboxAlwaysEditable
-        }
-        document.getElementById('pgStateProps').innerHTML = Object.entries(props)
-            .map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`)
-            .join('')
-    }
-
-    window.pgSet = function(prop, value, btn) {
-        playgroundGrid[prop] = value
-        // Update button group active state (only for button switchers, not checkboxes; the active one drops btn-outline)
-        if (btn && btn.classList.contains('mode-btn')) {
-            btn.parentElement.querySelectorAll('.mode-btn').forEach(b => b.classList.add('btn-outline'))
-            btn.classList.remove('btn-outline')
-        }
-        pgUpdateStateDisplay()
-    }
-
-    window.pgPreset = function(mode) {
-        playgroundGrid.preset = mode
-        // Sync UI controls to match what the mode set
-        pgSyncUI()
-        pgUpdateStateDisplay()
-    }
-
-    window.pgReset = function() {
-        playgroundGrid.isEditingEnabled = true
-        playgroundGrid.editTrigger = 'dblclick'
-        playgroundGrid.editStartSelection = 'select-all'
-        playgroundGrid.cellSelectionMode = 'click'
-        playgroundGrid.dropdownToggleVisibility = 'always'
-        playgroundGrid.openTrigger = 'focus'
-        playgroundGrid.shouldOpenDropdownOnEnter = false
-        playgroundGrid.isCheckboxAlwaysEditable = false
-        pgSyncUI()
-        pgUpdateStateDisplay()
-    }
-
-    function pgSyncUI() {
-        // Sync button groups
-        const syncBtns = (containerId, value) => {
-            const container = document.getElementById(containerId)
-            if (!container) return
-            container.querySelectorAll('.mode-btn').forEach(b => {
-                b.classList.toggle('btn-outline', b.textContent.trim() !== String(value))
-            })
-        }
-        syncBtns('pg-editable-btns', playgroundGrid.isEditingEnabled)
-        syncBtns('pg-trigger-btns', playgroundGrid.editTrigger)
-        syncBtns('pg-selection-btns', playgroundGrid.editStartSelection)
-        syncBtns('pg-cellsel-btns', playgroundGrid.cellSelectionMode)
-        syncBtns('pg-toggle-btns', playgroundGrid.dropdownToggleVisibility)
-        syncBtns('pg-open-trigger-btns', playgroundGrid.openTrigger)
-
-        // Sync checkboxes
-        document.getElementById('pgOpenOnEnter').checked = playgroundGrid.shouldOpenDropdownOnEnter
-        document.getElementById('pgCheckboxAlways').checked = playgroundGrid.isCheckboxAlwaysEditable
-    }
-
-    pgUpdateStateDisplay()
-
-    // --- GM06: Per-Column Edit Triggers ---
-    // The trigger buttons only reconfigure these two columns; the rest keep the grid default.
-    const CONTROLLED_FIELDS = ['status', 'isRemote']
-
-    const colTriggerGrid = document.getElementById('colTriggerGrid')
-    colTriggerGrid.isEditingEnabled = true
-    colTriggerGrid.editTrigger = 'dblclick'  // grid default for the non-controlled columns
-    colTriggerGrid.isStriped = true
-    colTriggerGrid.items = employees.map(e => ({...e}))
-
-    function buildColTriggerColumns(trigger) {
-        return [
-            { field: 'id', title: 'ID', width: '60px', isEditable: false, horizontalAlign: 'center' },
-            { field: 'name', title: 'Name', width: '150px', editor: 'text' },
-            { field: 'status', title: 'Status', width: '120px', editor: 'select', editTrigger: trigger, editorOptions: { options: statusOptions, valueMember: 'value', displayMember: 'label' } },
-            { field: 'salary', title: 'Salary', width: '120px', editor: 'number', horizontalAlign: 'right', getDisplayValueCallback: ({ value: v }) => '$' + v.toLocaleString(), editorOptions: { min: 0, step: 1000 } },
-            { field: 'isRemote', title: 'Remote', width: '90px', editor: 'checkbox', editTrigger: trigger, horizontalAlign: 'center' }
-        ]
-    }
-
-    colTriggerGrid.columns = buildColTriggerColumns('dblclick')
-
-    const colTriggerDescriptions = {
-        'click': '<strong>click</strong> &mdash; Only <strong>Status</strong> and <strong>Remote</strong> enter edit mode on a single click. Name and Salary still need a double-click.',
-        'dblclick': '<strong>dblclick</strong> &mdash; Only <strong>Status</strong> and <strong>Remote</strong> use this trigger. Name and Salary always require a double-click regardless of the selection.',
-        'navigate': '<strong>navigate</strong> &mdash; <strong>Status</strong> and <strong>Remote</strong> open by typing/Enter/F2 while navigating. Name and Salary still need a double-click.',
-        'always': '<strong>always</strong> &mdash; <strong>Status</strong> and <strong>Remote</strong> are always in edit mode. Name and Salary remain double-click to edit.',
-        'button': '<strong>button</strong> &mdash; An edit button appears in <strong>Status</strong> and <strong>Remote</strong> cells only. Name and Salary still need a double-click.'
-    }
-
-    window.setColTrigger = function(trigger, btn) {
-        document.querySelectorAll('[data-coltrigger]').forEach(b => b.classList.add('btn-outline'))
-        btn.classList.remove('btn-outline')
-        colTriggerGrid.columns = buildColTriggerColumns(trigger)
-        document.getElementById('colTriggerInfo').innerHTML = colTriggerDescriptions[trigger]
-    }
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples'
+    attachControlsPersistence('grid-modes')
 </script>
