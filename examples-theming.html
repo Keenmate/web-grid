@@ -1,106 +1,241 @@
 <meta name="kmwc:title" content="🎨 Theming Examples">
 <meta name="kmwc:subtitle" content="Dark mode signals + brand themes via --base-* tokens">
 
-	<div class="card">
-		<h2>TH01 · Dark Mode Playground</h2>
-		<p>
-			Toggle each signal independently and watch the demo grid react. The "winning signal" line shows which input the CSS is actually responding to based on the precedence order documented in <code>color-scheme.md</code>. OS <code>prefers-color-scheme</code> can't be controlled from JavaScript — flip your OS or browser dev-tools setting to test that path.
-		</p>
+    <div class="card">
+        <h2>TH01 · Dark Mode Playground</h2>
+        <p>
+            Toggle each signal independently and watch the demo grid react. The "winning signal" line shows which input the CSS is actually responding to based on the precedence order documented in <code>color-scheme.md</code>. OS <code>prefers-color-scheme</code> can't be controlled from JavaScript — flip your OS or browser dev-tools setting to test that path.
+        </p>
 
-		<div class="card-grid">
-			<!-- Signal 1: Page color-scheme on <html> -->
-			<div class="demo-card">
-				<h3>1. Page <code>color-scheme</code> (applied to <code>&lt;html&gt;</code>)</h3>
-				<div class="check-list">
-					<label><input type="radio" name="colorScheme" value="none" checked> <span class="muted">none</span></label>
-					<label><input type="radio" name="colorScheme" value="light dark"> <code>light dark</code> <span class="muted">(OS-aware)</span></label>
-					<label><input type="radio" name="colorScheme" value="dark"> <code>dark</code> <span class="muted">(force)</span></label>
-					<label><input type="radio" name="colorScheme" value="light"> <code>light</code> <span class="muted">(force)</span></label>
-				</div>
-			</div>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-panel__header">
+                    <h3 class="control-panel__title">Signals</h3>
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-reset>Reset</button>
+                    </div>
+                </div>
+                <div class="control-row">
+                    <fieldset class="control-group">
+                        <legend>1. Page <code>color-scheme</code> (on <code>&lt;html&gt;</code>)</legend>
+                        <label><input type="radio" name="th01-color-scheme" id="th01-color-scheme-none" value="none" checked> <span class="muted">none</span></label>
+                        <label><input type="radio" name="th01-color-scheme" id="th01-color-scheme-os" value="light dark"> <code>light dark</code> <span class="muted">(OS-aware)</span></label>
+                        <label><input type="radio" name="th01-color-scheme" id="th01-color-scheme-dark" value="dark"> <code>dark</code> <span class="muted">(force)</span></label>
+                        <label><input type="radio" name="th01-color-scheme" id="th01-color-scheme-light" value="light"> <code>light</code> <span class="muted">(force)</span></label>
+                    </fieldset>
+                    <fieldset class="control-group">
+                        <legend>2. Ancestor class / attribute <small class="muted">(wraps the grid)</small></legend>
+                        <label><input type="radio" name="th01-ancestor" id="th01-ancestor-none" value="none" checked> <span class="muted">none</span></label>
+                        <label><input type="radio" name="th01-ancestor" id="th01-ancestor-theme-dark" value="data-theme-dark"> <code>[data-theme="dark"]</code></label>
+                        <label><input type="radio" name="th01-ancestor" id="th01-ancestor-bs-dark" value="data-bs-theme-dark"> <code>[data-bs-theme="dark"]</code></label>
+                        <label><input type="radio" name="th01-ancestor" id="th01-ancestor-dark-class" value="dark-class"> <code>.dark</code> <span class="muted">(Tailwind)</span></label>
+                        <label><input type="radio" name="th01-ancestor" id="th01-ancestor-theme-light" value="data-theme-light"> <code>[data-theme="light"]</code> <span class="muted">(force light)</span></label>
+                    </fieldset>
+                    <fieldset class="control-group">
+                        <legend>3. Per-instance attribute <small class="muted">(highest precedence)</small></legend>
+                        <label><input type="radio" name="th01-instance" id="th01-instance-inherit" value="" checked
+                            data-kmwc-attribute="th01-grid:data-theme"> <span class="muted">inherit</span></label>
+                        <label><input type="radio" name="th01-instance" id="th01-instance-dark" value="dark"
+                            data-kmwc-attribute="th01-grid:data-theme"> <code>data-theme="dark"</code></label>
+                        <label><input type="radio" name="th01-instance" id="th01-instance-light" value="light"
+                            data-kmwc-attribute="th01-grid:data-theme"> <code>data-theme="light"</code></label>
+                    </fieldset>
+                    <fieldset class="control-group">
+                        <legend>4. Brand theme <small class="muted">— <code>--base-*</code> on <code>:root</code></small></legend>
+                        <label><input type="radio" name="th01-brand" id="th01-brand-default" value="default" checked> Default <span class="muted">(web-grid blue)</span></label>
+                        <label><input type="radio" name="th01-brand" id="th01-brand-express" value="express"> Express <span class="muted">(full pure-admin theme)</span></label>
+                        <label><input type="radio" name="th01-brand" id="th01-brand-emerald" value="emerald"> Emerald <span class="muted">(rounded)</span></label>
+                        <label><input type="radio" name="th01-brand" id="th01-brand-rose" value="rose"> Rose <span class="muted">(extra-rounded)</span></label>
+                        <label><input type="radio" name="th01-brand" id="th01-brand-amber" value="amber"> Amber <span class="muted">(bold headers)</span></label>
+                        <label><input type="radio" name="th01-brand" id="th01-brand-slate" value="slate"> Slate <span class="muted">(mono, sharp corners)</span></label>
+                    </fieldset>
+                </div>
+            </div>
 
-			<!-- Signal 2: Ancestor theme class/attribute -->
-			<div class="demo-card">
-				<h3>2. Ancestor theme class / attribute <small class="muted">(wraps the demo grid)</small></h3>
-				<div class="check-list">
-					<label><input type="radio" name="ancestor" value="none" checked> <span class="muted">none</span></label>
-					<label><input type="radio" name="ancestor" value="data-theme-dark"> <code>[data-theme="dark"]</code></label>
-					<label><input type="radio" name="ancestor" value="data-bs-theme-dark"> <code>[data-bs-theme="dark"]</code></label>
-					<label><input type="radio" name="ancestor" value="dark-class"> <code>.dark</code> <span class="muted">(Tailwind)</span></label>
-					<label><input type="radio" name="ancestor" value="data-theme-light"> <code>[data-theme="light"]</code> <span class="muted">(force light)</span></label>
-				</div>
-			</div>
+            <div class="demo-area" id="th01-wrapper">
+                <!-- theme-source="closest": the grid reads the wrapper's signal (signal 2), not only <html> / <body> -->
+                <web-grid id="th01-grid" theme-source="closest" show-row-numbers enable-editing style="max-height: 360px;"></web-grid>
+            </div>
 
-			<!-- Signal 3: Per-instance attribute -->
-			<div class="demo-card">
-				<h3>3. Per-instance attribute <small class="muted">(highest precedence)</small></h3>
-				<div class="check-list">
-					<label><input type="radio" name="instance" value="inherit" checked> <span class="muted">inherit</span></label>
-					<label><input type="radio" name="instance" value="dark"> <code>data-theme="dark"</code></label>
-					<label><input type="radio" name="instance" value="light"> <code>data-theme="light"</code></label>
-				</div>
-			</div>
+            <div class="note info">
+                <strong>Winning signal:</strong> <span id="th01-winning-signal">—</span>
+                <span class="pill" id="th01-resolved-mode">—</span>
+            </div>
+            <pre class="log-panel" id="th01-state">computing…</pre>
 
-			<!-- Signal 4: Brand theme -->
-			<div class="demo-card">
-				<h3>4. Brand theme <small class="muted">— sets <code>--base-*</code> on <code>:root</code></small></h3>
-				<div class="check-list">
-					<label><input type="radio" name="brand" value="default" checked> Default <span class="muted">(web-grid blue)</span></label>
-					<label><input type="radio" name="brand" value="express"> Express <span class="muted">(full pure-admin theme)</span></label>
-					<label><input type="radio" name="brand" value="emerald"> Emerald <span class="muted">(rounded)</span></label>
-					<label><input type="radio" name="brand" value="rose"> Rose <span class="muted">(extra-rounded)</span></label>
-					<label><input type="radio" name="brand" value="amber"> Amber <span class="muted">(bold headers)</span></label>
-					<label><input type="radio" name="brand" value="slate"> Slate <span class="muted">(mono, sharp corners)</span></label>
-				</div>
-			</div>
-		</div>
+            <script type="module" data-kmwc-show="grid">
+                const grid = document.getElementById('th01-grid')
+                grid.items = [
+                    { id: 1, name: 'Alice', role: 'Engineer', salary: 95000, active: true },
+                    { id: 2, name: 'Bob', role: 'Designer', salary: 62000, active: true },
+                    { id: 3, name: 'Carol', role: 'Manager', salary: 78000, active: false },
+                    { id: 4, name: 'David', role: 'Engineer', salary: 88000, active: true },
+                    { id: 5, name: 'Eve', role: 'Director', salary: 105000, active: true },
+                    { id: 6, name: 'Frank', role: 'Analyst', salary: 71000, active: false },
+                ]
+                grid.columns = [
+                    { field: 'id', title: 'ID', width: '60px', isEditable: false },
+                    { field: 'name', title: 'Name', width: '140px' },
+                    { field: 'role', title: 'Role', width: '120px' },
+                    { field: 'salary', title: 'Salary', width: '100px', horizontalAlign: 'right', getDisplayValueCallback: ({ value }) => value != null ? `$${value.toLocaleString()}` : '' },
+                    { field: 'active', title: 'Active', width: '80px', editor: 'checkbox' },
+                ]
+            </script>
 
-		<!-- Winning signal -->
-		<div class="note info">
-			<strong>Winning signal:</strong> <span id="winningSignalText">—</span>
-			<span class="pill" id="resolvedMode">—</span>
-		</div>
+            <script type="module" data-kmwc-show="signals">
+                // Signals 1, 2 and 4 are page / wrapper state, so they stay a script; signal 3 is the
+                // grid's data-theme attribute (the radios set it). The read-out below the grid shows
+                // which signal wins, by the precedence in color-scheme.md.
+                const html = document.documentElement
+                const wrapper = document.getElementById('th01-wrapper')
+                const getChecked = (name) => document.querySelector(`input[name="${name}"]:checked`)?.value ?? ''
+                const brands = ['default', 'express', 'emerald', 'rose', 'amber', 'slate']
 
-		<!-- State panel (compact, machine-readable) -->
-		<pre class="log-panel" id="statePanel">computing…</pre>
+                // 1. Page color-scheme on <html>
+                function applyColorScheme() {
+                    const colorScheme = getChecked('th01-color-scheme')
+                    if (colorScheme === 'none') html.style.removeProperty('color-scheme')
+                    else html.style.colorScheme = colorScheme
+                }
 
-		<!-- Demo grid -->
-		<div class="demo-area" id="demoGridWrapper">
-			<!-- theme-source="closest": the grid reads the wrapper's signal (signal 2), not only <html> / <body> -->
-			<web-grid id="demoGrid" theme-source="closest" style="max-height: 360px;"></web-grid>
-		</div>
-	</div>
+                // 2. A theme signal on the wrapper (the grid reads its closest ancestor's)
+                function applyAncestor() {
+                    wrapper.classList.remove('dark')
+                    wrapper.removeAttribute('data-theme')
+                    wrapper.removeAttribute('data-bs-theme')
+                    switch (getChecked('th01-ancestor')) {
+                        case 'data-theme-dark': wrapper.setAttribute('data-theme', 'dark'); break
+                        case 'data-bs-theme-dark': wrapper.setAttribute('data-bs-theme', 'dark'); break
+                        case 'dark-class': wrapper.classList.add('dark'); break
+                        case 'data-theme-light': wrapper.setAttribute('data-theme', 'light'); break
+                    }
+                }
 
-	<div class="card">
-		<h2>TH02 · Tooltip width</h2>
-		<p>
-			Every grid tooltip (cell, validation, header info, toolbar) sizes its content box with
-			<code>--wg-tooltip-width</code> (<code>auto</code> = shrink to the text), floored by <code>--wg-tooltip-min-width</code>
-			(<code>0</code>) and capped by <code>--wg-tooltip-max-width</code> (<code>300px</code>, long text wraps). Padding comes on top.
-			Hover a <strong>Note</strong> cell; leave a field empty for the default.
-		</p>
-		<div class="controls">
-			<label>width <input type="number" id="ttWidth" data-kmwc-css-variable="--wg-tooltip-width" data-kmwc-css-unit="px" data-kmwc-css-target="#tooltipWidthGrid" min="0" step="10" placeholder="auto" class="w-sm"> px</label>
-			<label>min-width <input type="number" id="ttMinWidth" data-kmwc-css-variable="--wg-tooltip-min-width" data-kmwc-css-unit="px" data-kmwc-css-target="#tooltipWidthGrid" min="0" step="10" placeholder="0" class="w-sm"> px</label>
-			<label>max-width <input type="number" id="ttMaxWidth" data-kmwc-css-variable="--wg-tooltip-max-width" data-kmwc-css-unit="px" data-kmwc-css-target="#tooltipWidthGrid" min="0" step="10" placeholder="300" class="w-sm"> px</label>
-		</div>
-		<web-grid id="tooltipWidthGrid" tooltip-show-delay="0"></web-grid>
-	</div>
+                // 4. Brand themes set --base-* tokens through a class on :root (the page's <style id="brand-*">)
+                function applyBrand() {
+                    html.classList.remove(...brands.map((brand) => `brand-${brand}`))
+                    html.classList.add(`brand-${getChecked('th01-brand')}`)
+                }
 
-	<div class="card">
-		<h2>TH03 · How the precedence works</h2>
-		<p>The grid resolves its rendered theme by walking signals in this order, highest priority first:</p>
-		<ol>
-			<li><strong>Per-instance <code>data-theme</code></strong> on the <code>&lt;web-grid&gt;</code> element — always wins if set.</li>
-			<li><strong>Theme signal</strong> (<code>data-theme</code>, <code>data-bs-theme</code>, <code>.dark</code>, <code>.light</code>) on <code>&lt;html&gt;</code> / <code>&lt;body&gt;</code>, or on the nearest ancestor that has one when the grid sets <code>theme-source="closest"</code> (as the demo grid does) — detected by <code>@keenmate/web-components-core</code> and mirrored onto the grid as <code>data-context-theme</code>.</li>
-			<li><strong>Page <code>color-scheme</code></strong> — when set to <code>dark</code> or <code>light</code>, the <code>light-dark()</code> fallbacks in <code>variables.css</code> resolve accordingly via inheritance.</li>
-			<li><strong>OS preference</strong> — only takes effect when the page declares <code>color-scheme: light dark</code> and no other signal above is set.</li>
-		</ol>
-		<div class="note">
-			<div class="note-title">📖 Reference</div>
-			<p>Full taxonomy and rules in the guideline: <code>guidelines/web-components/color-scheme.md</code>. The five signals and their interactions live there.</p>
-		</div>
-	</div>
+                const ancestorLabels = {
+                    'data-theme-dark': '[data-theme="dark"]',
+                    'data-bs-theme-dark': '[data-bs-theme="dark"]',
+                    'dark-class': '.dark',
+                    'data-theme-light': '[data-theme="light"]',
+                }
+                const ancestorModes = { 'data-theme-dark': 'dark', 'data-bs-theme-dark': 'dark', 'dark-class': 'dark', 'data-theme-light': 'light' }
+
+                // OS preference, kept current so the winning signal stays accurate when the OS theme flips
+                const osDarkQuery = window.matchMedia('(prefers-color-scheme: dark)')
+
+                function getWinningSignal() {
+                    const instance = getChecked('th01-instance')
+                    const ancestor = getChecked('th01-ancestor')
+                    const colorScheme = getChecked('th01-color-scheme')
+                    // 1. Per-instance (highest)
+                    if (instance) return { source: 'per-instance', signal: `data-theme="${instance}" on <web-grid>`, mode: instance }
+                    // 2. Ancestor class / attribute
+                    if (ancestorModes[ancestor]) return { source: 'ancestor', signal: ancestorLabels[ancestor], mode: ancestorModes[ancestor] }
+                    // 3. Page color-scheme
+                    if (colorScheme === 'dark' || colorScheme === 'light') return { source: 'color-scheme', signal: `color-scheme: ${colorScheme}`, mode: colorScheme }
+                    if (colorScheme === 'light dark') {
+                        const osMode = osDarkQuery.matches ? 'dark' : 'light'
+                        return { source: 'OS preference', signal: `color-scheme: light dark + OS prefers-${osMode}`, mode: osMode }
+                    }
+                    // 4. No signal: light-dark() resolves to the light branch
+                    return { source: 'default', signal: 'none — light-dark() resolves to light branch', mode: 'light' }
+                }
+
+                const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+                const formatValue = (value) => value ? `<strong>${escapeHtml(value)}</strong>` : '<em class="muted">(unset)</em>'
+
+                function renderState() {
+                    const winning = getWinningSignal()
+                    const colorScheme = getChecked('th01-color-scheme')
+                    document.getElementById('th01-winning-signal').textContent = `${winning.source} → ${winning.signal}`
+                    const resolvedMode = document.getElementById('th01-resolved-mode')
+                    resolvedMode.textContent = winning.mode
+                    resolvedMode.className = winning.mode === 'dark' ? 'pill pill--info' : 'pill pill--muted'
+                    // values like `<web-grid>` are escaped, or the browser would parse them as elements
+                    document.getElementById('th01-state').innerHTML = [
+                        `<span>&lt;html style=&quot;color-scheme:&quot;&gt;</span>  ${formatValue(colorScheme === 'none' ? null : colorScheme)}`,
+                        `<span>ancestor signal             </span>  ${formatValue(ancestorLabels[getChecked('th01-ancestor')])}`,
+                        `<span>&lt;web-grid data-theme&gt;        </span>  ${formatValue(getChecked('th01-instance'))}`,
+                        `<span>:root brand class           </span>  ${formatValue(`brand-${getChecked('th01-brand')}`)}`,
+                        `<span>OS prefers-color-scheme     </span>  <strong>${osDarkQuery.matches ? 'dark' : 'light'}</strong>`,
+                        ``,
+                        `<span>→ winning signal            </span>  <strong>${escapeHtml(winning.source)}</strong> · <strong>${escapeHtml(winning.signal)}</strong>`,
+                        `<span>→ resolved mode             </span>  <strong>${escapeHtml(winning.mode)}</strong>`,
+                    ].join('\n')
+                }
+
+                const appliers = { 'th01-color-scheme': applyColorScheme, 'th01-ancestor': applyAncestor, 'th01-brand': applyBrand }
+                for (const radio of document.querySelectorAll('input[name^="th01-"]')) {
+                    radio.addEventListener('change', () => {
+                        appliers[radio.name]?.()
+                        renderState()
+                    })
+                }
+                osDarkQuery.addEventListener('change', renderState)
+                applyBrand()
+                renderState()
+            </script>
+        </kmwc-demo>
+    </div>
+
+    <div class="card">
+        <h2>TH02 · Tooltip width</h2>
+        <p>
+            Every grid tooltip (cell, validation, header info, toolbar) sizes its content box with
+            <code>--wg-tooltip-width</code> (<code>auto</code> = shrink to the text), floored by <code>--wg-tooltip-min-width</code>
+            (<code>0</code>) and capped by <code>--wg-tooltip-max-width</code> (<code>300px</code>, long text wraps). Padding comes on top.
+            Hover a <strong>Note</strong> cell; leave a field empty for the default.
+        </p>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-panel__header">
+                    <h3 class="control-panel__title">Tooltip width</h3>
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-css-variables-reset>Reset</button>
+                    </div>
+                </div>
+                <div class="controls">
+                    <label>width <input type="number" id="th02-width" data-kmwc-css-variable="--wg-tooltip-width" data-kmwc-css-unit="px" data-kmwc-css-target="#th02-grid" min="0" step="10" placeholder="auto" class="w-sm"> px</label>
+                    <label>min-width <input type="number" id="th02-min-width" data-kmwc-css-variable="--wg-tooltip-min-width" data-kmwc-css-unit="px" data-kmwc-css-target="#th02-grid" min="0" step="10" placeholder="0" class="w-sm"> px</label>
+                    <label>max-width <input type="number" id="th02-max-width" data-kmwc-css-variable="--wg-tooltip-max-width" data-kmwc-css-unit="px" data-kmwc-css-target="#th02-grid" min="0" step="10" placeholder="300" class="w-sm"> px</label>
+                </div>
+            </div>
+            <web-grid id="th02-grid" tooltip-show-delay="0"></web-grid>
+            <pre class="log-panel" data-kmwc-css-variables-readout data-empty="Set a width — the CSS to copy shows here"></pre>
+            <script type="module" data-kmwc-show>
+                const grid = document.getElementById('th02-grid')
+                grid.columns = [
+                    { field: 'name', title: 'Name', width: '140px' },
+                    { field: 'note', title: 'Note', width: '320px', tooltipMember: 'note' },
+                ]
+                grid.items = [
+                    { id: 1, name: 'Short', note: 'OK' },
+                    { id: 2, name: 'Medium', note: 'Waiting for the signed order form.' },
+                    { id: 3, name: 'Long', note: 'Customer asked to split the delivery into two shipments: the first half before the end of the quarter, the rest once the warehouse confirms stock.' },
+                ]
+            </script>
+        </kmwc-demo>
+    </div>
+
+    <div class="card">
+        <h2>TH03 · How the precedence works</h2>
+        <p>The grid resolves its rendered theme by walking signals in this order, highest priority first:</p>
+        <ol>
+            <li><strong>Per-instance <code>data-theme</code></strong> on the <code>&lt;web-grid&gt;</code> element — always wins if set.</li>
+            <li><strong>Theme signal</strong> (<code>data-theme</code>, <code>data-bs-theme</code>, <code>.dark</code>, <code>.light</code>) on <code>&lt;html&gt;</code> / <code>&lt;body&gt;</code>, or on the nearest ancestor that has one when the grid sets <code>theme-source="closest"</code> (as the demo grid does) — detected by <code>@keenmate/web-components-core</code> and mirrored onto the grid as <code>data-context-theme</code>.</li>
+            <li><strong>Page <code>color-scheme</code></strong> — when set to <code>dark</code> or <code>light</code>, the <code>light-dark()</code> fallbacks in <code>variables.css</code> resolve accordingly via inheritance.</li>
+            <li><strong>OS preference</strong> — only takes effect when the page declares <code>color-scheme: light dark</code> and no other signal above is set.</li>
+        </ol>
+        <div class="note">
+            <div class="note-title">📖 Reference</div>
+            <p>Full taxonomy and rules in the guideline: <code>guidelines/web-components/color-scheme.md</code>. The five signals and their interactions live there.</p>
+        </div>
+    </div>
 
 <!-- Brand theme stylesheets — toggled by id. Only one is active at a time. -->
 <style id="brand-default"></style>
@@ -208,210 +343,6 @@
 </style>
 
 <script type="module">
-
-	// ============================================================================
-	// Demo grid setup
-	// ============================================================================
-	const grid = document.getElementById('demoGrid')
-	grid.items = [
-		{ id: 1, name: 'Alice',   role: 'Engineer',  salary: 95000,  active: true  },
-		{ id: 2, name: 'Bob',     role: 'Designer',  salary: 62000,  active: true  },
-		{ id: 3, name: 'Carol',   role: 'Manager',   salary: 78000,  active: false },
-		{ id: 4, name: 'David',   role: 'Engineer',  salary: 88000,  active: true  },
-		{ id: 5, name: 'Eve',     role: 'Director',  salary: 105000, active: true  },
-		{ id: 6, name: 'Frank',   role: 'Analyst',   salary: 71000,  active: false }
-	]
-	grid.columns = [
-		{ field: 'id',     title: 'ID',     width: '60px',  isEditable: false },
-		{ field: 'name',   title: 'Name',   width: '140px' },
-		{ field: 'role',   title: 'Role',   width: '120px' },
-		{ field: 'salary', title: 'Salary', width: '100px', horizontalAlign: 'right',
-		  getDisplayValueCallback: ({ value: v }) => v != null ? `$${v.toLocaleString()}` : '' },
-		{ field: 'active', title: 'Active', width: '80px',  editor: 'checkbox' }
-	]
-	grid.isHoverable = true
-	grid.isStriped = true
-	grid.isRowNumbersShown = true
-	grid.isEditingEnabled = true
-	grid.editTrigger = 'dblclick'
-
-	// ============================================================================
-	// Wire up controls
-	// ============================================================================
-	const html = document.documentElement
-	const wrapper = document.getElementById('demoGridWrapper')
-	const winningText = document.getElementById('winningSignalText')
-	const resolvedBadge = document.getElementById('resolvedMode')
-	const statePanel = document.getElementById('statePanel')
-
-	// Track current state
-	const state = {
-		colorScheme: 'none',
-		ancestor: 'none',
-		instance: 'inherit',
-		brand: 'default'
-	}
-
-	// Detect OS preference once + listen for changes (so the "winning signal"
-	// label stays accurate when the OS theme flips)
-	const osDarkMQ = window.matchMedia('(prefers-color-scheme: dark)')
-	let osPrefersDark = osDarkMQ.matches
-	osDarkMQ.addEventListener('change', e => {
-		osPrefersDark = e.matches
-		render()
-	})
-
-	document.querySelectorAll('input[name="colorScheme"]').forEach(input => {
-		input.addEventListener('change', () => {
-			state.colorScheme = input.value
-			if (input.value === 'none') {
-				html.style.removeProperty('color-scheme')
-			} else {
-				html.style.colorScheme = input.value
-			}
-			render()
-		})
-	})
-
-	document.querySelectorAll('input[name="ancestor"]').forEach(input => {
-		input.addEventListener('change', () => {
-			state.ancestor = input.value
-			// Reset wrapper attrs/classes
-			wrapper.classList.remove('dark', 'demo-area')
-			wrapper.classList.add('demo-area')
-			wrapper.removeAttribute('data-theme')
-			wrapper.removeAttribute('data-bs-theme')
-
-			switch (input.value) {
-				case 'data-theme-dark':     wrapper.setAttribute('data-theme', 'dark'); break
-				case 'data-bs-theme-dark':  wrapper.setAttribute('data-bs-theme', 'dark'); break
-				case 'dark-class':          wrapper.classList.add('dark'); break
-				case 'data-theme-light':    wrapper.setAttribute('data-theme', 'light'); break
-				// 'none' — no attribute/class
-			}
-			render()
-		})
-	})
-
-	document.querySelectorAll('input[name="instance"]').forEach(input => {
-		input.addEventListener('change', () => {
-			state.instance = input.value
-			if (input.value === 'inherit') {
-				grid.removeAttribute('data-theme')
-			} else {
-				grid.setAttribute('data-theme', input.value)
-			}
-			render()
-		})
-	})
-
-	document.querySelectorAll('input[name="brand"]').forEach(input => {
-		input.addEventListener('change', () => {
-			state.brand = input.value
-			// Brand themes apply --base-* tokens via a class on :root.
-			html.classList.remove('brand-default', 'brand-express', 'brand-emerald', 'brand-rose', 'brand-amber', 'brand-slate')
-			html.classList.add(`brand-${input.value}`)
-			render()
-		})
-	})
-
-	// Initial brand class so :root.brand-default exists even if the user never
-	// touches the radio (purely cosmetic — default is empty anyway).
-	html.classList.add('brand-default')
-
-	// ============================================================================
-	// Winning signal computation (matches the precedence in color-scheme.md)
-	// ============================================================================
-	function computeWinning() {
-		// 1. Per-instance (highest)
-		if (state.instance === 'dark')  return { src: 'per-instance', sig: 'data-theme="dark" on <web-grid>', mode: 'dark' }
-		if (state.instance === 'light') return { src: 'per-instance', sig: 'data-theme="light" on <web-grid>', mode: 'light' }
-
-		// 2. Ancestor class/attribute
-		switch (state.ancestor) {
-			case 'data-theme-dark':    return { src: 'ancestor', sig: '[data-theme="dark"]',    mode: 'dark'  }
-			case 'data-bs-theme-dark': return { src: 'ancestor', sig: '[data-bs-theme="dark"]', mode: 'dark'  }
-			case 'dark-class':         return { src: 'ancestor', sig: '.dark',                   mode: 'dark'  }
-			case 'data-theme-light':   return { src: 'ancestor', sig: '[data-theme="light"]',   mode: 'light' }
-		}
-
-		// 3. Page color-scheme
-		if (state.colorScheme === 'dark')       return { src: 'color-scheme', sig: 'color-scheme: dark',  mode: 'dark'  }
-		if (state.colorScheme === 'light')      return { src: 'color-scheme', sig: 'color-scheme: light', mode: 'light' }
-		if (state.colorScheme === 'light dark') {
-			return {
-				src: 'OS preference',
-				sig: `color-scheme: light dark + OS prefers-${osPrefersDark ? 'dark' : 'light'}`,
-				mode: osPrefersDark ? 'dark' : 'light'
-			}
-		}
-
-		// 4. No signal — default light. light-dark() in fallbacks resolves to
-		// the light branch because color-scheme isn't declared anywhere.
-		return { src: 'default', sig: 'none — light-dark() resolves to light branch', mode: 'light' }
-	}
-
-	function render() {
-		const w = computeWinning()
-		winningText.textContent = `${w.src} → ${w.sig}`
-		resolvedBadge.textContent = w.mode
-		resolvedBadge.className = w.mode === 'dark' ? 'pill pill--info' : 'pill pill--muted'
-
-		// State panel — compact, machine-style summary.
-		// Every interpolated value goes through escapeHtml because some
-		// of them contain literal `<web-grid>` etc. which the browser
-		// would otherwise parse as real custom elements.
-		const lines = [
-			`<span>&lt;html style=&quot;color-scheme:&quot;&gt;</span>  ${fmt(state.colorScheme === 'none' ? null : state.colorScheme)}`,
-			`<span>ancestor signal             </span>  ${fmt(ancestorLabel(state.ancestor))}`,
-			`<span>&lt;web-grid data-theme&gt;        </span>  ${fmt(state.instance === 'inherit' ? null : state.instance)}`,
-			`<span>:root brand class           </span>  ${fmt(`brand-${state.brand}`)}`,
-			`<span>OS prefers-color-scheme     </span>  <strong>${escapeHtml(osPrefersDark ? 'dark' : 'light')}</strong>`,
-			``,
-			`<span>→ winning signal            </span>  <strong>${escapeHtml(w.src)}</strong> · <strong>${escapeHtml(w.sig)}</strong>`,
-			`<span>→ resolved mode             </span>  <strong>${escapeHtml(w.mode)}</strong>`
-		]
-		statePanel.innerHTML = lines.join('\n')
-	}
-
-	function fmt(v) {
-		if (v == null || v === '') return '<em class="muted">(unset)</em>'
-		return `<strong>${escapeHtml(v)}</strong>`
-	}
-
-	function escapeHtml(s) {
-		return String(s)
-			.replace(/&/g, '&amp;')
-			.replace(/</g, '&lt;')
-			.replace(/>/g, '&gt;')
-			.replace(/"/g, '&quot;')
-	}
-
-	function ancestorLabel(v) {
-		switch (v) {
-			case 'data-theme-dark':    return '[data-theme="dark"]'
-			case 'data-bs-theme-dark': return '[data-bs-theme="dark"]'
-			case 'dark-class':         return '.dark'
-			case 'data-theme-light':   return '[data-theme="light"]'
-			default: return null
-		}
-	}
-
-	// ============================================================================
-	// Tooltip width demo — the three --wg-tooltip-*width variables on one grid
-	// ============================================================================
-	const tooltipGrid = document.getElementById('tooltipWidthGrid')
-	tooltipGrid.columns = [
-		{ field: 'name', title: 'Name', width: '140px' },
-		{ field: 'note', title: 'Note', width: '320px', tooltipMember: 'note' }
-	]
-	tooltipGrid.items = [
-		{ id: 1, name: 'Short', note: 'OK' },
-		{ id: 2, name: 'Medium', note: 'Waiting for the signed order form.' },
-		{ id: 3, name: 'Long', note: 'Customer asked to split the delivery into two shipments: the first half before the end of the quarter, the rest once the warehouse confirms stock.' }
-	]
-	// The tooltip width inputs are the devkit's (data-kmwc-css-variable on #tooltipWidthGrid; empty = the default)
-
-	// Initial render
-	render()
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples'
+    attachControlsPersistence('theming')
 </script>
