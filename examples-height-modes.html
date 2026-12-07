@@ -5,42 +5,100 @@
         <h2>HM01 · Interactive Demo</h2>
         <p>Toggle between <strong>Container</strong> mode (grid caps itself with a pixel <code>max-height</code> and scrolls internally) and <strong>Full Height</strong> mode (grid sizes to its full content — the surrounding layout grows to fit).</p>
 
-        <div class="controls">
-            <strong>Mode:</strong>
-            <button type="button" id="modeContainer">Container</button>
-            <button type="button" id="modeFull" class="btn-outline">Full Height</button>
+        <kmwc-demo>
+            <div class="controls">
+                <strong>Mode:</strong>
+                <label title="max-height on the grid; it scrolls internally"><input type="radio" name="hm01-mode" id="hm01-mode-container" value="container" checked> Container</label>
+                <label title="height: 100% against an unbounded parent, plus table-border-only"><input type="radio" name="hm01-mode" id="hm01-mode-full" value="full"> Full Height</label>
+                <label title="Paging with a pager above and below"><input type="checkbox" id="hm01-paging" data-kmwc-attribute="hm01-grid:enable-paging"> <code>enable-paging</code></label>
+                <label id="hm01-height-label" title="The grid's max-height in Container mode">Height
+                    <input type="number" id="hm01-height" min="100" max="900" step="25" value="350"> px</label>
+                <label title="How many rows the grid gets">Rows
+                    <input type="number" id="hm01-rows" min="0" max="500" step="5" value="40"></label>
+            </div>
+            <div class="demo-area">
+                <span class="demo-label">Demo area</span>
+                <web-grid id="hm01-grid" show-row-numbers sort-mode="single" page-size="10"
+                    pagination-position="top-center|bottom-center" style="display: block; max-height: 350px;"></web-grid>
+            </div>
+            <script type="module" data-kmwc-show>
+                const grid = document.getElementById('hm01-grid')
+                const firstNames = ['Alice', 'Bob', 'Carol', 'David', 'Eva', 'Frank', 'Grace', 'Henry', 'Ivy', 'Jack', 'Karen', 'Leo', 'Mia', 'Noah', 'Olivia', 'Paul', 'Quinn', 'Rita', 'Sam', 'Tina']
+                const lastNames = ['Johnson', 'Smith', 'Williams', 'Brown', 'Martinez', 'Lee', 'Kim', 'Chen', 'Wang', 'Davis', 'Wilson', 'Garcia', 'Taylor', 'Anderson']
+                const departments = ['Engineering', 'Marketing', 'Sales', 'HR', 'Finance', 'Design', 'Support']
+                const statuses = ['Active', 'On Leave', 'Inactive']
 
-            <label>
-                <input type="checkbox" id="isPagingEnabled"> Pager
-            </label>
+                function buildRows(count) {
+                    return Array.from({ length: count }, (_, i) => {
+                        const first = firstNames[i % firstNames.length]
+                        const last = lastNames[(i * 3) % lastNames.length]
+                        return {
+                            id: 1000 + i,
+                            name: `${first} ${last}`,
+                            email: `${first.toLowerCase()}.${last.toLowerCase()}@example.com`,
+                            department: departments[i % departments.length],
+                            salary: 55000 + (i * 1371) % 55000,
+                            status: statuses[i % statuses.length],
+                        }
+                    })
+                }
 
-            <label id="heightLabel">
-                Height:
-                <input type="number" id="heightInput" min="100" max="900" step="25" value="350"> px
-            </label>
+                grid.columns = [
+                    { field: 'id', title: 'ID', width: '70px', horizontalAlign: 'center' },
+                    { field: 'name', title: 'Name', width: '160px' },
+                    { field: 'email', title: 'Email', width: '220px' },
+                    { field: 'department', title: 'Department', width: '140px' },
+                    { field: 'salary', title: 'Salary', width: '110px', horizontalAlign: 'right', getDisplayValueCallback: ({ value }) => value != null ? `$${value.toLocaleString()}` : '' },
+                    { field: 'status', title: 'Status', width: '110px' },
+                ]
+                grid.items = buildRows(40)
 
-            <label>
-                Rows:
-                <input type="number" id="rowsInput" min="0" max="500" step="5" value="40">
-            </label>
-        </div>
+                const heightInput = document.getElementById('hm01-height')
 
-        <div class="grid-2">
-            <div class="note" id="explainContainer">
+                function applyMode() {
+                    const isContainerMode = document.getElementById('hm01-mode-container').checked
+                    const height = parseInt(heightInput.value, 10) || 350
+                    if (isContainerMode) {
+                        // Container: a pixel cap, the grid scrolls internally
+                        grid.style.height = ''
+                        grid.style.maxHeight = `${height}px`
+                        grid.removeAttribute('table-border-only')
+                    } else {
+                        // Full height: a percentage against an unbounded parent resolves to auto, so the
+                        // grid sizes to its content; table-border-only leaves the outer .wg non-scrolling,
+                        // so wheel events pass through to the page
+                        grid.style.maxHeight = ''
+                        grid.style.height = '100%'
+                        grid.setAttribute('table-border-only', '')
+                    }
+                    heightInput.disabled = !isContainerMode
+                    document.getElementById('hm01-height-label').style.opacity = isContainerMode ? '1' : '0.4'
+                    document.getElementById('hm01-explain-container').classList.toggle('success', isContainerMode)
+                    document.getElementById('hm01-explain-full').classList.toggle('success', !isContainerMode)
+                    document.getElementById('hm01-code-container').textContent = `<web-grid style="max-height: ${height}px">`
+                }
+
+                for (const radio of document.querySelectorAll('input[name="hm01-mode"]')) radio.addEventListener('change', applyMode)
+                heightInput.addEventListener('input', applyMode)
+                document.getElementById('hm01-rows').addEventListener('input', (event) => {
+                    const count = parseInt(event.target.value, 10)
+                    if (count >= 0) grid.items = buildRows(count)
+                })
+                applyMode()
+            </script>
+        </kmwc-demo>
+
+        <div class="grid-2 mt-1">
+            <div class="note" id="hm01-explain-container">
                 <div class="note-title">Container mode</div>
                 <div>Grid uses <code>max-height</code>. It grows with content up to the limit, then scrolls internally.</div>
-                <pre><code id="codeContainer">&lt;web-grid style="max-height: 350px"&gt;</code></pre>
+                <pre><code id="hm01-code-container">&lt;web-grid style="max-height: 350px"&gt;</code></pre>
             </div>
-            <div class="note" id="explainFull">
+            <div class="note" id="hm01-explain-full">
                 <div class="note-title">Full-height mode</div>
-                <div>Grid uses <code>height: 100%</code> against an unbounded parent — the percentage falls back to <code>auto</code>, so the grid sizes to its content and the outer layout expands to wrap it. The demo also sets <code>isTableBorderOnly = true</code>, which turns the outer <code>.wg</code> into a non-scrolling container so wheel events pass through to the page instead of being captured by the grid.</div>
-                <pre><code id="codeFull">&lt;web-grid style="height: 100%"&gt;<br>grid.isTableBorderOnly = true</code></pre>
+                <div>Grid uses <code>height: 100%</code> against an unbounded parent — the percentage falls back to <code>auto</code>, so the grid sizes to its content and the outer layout expands to wrap it. The demo also sets <code>table-border-only</code>, which turns the outer <code>.wg</code> into a non-scrolling container so wheel events pass through to the page instead of being captured by the grid.</div>
+                <pre><code>&lt;web-grid style="height: 100%" table-border-only&gt;</code></pre>
             </div>
-        </div>
-
-        <div class="demo-area">
-            <span class="demo-label">Demo area</span>
-            <div id="mount"></div>
         </div>
 
         <div class="note mt-1">
@@ -66,136 +124,6 @@
     </div>
 
 <script type="module">
-    // ---- Sample data ----------------------------------------------------
-    const firstNames = ['Alice', 'Bob', 'Carol', 'David', 'Eva', 'Frank', 'Grace', 'Henry', 'Ivy', 'Jack', 'Karen', 'Leo', 'Mia', 'Noah', 'Olivia', 'Paul', 'Quinn', 'Rita', 'Sam', 'Tina']
-    const lastNames = ['Johnson', 'Smith', 'Williams', 'Brown', 'Martinez', 'Lee', 'Kim', 'Chen', 'Wang', 'Davis', 'Wilson', 'Garcia', 'Taylor', 'Anderson']
-    const departments = ['Engineering', 'Marketing', 'Sales', 'HR', 'Finance', 'Design', 'Support']
-    const statuses = ['Active', 'On Leave', 'Inactive']
-
-    function buildRows(count) {
-        const rows = []
-        for (let i = 0; i < count; i++) {
-            const first = firstNames[i % firstNames.length]
-            const last = lastNames[(i * 3) % lastNames.length]
-            rows.push({
-                id: 1000 + i,
-                name: `${first} ${last}`,
-                email: `${first.toLowerCase()}.${last.toLowerCase()}@example.com`,
-                department: departments[i % departments.length],
-                salary: 55000 + (i * 1371) % 55000,
-                status: statuses[i % statuses.length]
-            })
-        }
-        return rows
-    }
-
-    const columns = [
-        { field: 'id', title: 'ID', width: '70px', horizontalAlign: 'center' },
-        { field: 'name', title: 'Name', width: '160px' },
-        { field: 'email', title: 'Email', width: '220px' },
-        { field: 'department', title: 'Department', width: '140px' },
-        {
-            field: 'salary',
-            title: 'Salary',
-            width: '110px',
-            horizontalAlign: 'right',
-            getDisplayValueCallback: ({ value: v }) => v != null ? `$${v.toLocaleString()}` : ''
-        },
-        { field: 'status', title: 'Status', width: '110px' }
-    ]
-
-    // ---- Render logic ---------------------------------------------------
-    const mount = document.getElementById('mount')
-    const state = {
-        mode: 'container',    // 'container' | 'full'
-        isPagingEnabled: false,
-        height: 350,
-        rows: 40
-    }
-
-    function render() {
-        mount.innerHTML = ''
-
-        const grid = document.createElement('web-grid')
-        grid.style.display = 'block'
-
-        if (state.mode === 'container') {
-            grid.style.maxHeight = `${state.height}px`
-        } else {
-            // No sized parent — percentage height against an indefinite parent
-            // resolves to auto, so the grid sizes to its content.
-            grid.style.height = '100%'
-            // isTableBorderOnly moves the scroll container inward and leaves
-            // the outer `.wg` with overflow: visible — wheel events pass
-            // through to the page instead of being captured by the grid.
-            grid.isTableBorderOnly = true
-        }
-
-        mount.appendChild(grid)
-
-        grid.columns = columns
-        grid.items = buildRows(state.rows)
-        grid.isStriped = true
-        grid.isHoverable = true
-        grid.isRowNumbersShown = true
-        grid.sortMode = 'single'
-        grid.isPagingEnabled = state.isPagingEnabled
-        grid.pageSize = 10
-        grid.paginationPosition = 'top-center|bottom-center'
-
-        updateExplainer()
-    }
-
-    function updateExplainer() {
-        document.getElementById('explainContainer').classList.toggle('success', state.mode === 'container')
-        document.getElementById('explainFull').classList.toggle('success', state.mode === 'full')
-
-        // Height input only meaningful in Container mode.
-        const heightLabel = document.getElementById('heightLabel')
-        heightLabel.style.opacity = state.mode === 'container' ? '1' : '0.4'
-        document.getElementById('heightInput').disabled = state.mode !== 'container'
-
-        document.getElementById('codeContainer').innerHTML =
-            `&lt;web-grid style="max-height: ${state.height}px"&gt;`
-        document.getElementById('codeFull').innerHTML =
-            `&lt;web-grid style="height: 100%"&gt;<br>grid.isTableBorderOnly = true`
-    }
-
-    // ---- Wire up controls ----------------------------------------------
-    document.getElementById('modeContainer').addEventListener('click', () => {
-        state.mode = 'container'
-        document.getElementById('modeContainer').classList.remove('btn-outline')
-        document.getElementById('modeFull').classList.add('btn-outline')
-        render()
-    })
-
-    document.getElementById('modeFull').addEventListener('click', () => {
-        state.mode = 'full'
-        document.getElementById('modeFull').classList.remove('btn-outline')
-        document.getElementById('modeContainer').classList.add('btn-outline')
-        render()
-    })
-
-    document.getElementById('isPagingEnabled').addEventListener('change', (e) => {
-        state.isPagingEnabled = e.target.checked
-        render()
-    })
-
-    document.getElementById('heightInput').addEventListener('input', (e) => {
-        const v = parseInt(e.target.value, 10)
-        if (!isNaN(v) && v > 0) {
-            state.height = v
-            render()
-        }
-    })
-
-    document.getElementById('rowsInput').addEventListener('input', (e) => {
-        const v = parseInt(e.target.value, 10)
-        if (!isNaN(v) && v >= 0) {
-            state.rows = v
-            render()
-        }
-    })
-
-    render()
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples'
+    attachControlsPersistence('height-modes')
 </script>
