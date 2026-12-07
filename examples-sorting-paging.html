@@ -4,90 +4,182 @@
     <div class="card">
         <h2>SP01 · Pagination Configuration</h2>
         <p class="section-desc">
-            Configure pagination position and layout for the grid below. Changes apply immediately.
+            Configure pagination position and layout for the grid below. Changes apply immediately
+            (<code>pagination-position</code>, <code>pagination-layout</code>, <code>summary-position</code>, <code>summary-inline</code>).
         </p>
 
-        <div class="output-label">Position</div>
-        <div class="controls">
-            <span class="muted">Vertical:</span>
-            <label><input type="radio" name="pos-vertical" value="top"> Top</label>
-            <label><input type="radio" name="pos-vertical" value="bottom" checked> Bottom</label>
-            <label><input type="radio" name="pos-vertical" value="both"> Both</label>
-        </div>
-        <div class="controls">
-            <span class="muted">Horizontal:</span>
-            <label><input type="radio" name="pos-horizontal" value="left"> Left</label>
-            <label><input type="radio" name="pos-horizontal" value="center"> Center</label>
-            <label><input type="radio" name="pos-horizontal" value="right" checked> Right</label>
-        </div>
-        <div class="controls">
-            <code>paginationPosition = "<span id="pos-output">bottom-right</span>"</code>
-        </div>
-
-        <div class="output-label">Layout Elements <small class="muted">(drag to reorder)</small></div>
-        <div id="layout-elements" class="controls">
-            <span class="layout-chip pill pill--info" data-element="first" draggable="true">first</span>
-            <span class="layout-chip pill pill--info" data-element="previous" draggable="true">previous</span>
-            <span class="layout-chip pill pill--info" data-element="page-info" draggable="true">page-info</span>
-            <span class="layout-chip pill pill--info" data-element="next" draggable="true">next</span>
-            <span class="layout-chip pill pill--info" data-element="last" draggable="true">last</span>
-            <span class="layout-chip pill pill--muted inactive" data-element="page-size" draggable="true">page-size</span>
-            <small class="muted">Click to toggle, drag to reorder</small>
-        </div>
-        <div class="controls">
-            <code>paginationLayout = "</code><input type="text" id="layout-output" class="mono w-lg" value="first|previous|page-info|next|last"><code>"</code>
-        </div>
-
-        <div class="control-row">
-            <div class="control-group">
-                <label for="summary-position">Summary Position</label>
-                <select id="summary-position">
-                    <option value="">None</option>
-                    <option value="top-left">Top Left</option>
-                    <option value="top-right">Top Right</option>
-                    <option value="bottom-left">Bottom Left</option>
-                    <option value="bottom-right" selected>Bottom Right (same as pagination)</option>
-                </select>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-panel__header">
+                    <h3 class="control-panel__title">Pager &amp; summary</h3>
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-reset>Reset</button>
+                    </div>
+                </div>
+                <div class="control-row">
+                    <fieldset class="control-group">
+                        <legend>Pagination</legend>
+                        <label title="One area or several, |-separated"><code>pagination-position</code>
+                            <select id="sp01-pagination-position" data-kmwc-attribute="sp01-grid:pagination-position">
+                                <option value="">bottom-center (default)</option>
+                                <option value="bottom-left">bottom-left</option>
+                                <option value="bottom-right" selected>bottom-right</option>
+                                <option value="top-left">top-left</option>
+                                <option value="top-center">top-center</option>
+                                <option value="top-right">top-right</option>
+                                <option value="top-left|bottom-left">top-left|bottom-left</option>
+                                <option value="top-center|bottom-center">top-center|bottom-center</option>
+                                <option value="top-right|bottom-right">top-right|bottom-right</option>
+                            </select>
+                        </label>
+                        <label title="The pager parts in order, |-separated"><code>pagination-layout</code>
+                            <input type="text" id="sp01-pagination-layout" class="mono w-lg" value="first|previous|page-info|next|last"
+                                data-kmwc-attribute="sp01-grid:pagination-layout">
+                        </label>
+                        <div id="sp01-layout-chips" class="controls" title="Click to toggle, drag to reorder"></div>
+                        <small class="muted">Click a part to toggle it, drag to reorder</small>
+                    </fieldset>
+                    <fieldset class="control-group">
+                        <legend>Summary</legend>
+                        <label title="Where renderSummaryCallback's bar sits; none = no summary"><code>summary-position</code>
+                            <select id="sp01-summary-position" data-kmwc-attribute="sp01-grid:summary-position">
+                                <option value="">None</option>
+                                <option value="top-left">top-left</option>
+                                <option value="top-right">top-right</option>
+                                <option value="bottom-left">bottom-left</option>
+                                <option value="bottom-right" selected>bottom-right (same as pagination)</option>
+                            </select>
+                        </label>
+                        <label title="Share a row with the pagination when in the same area"><input type="checkbox" id="sp01-summary-inline"
+                            value="true" data-kmwc-unchecked="false" checked data-kmwc-attribute="sp01-grid:summary-inline"> <code>summary-inline</code></label>
+                    </fieldset>
+                </div>
             </div>
-        </div>
+            <web-grid id="sp01-grid" sort-mode="multiple" enable-paging page-size="10" pagination-position="bottom-right"
+                pagination-layout="first|previous|page-info|next|last" summary-position="bottom-right" summary-inline="true"></web-grid>
+            <script type="module" data-kmwc-show>
+                import { employees, employeeColumns, attachLayoutChips } from './examples-data/sorting-paging.js'
 
-        <label class="toggle-label">
-            <input type="checkbox" id="summary-inline" checked>
-            <strong>Summary Inline</strong>
-            <small class="muted">(share row with pagination when in same area)</small>
-        </label>
+                const grid = document.getElementById('sp01-grid')
+                grid.items = employees.slice(0, 50)
+                grid.columns = employeeColumns
+                grid.pageSizes = [5, 10, 25, 50]
+
+                // Summary at the same position as the pagination (it shares the row, on the left)
+                grid.renderSummaryCallback = ({ allItems }) => {
+                    const totalSalary = allItems.reduce((sum, item) => sum + item.salary, 0)
+                    const averageSalary = Math.round(totalSalary / allItems.length)
+                    return `<strong>Total:</strong> $${totalSalary.toLocaleString()} &nbsp;|&nbsp; <strong>Avg:</strong> $${averageSalary.toLocaleString()}`
+                }
+
+                // The chips above edit the pagination-layout field (page helper)
+                attachLayoutChips(document.getElementById('sp01-layout-chips'), document.getElementById('sp01-pagination-layout'))
+            </script>
+        </kmwc-demo>
     </div>
 
     <div class="card">
         <h2>SP02 · Client-Side Sorting & Paging</h2>
         <p class="section-desc">
-            Click column headers to sort. <strong>Ctrl/⌘+Click</strong> to add columns for multi-column sort.
-            Sort indicators show direction (▲▼) and priority numbers for multi-column.
+            Click column headers to sort. <strong>Ctrl/⌘+Click</strong> to add columns for multi-column sort
+            (<code>sort-mode="multiple"</code>). Sort indicators show direction (▲▼) and priority numbers for multi-column.
         </p>
 
-        <web-grid id="grid1" isStriped isHoverable style="max-height: 350px;"></web-grid>
-
-        <div class="mt-1">
-            <strong>Current Sort:</strong>
-            <div id="sortState1" class="controls">
-                <span class="muted">No sorting applied</span>
+        <kmwc-demo>
+            <web-grid id="sp02-grid" sort-mode="multiple" enable-paging page-size="10" pagination-position="bottom-right"
+                pagination-layout="first|previous|page-info|next|last"></web-grid>
+            <div class="output">
+                <div class="output-label">Current sort (<code>sort</code>):</div>
+                <pre data-kmwc-value-readout="sp02-grid" data-kmwc-property="sort" data-kmwc-event="data-request"></pre>
             </div>
-        </div>
+            <script type="module" data-kmwc-show>
+                import { employees, employeeColumns } from './examples-data/sorting-paging.js'
+
+                const grid = document.getElementById('sp02-grid')
+                grid.items = employees.slice(0, 50)
+                grid.columns = employeeColumns
+                grid.pageSizes = [5, 10, 25, 50]
+            </script>
+        </kmwc-demo>
     </div>
 
     <div class="card">
         <h2>SP03 · Server-Side Pagination (Simulated)</h2>
         <p class="section-desc">
-            This grid simulates server-side data fetching. Notice the loading state when sorting or paging.
+            This grid simulates server-side data fetching (<code>pagination-mode="server"</code>). Notice the loading state when sorting or paging.
             The <code>data-request</code> event (<code>onDataRequest</code>) fires and fetches data from a simulated API.
+            The pager's labels come from <code>getPaginationLabelsCallback</code> (Czech), the summary from server-provided aggregates.
         </p>
 
-        <web-grid id="grid2" isStriped isHoverable style="max-height: 350px;"></web-grid>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-panel__footer">
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="sp03-log">Clear log</button>
+                    </div>
+                </div>
+            </div>
+            <web-grid id="sp03-grid" sort-mode="multiple" enable-paging pagination-mode="server" page-size="10"
+                pagination-position="bottom-right" summary-position="bottom-right"></web-grid>
+            <div class="output-label">Event log <span id="sp03-loading" class="pill pill--warn" hidden>Loading...</span></div>
+            <div class="log-panel" id="sp03-log" data-empty="Sort or page the grid..." data-kmwc-event-log="sp03-grid: data-request"></div>
+            <script type="module" data-kmwc-show>
+                import { employees, employeeColumns } from './examples-data/sorting-paging.js'
 
-        <div class="output-label mt-1">Event log <span id="loadingOverlay" hidden><span class="pill pill--warn">Loading...</span></span></div>
-        <div id="eventLog" class="log-panel">
-            <div class="log-line log-line--muted">Event log will appear here...</div>
-        </div>
+                const grid = document.getElementById('sp03-grid')
+                const loading = document.getElementById('sp03-loading')
+                grid.columns = employeeColumns
+                grid.pageSizes = [10, 25, 50, 100]
+
+                // Custom labels (Czech translation example)
+                grid.getPaginationLabelsCallback = ({ currentPage, totalPages, totalItems }) => ({
+                    previous: '← Předchozí',
+                    next: 'Další →',
+                    pageInfo: `Strana ${currentPage} z ${totalPages}`,
+                    itemCount: `(${totalItems} položek)`,
+                    perPage: 'na stránku',
+                })
+
+                // Summary from server-provided metadata (aggregates)
+                grid.renderSummaryCallback = ({ metadata }) => `<strong>Total Salary:</strong> $${metadata?.totalSalary?.toLocaleString() || 0}`
+
+                // Simulated server: sorts, pages and sums after a network delay
+                async function fetchServerData({ sort, page, pageSize }) {
+                    loading.hidden = false
+                    await new Promise((resolve) => setTimeout(resolve, 500))
+                    const sorted = [...employees]
+                    if (sort.length > 0) {
+                        sorted.sort((a, b) => {
+                            for (const { column, direction } of sort) {
+                                if (a[column] === b[column]) continue
+                                const comparison = typeof a[column] === 'string' ? a[column].localeCompare(b[column]) : a[column] - b[column]
+                                return direction === 'asc' ? comparison : -comparison
+                            }
+                            return 0
+                        })
+                    }
+                    const start = (page - 1) * pageSize
+                    const totalSalary = employees.reduce((sum, item) => sum + item.salary, 0)
+                    loading.hidden = true
+                    return {
+                        data: sorted.slice(start, start + pageSize),
+                        total: employees.length,
+                        aggregates: { totalSalary, averageSalary: Math.round(totalSalary / employees.length) },
+                    }
+                }
+
+                const showPage = (result) => {
+                    grid.items = result.data
+                    grid.totalItems = result.total
+                    grid.summaryMetadata = result.aggregates
+                }
+
+                grid.onDataRequest = async (detail) => showPage(await fetchServerData(detail))
+
+                // Initial load
+                fetchServerData({ sort: [], page: 1, pageSize: 10 }).then(showPage)
+            </script>
+        </kmwc-demo>
     </div>
 
     <div class="grid-2">
@@ -198,9 +290,31 @@ window.components.locale = null       // back to English
             try <code>zoe</code> (finds Zoë), <code>muller</code> (Müller), <code>sevcik</code> (Ševčík) or <code>CAFÉ</code> (café).
         </p>
 
-        <web-grid id="gridFilter" enable-filtering sort-mode="single" style="max-height: 360px;"></web-grid>
-
-        <p class="mt-1"><strong>Active filters:</strong> <code id="filterState" class="muted">none</code></p>
+        <kmwc-demo>
+            <web-grid id="sp06-grid" enable-filtering sort-mode="single" style="max-height: 360px;"></web-grid>
+            <div class="output">
+                <div class="output-label">Active filters (<code>filters</code>):</div>
+                <pre data-kmwc-value-readout="sp06-grid" data-kmwc-property="filters" data-kmwc-event="filter-change"></pre>
+            </div>
+            <script type="module" data-kmwc-show>
+                const grid = document.getElementById('sp06-grid')
+                grid.columns = [
+                    { field: 'name', title: 'Name', width: '200px', isFilterable: true },
+                    { field: 'city', title: 'City', width: '160px', isFilterable: true },
+                    { field: 'favourite', title: 'Favourite place', isFilterable: true },
+                ]
+                grid.items = [
+                    { id: 1, name: 'Zoë Laurent', city: 'Besançon', favourite: 'Café de Flore' },
+                    { id: 2, name: 'Jürgen Müller', city: 'Köln', favourite: 'Brauhaus Früh' },
+                    { id: 3, name: 'Tomáš Ševčík', city: 'Plzeň', favourite: 'Kavárna Náměstí' },
+                    { id: 4, name: 'José Núñez', city: 'Málaga', favourite: 'Café Central' },
+                    { id: 5, name: 'Renée Dvořák', city: 'Brno', favourite: 'Špilberk' },
+                    { id: 6, name: 'Søren Ångström', city: 'Århus', favourite: 'Strandvejen' },
+                    { id: 7, name: 'Zoe Miller', city: 'Boston', favourite: 'Cafe Nero' },
+                    { id: 8, name: 'Ana Ionescu', city: 'Brașov', favourite: 'Piața Sfatului' },
+                ]
+            </script>
+        </kmwc-demo>
     </div>
 
     <div class="card">
@@ -215,355 +329,53 @@ window.components.locale = null       // back to English
             Every localization layer (instance labels, translateCallback, locale formatting) is on <a href="examples-localization.html">Localization</a>.
         </p>
 
-        <div class="controls">
-            <button type="button" id="localeCs">Czech, page-wide</button>
-            <button type="button" id="localeReset">Reset (<code>null</code>)</button>
-            <span class="muted">window.components.locale = <code id="localeState">null</code></span>
-        </div>
+        <kmwc-demo>
+            <div class="controls">
+                <button type="button" id="sp07-czech">Czech, page-wide</button>
+                <button type="button" class="btn-secondary" id="sp07-reset">Reset (<code>null</code>)</button>
+            </div>
+            <web-grid id="sp07-grid" enable-paging page-size="10" enable-filtering></web-grid>
+            <div class="output">
+                <div class="output-label">window.components.locale =</div>
+                <pre id="sp07-locale-state">null</pre>
+            </div>
+            <script type="module" data-kmwc-show>
+                const grid = document.getElementById('sp07-grid')
+                const cities = ['Praha', 'Brno', 'Ostrava', 'Plzeň', 'Liberec', 'Olomouc']
+                grid.columns = [
+                    { field: 'id', title: '#', width: '80px', horizontalAlign: 'right' },
+                    { field: 'city', title: 'City', isFilterable: true },
+                    { field: 'orders', title: 'Orders', width: '120px', horizontalAlign: 'right' },
+                ]
+                grid.items = Array.from({ length: 1234 }, (_, i) => ({ id: i + 1, city: cities[i % cities.length], orders: (i * 37) % 500 }))
 
-        <web-grid id="gridLocale" enable-paging page-size="10" enable-filtering style="max-height: 420px;"></web-grid>
+                // window.components is no element: the buttons stay scripted
+                const localeState = document.getElementById('sp07-locale-state')
+                document.getElementById('sp07-czech').addEventListener('click', () => {
+                    window.components.locale = {
+                        locale: 'cs-CZ',
+                        labels: {
+                            'web-grid.labels.pageInfo': 'Strana {ctx.currentPage} z {ctx.totalPages}',
+                            'web-grid.labels.itemCount': 'Položky: {ctx.count}',
+                            'web-grid.labels.perPage': 'na stránku',
+                            'web-grid.messages.noResults': 'Nic nenalezeno',
+                            'web-grid.ariaLabels.filterColumn': 'Filtrovat {ctx.title}',
+                            'web-grid.menuItems.sortAsc': 'Seřadit vzestupně',
+                            'web-grid.menuItems.sortDesc': 'Seřadit sestupně',
+                            'web-grid.menuItems.clearSort': 'Zrušit řazení',
+                        },
+                    }
+                    localeState.textContent = "{ locale: 'cs-CZ', labels: { 'web-grid.labels.pageInfo': …, … } }"
+                })
+                document.getElementById('sp07-reset').addEventListener('click', () => {
+                    window.components.locale = null
+                    localeState.textContent = 'null'
+                })
+            </script>
+        </kmwc-demo>
     </div>
 
 <script type="module">
-    import { appendLogLine } from '@keenmate/web-components-devkit/examples'
-
-    // =============================================================
-    // Sample Data (100 records for demo)
-    // =============================================================
-    const allData = []
-    const departments = ['Engineering', 'Marketing', 'Sales', 'HR', 'Finance', 'Legal', 'Operations']
-    const statuses = ['Active', 'Inactive', 'On Leave']
-    const locations = ['New York', 'Los Angeles', 'Chicago', 'Miami', 'Seattle', 'Boston', 'Denver']
-
-    for (let i = 1; i <= 100; i++) {
-        allData.push({
-            id: i,
-            name: `Employee ${i}`,
-            department: departments[i % departments.length],
-            salary: 50000 + Math.floor(Math.random() * 100000),
-            status: statuses[i % statuses.length],
-            location: locations[i % locations.length],
-            startDate: `202${Math.floor(Math.random() * 4)}-${String(Math.floor(Math.random() * 12) + 1).padStart(2, '0')}-${String(Math.floor(Math.random() * 28) + 1).padStart(2, '0')}`
-        })
-    }
-
-    const columns = [
-        { field: 'id', title: 'ID', width: '60px', horizontalAlign: 'center' },
-        { field: 'name', title: 'Name', width: '140px' },
-        { field: 'department', title: 'Department', width: '120px' },
-        { field: 'salary', title: 'Salary', width: '100px', horizontalAlign: 'right', getDisplayValueCallback: ({ value: v }) => `$${v.toLocaleString()}` },
-        { field: 'status', title: 'Status', width: '100px' },
-        { field: 'location', title: 'Location', width: '120px' },
-        { field: 'startDate', title: 'Start Date', width: '110px' }
-    ]
-
-    // =============================================================
-    // Grid 1: Client-Side Sorting
-    // =============================================================
-    const grid1 = document.getElementById('grid1')
-    const sortState1 = document.getElementById('sortState1')
-
-    grid1.items = allData.slice(0, 50)  // 50 items for client-side demo
-    grid1.columns = columns
-    grid1.sortMode = 'multiple'
-    grid1.isPagingEnabled = true
-    grid1.pageSize = 10
-    grid1.pageSizes = [5, 10, 25, 50]  // Page size options
-    grid1.paginationPosition = 'bottom-right'  // Pagination on the right
-    grid1.paginationLayout = 'first|previous|page-info|next|last'  // Full navigation with first/last
-
-    // Summary at same position as pagination (will appear on left)
-    grid1.summaryPosition = 'bottom-right'
-    grid1.renderSummaryCallback = ({ allItems }) => {
-        const totalSalary = allItems.reduce((sum, item) => sum + item.salary, 0)
-        const avgSalary = Math.round(totalSalary / allItems.length)
-        return `<strong>Total:</strong> $${totalSalary.toLocaleString()} &nbsp;|&nbsp; <strong>Avg:</strong> $${avgSalary.toLocaleString()}`
-    }
-
-    // Update sort state display
-    function updateSortDisplay(sort) {
-        if (!sort || sort.length === 0) {
-            sortState1.innerHTML = '<span class="muted">No sorting applied</span>'
-        } else {
-            sortState1.innerHTML = sort.map((s, i) => `
-                <span class="pill pill--info">${i + 1}. ${s.column} ${s.direction === 'asc' ? '▲' : '▼'}</span>
-            `).join('')
-        }
-    }
-
-    grid1.onDataRequest = (detail) => {
-        updateSortDisplay(detail.sort)
-    }
-
-    // =============================================================
-    // Configuration UI Logic
-    // =============================================================
-    const posOutput = document.getElementById('pos-output')
-    const layoutOutput = document.getElementById('layout-output')
-    const layoutElements = document.getElementById('layout-elements')
-    const summaryPositionSelect = document.getElementById('summary-position')
-
-    // Position radio buttons
-    const verticalRadios = document.querySelectorAll('[name="pos-vertical"]')
-    const horizontalRadios = document.querySelectorAll('[name="pos-horizontal"]')
-
-    verticalRadios.forEach(r => r.addEventListener('change', updatePaginationPosition))
-    horizontalRadios.forEach(r => r.addEventListener('change', updatePaginationPosition))
-
-    function updatePaginationPosition() {
-        const vertical = document.querySelector('[name="pos-vertical"]:checked')?.value || 'bottom'
-        const horizontal = document.querySelector('[name="pos-horizontal"]:checked')?.value || 'center'
-        let positionStr
-        if (vertical === 'both') {
-            positionStr = `top-${horizontal}|bottom-${horizontal}`
-        } else {
-            positionStr = `${vertical}-${horizontal}`
-        }
-        posOutput.textContent = positionStr
-        grid1.paginationPosition = positionStr
-    }
-
-    // Layout elements - click to toggle, drag to reorder
-    layoutElements.addEventListener('click', (e) => {
-        const chip = e.target.closest('.layout-chip')
-        if (chip && !chip.classList.contains('dragging')) {
-            const isInactive = chip.classList.toggle('inactive')
-            chip.classList.toggle('pill--info', !isInactive)
-            chip.classList.toggle('pill--muted', isInactive)
-            updateLayoutString()
-        }
-    })
-
-    // Drag and drop for reordering
-    let draggedElement = null
-
-    layoutElements.addEventListener('dragstart', (e) => {
-        draggedElement = e.target
-        e.target.classList.add('dragging')
-    })
-
-    layoutElements.addEventListener('dragend', (e) => {
-        e.target.classList.remove('dragging')
-        draggedElement = null
-    })
-
-    layoutElements.addEventListener('dragover', (e) => {
-        e.preventDefault()
-        const afterElement = getDragAfterElement(layoutElements, e.clientX)
-        if (afterElement == null) {
-            layoutElements.appendChild(draggedElement)
-        } else {
-            layoutElements.insertBefore(draggedElement, afterElement)
-        }
-    })
-
-    function getDragAfterElement(container, x) {
-        const draggableElements = [...container.querySelectorAll('.layout-chip:not(.dragging)')]
-        return draggableElements.reduce((closest, child) => {
-            const box = child.getBoundingClientRect()
-            const offset = x - box.left - box.width / 2
-            if (offset < 0 && offset > closest.offset) {
-                return { offset: offset, element: child }
-            } else {
-                return closest
-            }
-        }, { offset: Number.NEGATIVE_INFINITY }).element
-    }
-
-    layoutElements.addEventListener('drop', () => {
-        updateLayoutString()
-    })
-
-    function updateLayoutString() {
-        const elements = Array.from(layoutElements.querySelectorAll('.layout-chip:not(.inactive)'))
-            .map(el => el.dataset.element)
-        const layoutStr = elements.join('|')
-        layoutOutput.value = layoutStr || ''
-        grid1.paginationLayout = layoutStr
-    }
-
-    // Manual input for layout string
-    layoutOutput.addEventListener('input', () => {
-        grid1.paginationLayout = layoutOutput.value
-    })
-
-    // Summary position select
-    summaryPositionSelect.addEventListener('change', () => {
-        const value = summaryPositionSelect.value
-        if (value) {
-            grid1.summaryPosition = value
-        } else {
-            grid1.summaryPosition = undefined
-        }
-    })
-
-    // Summary inline checkbox
-    const summaryInlineCheckbox = document.getElementById('summary-inline')
-    summaryInlineCheckbox.addEventListener('change', () => {
-        grid1.isSummaryInline = summaryInlineCheckbox.checked
-    })
-
-    // =============================================================
-    // Grid 2: Server-Side Pagination (Simulated)
-    // =============================================================
-    const grid2 = document.getElementById('grid2')
-    const eventLog = document.getElementById('eventLog')
-    const loadingOverlay = document.getElementById('loadingOverlay')
-
-    grid2.columns = columns
-    grid2.sortMode = 'multiple'
-    grid2.isPagingEnabled = true
-    grid2.pageSize = 10
-    grid2.pageSizes = [10, 25, 50, 100]  // Page size options
-    grid2.paginationPosition = 'bottom-right'  // Right-aligned pagination
-    // Custom labels (Czech translation example)
-    grid2.getPaginationLabelsCallback = ({ currentPage, totalPages, totalItems }) => ({
-        previous: '← Předchozí',
-        next: 'Další →',
-        pageInfo: `Strana ${currentPage} z ${totalPages}`,
-        itemCount: `(${totalItems} položek)`,
-        perPage: 'na stránku'
-    })
-
-    function logEvent(type, detail) {
-        const sortStr = detail.sort.length > 0
-            ? detail.sort.map(s => `${s.column}:${s.direction}`).join(', ')
-            : 'none'
-        const variant = { sort: 'info', page: 'success' }[type]
-        appendLogLine(eventLog, { name: type.toUpperCase(), detail: `page=${detail.page}, pageSize=${detail.pageSize}, sort=[${sortStr}]`, variant })
-
-        // Keep only last 10 entries
-        while (eventLog.children.length > 10) {
-            eventLog.removeChild(eventLog.firstChild)
-        }
-    }
-
-    // Simulated server-side data fetch
-    async function fetchServerData(detail) {
-        loadingOverlay.hidden = false
-
-        // Simulate network delay
-        await new Promise(resolve => setTimeout(resolve, 500))
-
-        // Sort data
-        let sorted = [...allData]
-        if (detail.sort.length > 0) {
-            sorted.sort((a, b) => {
-                for (const s of detail.sort) {
-                    const aVal = a[s.column]
-                    const bVal = b[s.column]
-                    if (aVal === bVal) continue
-
-                    let cmp = 0
-                    if (typeof aVal === 'string') {
-                        cmp = aVal.localeCompare(bVal)
-                    } else {
-                        cmp = aVal - bVal
-                    }
-                    return s.direction === 'asc' ? cmp : -cmp
-                }
-                return 0
-            })
-        }
-
-        // Paginate
-        const start = (detail.page - 1) * detail.pageSize
-        const pageData = sorted.slice(start, start + detail.pageSize)
-
-        loadingOverlay.hidden = true
-
-        // Calculate aggregates (in real scenario, server would provide these)
-        const totalSalary = allData.reduce((sum, item) => sum + item.salary, 0)
-        const avgSalary = Math.round(totalSalary / allData.length)
-
-        return {
-            data: pageData,
-            total: allData.length,
-            aggregates: { totalSalary, avgSalary }
-        }
-    }
-
-    // Summary using server-provided metadata (aggregates)
-    grid2.summaryPosition = 'bottom-right'
-    grid2.renderSummaryCallback = ({ metadata }) => {
-        const agg = metadata || {}
-        return `<strong>Total Salary:</strong> $${agg.totalSalary?.toLocaleString() || 0}`
-    }
-
-    grid2.onDataRequest = async (detail) => {
-        logEvent(detail.trigger, detail)
-
-        const result = await fetchServerData(detail)
-        grid2.items = result.data
-        grid2.totalItems = result.total
-        grid2.summaryMetadata = result.aggregates  // Server-provided aggregates
-    }
-
-    // Initial load
-    fetchServerData({ sort: [], page: 1, pageSize: 10, trigger: 'init' }).then(result => {
-        grid2.items = result.data
-        grid2.totalItems = result.total
-        grid2.summaryMetadata = result.aggregates
-    })
-</script>
-
-<script type="module">
-    // =============================================================
-    // SP06 — accent-insensitive filter row
-    // =============================================================
-    const gridFilter = document.getElementById('gridFilter')
-    gridFilter.columns = [
-        { field: 'name', title: 'Name', width: '200px', isFilterable: true },
-        { field: 'city', title: 'City', width: '160px', isFilterable: true },
-        { field: 'favourite', title: 'Favourite place', isFilterable: true }
-    ]
-    gridFilter.items = [
-        { id: 1, name: 'Zoë Laurent', city: 'Besançon', favourite: 'Café de Flore' },
-        { id: 2, name: 'Jürgen Müller', city: 'Köln', favourite: 'Brauhaus Früh' },
-        { id: 3, name: 'Tomáš Ševčík', city: 'Plzeň', favourite: 'Kavárna Náměstí' },
-        { id: 4, name: 'José Núñez', city: 'Málaga', favourite: 'Café Central' },
-        { id: 5, name: 'Renée Dvořák', city: 'Brno', favourite: 'Špilberk' },
-        { id: 6, name: 'Søren Ångström', city: 'Århus', favourite: 'Strandvejen' },
-        { id: 7, name: 'Zoe Miller', city: 'Boston', favourite: 'Cafe Nero' },
-        { id: 8, name: 'Ana Ionescu', city: 'Brașov', favourite: 'Piața Sfatului' }
-    ]
-    const filterState = document.getElementById('filterState')
-    gridFilter.addEventListener('filter-change', ({ detail }) => {
-        const active = Object.entries(detail.filters ?? {}).filter(([, value]) => value)
-        filterState.textContent = active.length ? active.map(([field, value]) => `${field}: "${value}"`).join(', ') : 'none'
-    })
-
-    // =============================================================
-    // SP07 — page-wide labels
-    // =============================================================
-    const gridLocale = document.getElementById('gridLocale')
-    const cities = ['Praha', 'Brno', 'Ostrava', 'Plzeň', 'Liberec', 'Olomouc']
-    gridLocale.columns = [
-        { field: 'id', title: '#', width: '80px', horizontalAlign: 'right' },
-        { field: 'city', title: 'City', isFilterable: true },
-        { field: 'orders', title: 'Orders', width: '120px', horizontalAlign: 'right' }
-    ]
-    gridLocale.items = Array.from({ length: 1234 }, (_, i) => ({ id: i + 1, city: cities[i % cities.length], orders: (i * 37) % 500 }))
-
-    const localeState = document.getElementById('localeState')
-    document.getElementById('localeCs').addEventListener('click', () => {
-        window.components.locale = {
-            locale: 'cs-CZ',
-            labels: {
-                'web-grid.labels.pageInfo': 'Strana {ctx.currentPage} z {ctx.totalPages}',
-                'web-grid.labels.itemCount': 'Položky: {ctx.count}',
-                'web-grid.labels.perPage': 'na stránku',
-                'web-grid.messages.noResults': 'Nic nenalezeno',
-                'web-grid.ariaLabels.filterColumn': 'Filtrovat {ctx.title}',
-                'web-grid.menuItems.sortAsc': 'Seřadit vzestupně',
-                'web-grid.menuItems.sortDesc': 'Seřadit sestupně',
-                'web-grid.menuItems.clearSort': 'Zrušit řazení'
-            }
-        }
-        localeState.textContent = "{ locale: 'cs-CZ', labels: { 'web-grid.labels.pageInfo': …, … } }"
-    })
-    document.getElementById('localeReset').addEventListener('click', () => {
-        window.components.locale = null
-        localeState.textContent = 'null'
-    })
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples'
+    attachControlsPersistence('sorting-paging')
 </script>
