@@ -1,27 +1,69 @@
 <meta name="kmwc:title" content="Selection">
 <meta name="kmwc:subtitle" content="Multi-row and cell range selection with keyboard shortcuts">
 
-    <!-- Global Controls -->
     <div class="card">
         <div class="controls">
             <strong>Global Copy Settings:</strong>
-            <label>
-                <input type="checkbox" id="globalCopyWithHeaders">
-                <span>Copy with headers (Ctrl/⌘+C includes column names)</span>
-            </label>
+            <label title="Ctrl/⌘+C includes the column names — copy-with-headers on every grid of the page"><input type="checkbox" id="se-copy-with-headers"
+                data-kmwc-attribute="se01-grid, se02-grid, se03-grid, se04-grid, se05-grid:copy-with-headers"> <code>copy-with-headers</code> (Ctrl/⌘+C includes column names)</label>
         </div>
     </div>
 
-    <!-- EXAMPLE 1: Row/Column Selection Only -->
     <div class="card">
         <h2>SE01 · Row/Column Selection Only</h2>
-        <p>Cell selection is disabled. Select entire rows via row numbers, or entire columns via Shift+Click/Drag on headers.</p>
+        <p>Cell selection is off (<code>cell-selection-mode="none"</code>). Select entire rows via row numbers, or entire columns via Shift+Click/Drag on headers; Delete and Ctrl/⌘+C are range shortcuts on the selected rows.</p>
 
-        <web-grid id="grid-row-selection" style="max-height: 400px;"></web-grid>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-panel__footer">
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="se01-log">Clear log</button>
+                    </div>
+                </div>
+            </div>
+            <web-grid id="se01-grid" show-row-numbers edit-trigger="navigate" cell-selection-mode="none" sort-mode="multiple"
+                allow-column-reorder style="max-height: 400px;"></web-grid>
+            <div class="output">
+                <div class="output-label">selectedRowIndices:</div>
+                <pre data-kmwc-value-readout="se01-grid" data-kmwc-property="selectedRowIndices" data-kmwc-event="row-selection-change"></pre>
+            </div>
+            <div class="log-panel" id="se01-log" data-empty="Select rows or columns, then press Delete or Ctrl/⌘+C…"
+                data-kmwc-event-log="se01-grid: column-selection-change"></div>
+            <script type="module" data-kmwc-show>
+                import { appendLogLine } from '@keenmate/web-components-devkit/examples'
+                import { createEmployees, employeeColumns } from './examples-data/selection.js'
 
-        <div id="rowSelectionLog" class="output mono">
-            Click row numbers to select rows...
-        </div>
+                const grid = document.getElementById('se01-grid')
+                const log = document.getElementById('se01-log')
+                grid.items = createEmployees()
+                grid.columns = employeeColumns
+
+                grid.rangeShortcuts = [
+                    {
+                        shortcut: 'Delete',
+                        id: 'delete-rows',
+                        text: 'Delete selected rows',
+                        onClick: ({ rows, rowIndices }) => {
+                            for (const index of [...rowIndices].reverse()) grid.items.splice(index, 1)
+                            grid.items = [...grid.items]
+                            grid.clearSelection()
+                            appendLogLine(log, { name: 'delete-rows', detail: `${rows.length} row(s): ${rows.map((row) => row.name).join(', ')}`, variant: 'warning' })
+                        },
+                    },
+                    {
+                        shortcut: 'Mod+C',
+                        id: 'copy-rows',
+                        text: 'Copy to clipboard',
+                        onClick: async ({ rows }) => {
+                            const isCopied = await grid.copySelectedRowsToClipboard()
+                            appendLogLine(log, isCopied
+                                ? { name: 'copy-rows', detail: `${rows.length} row(s) copied`, variant: 'success' }
+                                : { name: 'copy-rows', detail: 'Could not copy to clipboard', variant: 'danger' })
+                        },
+                    },
+                ]
+            </script>
+        </kmwc-demo>
 
         <div class="note mt-1">
             <div class="note-title">Row/Column Selection Controls</div>
@@ -39,60 +81,131 @@
                 <li><strong>Delete</strong> - Delete selected rows</li>
                 <li><strong>Ctrl/⌘+C</strong> - Copy selection to clipboard</li>
             </ul>
-            <div class="code-block" data-kmwc-snippet data-language="js"><pre><code>cellSelectionMode: 'none'  // No cell range selection</code></pre></div>
         </div>
     </div>
 
-    <!-- EXAMPLE 2: Cell Range Selection (Click Mode) -->
     <div class="card">
         <h2>SE02 · Cell Range Selection (Click+Drag)</h2>
-        <p>Click and drag on cells to select a rectangular range. Works in navigate mode or when editTrigger is not "click".</p>
+        <p>Click and drag on cells to select a rectangular range. Works in navigate mode or when <code>edit-trigger</code> is not <code>click</code>. Picking a <code>preset</code> sets the switches it changes.</p>
 
-        <div class="controls">
-            <label>
-                <span title="Preset that configures isEditingEnabled, editTrigger, cellSelectionMode, and dropdown behavior">Mode:</span>
-                <select id="clickMode" title="read-only: non-editable, click to select&#10;excel: editable via navigate, click+drag to select&#10;input-matrix: always editing, shift+drag to select">
-                    <option value="read-only">read-only</option>
-                    <option value="excel" selected>excel</option>
-                    <option value="input-matrix">input-matrix</option>
-                </select>
-            </label>
-            <label>
-                Cell Selection Mode:
-                <select id="clickCellSelectionMode">
-                    <option value="disabled">disabled</option>
-                    <option value="click" selected>click</option>
-                    <option value="shift">shift</option>
-                </select>
-            </label>
-            <label>
-                Edit Trigger:
-                <select id="clickEditTrigger">
-                    <option value="click">click</option>
-                    <option value="dblclick">dblclick</option>
-                    <option value="navigate" selected>navigate</option>
-                    <option value="always">always</option>
-                </select>
-            </label>
-            <label>
-                <input type="checkbox" id="clickIsEditable" checked> isEditingEnabled
-            </label>
-            <label>
-                <input type="checkbox" id="clickIsHoverable" checked> isHoverable
-            </label>
-        </div>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-panel__header">
+                    <h3 class="control-panel__title">Selection &amp; editing</h3>
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-reset>Reset</button>
+                    </div>
+                </div>
+                <div class="control-row">
+                    <fieldset class="control-group">
+                        <legend><code>preset</code></legend>
+                        <select id="se02-preset" aria-label="preset" data-kmwc-attribute="se02-grid:preset"
+                            title="read-only: non-editable, click to select&#10;excel: editable via navigate, click+drag to select&#10;input-matrix: always editing, shift+drag to select">
+                            <option value="read-only">read-only</option>
+                            <option value="excel" selected>excel</option>
+                            <option value="input-matrix">input-matrix</option>
+                        </select>
+                    </fieldset>
+                    <fieldset class="control-group">
+                        <legend>Editing</legend>
+                        <label title="Cells can be edited"><input type="checkbox" id="se02-editing" checked
+                            data-kmwc-attribute="se02-grid:enable-editing"> <code>enable-editing</code></label>
+                        <label title="How editing a cell starts"><code>edit-trigger</code>
+                            <select id="se02-edit-trigger" data-kmwc-attribute="se02-grid:edit-trigger">
+                                <option value="click">click</option>
+                                <option value="dblclick">dblclick</option>
+                                <option value="navigate" selected>navigate</option>
+                                <option value="always">always</option>
+                            </select>
+                        </label>
+                    </fieldset>
+                    <fieldset class="control-group">
+                        <legend>Selection</legend>
+                        <label title="How a cell range is selected"><code>cell-selection-mode</code>
+                            <select id="se02-cell-selection-mode" data-kmwc-attribute="se02-grid:cell-selection-mode">
+                                <option value="none">none</option>
+                                <option value="click" selected>click</option>
+                                <option value="shift">shift</option>
+                            </select>
+                        </label>
+                    </fieldset>
+                    <fieldset class="control-group">
+                        <legend>Look</legend>
+                        <label title="Row highlight on hover"><input type="checkbox" id="se02-hoverable" value="true" data-kmwc-unchecked="false" checked
+                            data-kmwc-attribute="se02-grid:hoverable"> <code>hoverable</code></label>
+                    </fieldset>
+                </div>
+                <div class="control-panel__footer">
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="se02-log">Clear log</button>
+                    </div>
+                </div>
+            </div>
+            <web-grid id="se02-grid" preset="excel" enable-editing edit-trigger="navigate" cell-selection-mode="click"
+                show-row-numbers sort-mode="multiple" allow-column-reorder style="max-height: 400px;"></web-grid>
+            <div class="output">
+                <div class="output-label">selectedCellRange:</div>
+                <pre data-kmwc-value-readout="se02-grid" data-kmwc-property="selectedCellRange" data-kmwc-event="cell-selection-change"></pre>
+            </div>
+            <div class="log-panel" id="se02-log" data-empty="Click a cell, drag a range, edit…"
+                data-kmwc-event-log="se02-grid: focus-change, row-change, cell-selection-change, cell-edit-start, cell-edit-cancel"></div>
+            <script type="module" data-kmwc-show>
+                import { appendLogLine } from '@keenmate/web-components-devkit/examples'
+                import { createEmployees, employeeColumns } from './examples-data/selection.js'
 
-        <web-grid id="grid-cell-range-click" style="max-height: 400px;"></web-grid>
+                const grid = document.getElementById('se02-grid')
+                const log = document.getElementById('se02-log')
+                grid.items = createEmployees()
+                grid.columns = employeeColumns
 
-        <div id="cellRangeClickLog" class="output mono">
-            Click and drag on cells to select a range...
-        </div>
+                grid.rangeShortcuts = [
+                    {
+                        shortcut: 'Delete',
+                        id: 'clear-cells',
+                        text: 'Clear selected cells',
+                        onClick: ({ cells, cellRange }) => {
+                            if (!cellRange) return
+                            cells.forEach(({ row, field }) => row[field] = null)
+                            grid.items = [...grid.items]
+                            grid.clearCellSelection()
+                            appendLogLine(log, { name: 'clear-cells', detail: `${cells.length} cell(s) cleared`, variant: 'warning' })
+                        },
+                    },
+                    {
+                        shortcut: 'Mod+C',
+                        id: 'copy-cells',
+                        text: 'Copy to clipboard',
+                        onClick: async ({ cells, cellRange }) => {
+                            if (!cellRange) return
+                            const isCopied = await grid.copyCellSelectionToClipboard()
+                            const headersNote = grid.shouldCopyWithHeaders ? ' (with headers)' : ''
+                            appendLogLine(log, isCopied
+                                ? { name: 'copy-cells', detail: `${cells.length} cell(s) copied${headersNote}`, variant: 'success' }
+                                : { name: 'copy-cells', detail: 'Could not copy to clipboard', variant: 'danger' })
+                        },
+                    },
+                ]
 
-        <div class="controls mt-1">
-            <strong>Event Log</strong>
-            <button type="button" id="clearEventLog" class="btn-secondary push-end">Clear</button>
-        </div>
-        <div id="cellRangeClickEventLog" class="log-panel"></div>
+                // A preset sets several settings at once: when the reader picks one, the switches
+                // show what it set. (A replay of saved switches is not a pick — the saved values win.)
+                document.getElementById('se02-preset').addEventListener('change', (event) => {
+                    if (!event.isTrusted) return
+                    requestAnimationFrame(() => {
+                        const switches = [
+                            ['se02-editing', grid.isEditingEnabled],
+                            ['se02-edit-trigger', grid.editTrigger],
+                            ['se02-cell-selection-mode', grid.cellSelectionMode],
+                        ]
+                        for (const [id, value] of switches) {
+                            const control = document.getElementById(id)
+                            if (control.type === 'checkbox') control.checked = value
+                            else control.value = value
+                            control.dispatchEvent(new Event('change', { bubbles: true }))
+                        }
+                    })
+                })
+            </script>
+        </kmwc-demo>
 
         <div class="note mt-1">
             <div class="note-title">Cell Range Selection (Click Mode)</div>
@@ -104,54 +217,182 @@
                 <li><strong>Ctrl/⌘+C</strong> - Copy to clipboard (Excel-compatible TSV)</li>
             </ul>
             <p class="mt-1">
-                <strong>Mode presets:</strong> The <code>mode</code> property is a convenience that sets multiple properties at once. Changing it will update the controls above:
+                <strong>Mode presets:</strong> <code>preset</code> is a convenience that sets several settings at once. Changing it updates the switches above:
             </p>
             <ul>
-                <li><strong>read-only</strong> &mdash; isEditingEnabled=false, cellSelectionMode=click</li>
-                <li><strong>excel</strong> &mdash; isEditingEnabled=true, editTrigger=navigate, cellSelectionMode=click</li>
-                <li><strong>input-matrix</strong> &mdash; isEditingEnabled=true, editTrigger=always, cellSelectionMode=shift (cells are always editing, so shift+drag is needed to select)</li>
+                <li><strong>read-only</strong> &mdash; editing off, <code>cell-selection-mode="click"</code></li>
+                <li><strong>excel</strong> &mdash; <code>enable-editing</code>, <code>edit-trigger="navigate"</code>, <code>cell-selection-mode="click"</code></li>
+                <li><strong>input-matrix</strong> &mdash; <code>enable-editing</code>, <code>edit-trigger="always"</code>, <code>cell-selection-mode="shift"</code> (cells are always editing, so shift+drag is needed to select)</li>
             </ul>
-            <div class="code-block" data-kmwc-snippet data-language="js"><pre><code>cellSelectionMode: 'click'  // Default
-shouldCopyWithHeaders: false  // Include headers when copying</code></pre></div>
         </div>
     </div>
 
-    <!-- EXAMPLE 3: Cell Range Selection (Shift Mode) -->
     <div class="card">
         <h2>SE03 · Cell Range Selection (Shift+Drag)</h2>
-        <p>Use Shift+Click and drag to select cell ranges. This mode works with editTrigger="click" to avoid conflicts.</p>
+        <p>Use Shift+Click and drag to select cell ranges. This mode (<code>cell-selection-mode="shift"</code>) works with <code>edit-trigger="click"</code> to avoid conflicts.</p>
 
-        <web-grid id="grid-cell-range-shift" style="max-height: 400px;"></web-grid>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-panel__footer">
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="se03-log">Clear log</button>
+                    </div>
+                </div>
+            </div>
+            <web-grid id="se03-grid" enable-editing cell-selection-mode="shift" edit-trigger="click" show-row-numbers sort-mode="multiple"
+                allow-column-reorder style="max-height: 400px;"></web-grid>
+            <div class="output">
+                <div class="output-label">selectedCellRange:</div>
+                <pre data-kmwc-value-readout="se03-grid" data-kmwc-property="selectedCellRange" data-kmwc-event="cell-selection-change"></pre>
+            </div>
+            <div class="log-panel" id="se03-log" data-empty="Hold Shift and drag, then press Delete or Ctrl/⌘+C…"></div>
+            <script type="module" data-kmwc-show>
+                import { appendLogLine } from '@keenmate/web-components-devkit/examples'
+                import { createEmployees, employeeColumns } from './examples-data/selection.js'
 
-        <div id="cellRangeShiftLog" class="output mono">
-            Hold Shift and drag to select cells...
-        </div>
+                const grid = document.getElementById('se03-grid')
+                const log = document.getElementById('se03-log')
+                grid.items = createEmployees()
+                grid.columns = employeeColumns
+
+                grid.rangeShortcuts = [
+                    {
+                        shortcut: 'Delete',
+                        id: 'clear-cells-shift',
+                        text: 'Clear selected cells',
+                        onClick: ({ cells, cellRange }) => {
+                            if (!cellRange) return
+                            cells.forEach(({ row, field }) => row[field] = null)
+                            grid.items = [...grid.items]
+                            grid.clearCellSelection()
+                            appendLogLine(log, { name: 'clear-cells-shift', detail: `${cells.length} cell(s) cleared`, variant: 'warning' })
+                        },
+                    },
+                    {
+                        shortcut: 'Mod+C',
+                        id: 'copy-shift',
+                        text: 'Copy to clipboard',
+                        onClick: async ({ rows, cells, cellRange }) => {
+                            if (!cellRange && rows.length === 0) return
+                            const isCopied = cellRange ? await grid.copyCellSelectionToClipboard() : await grid.copySelectedRowsToClipboard()
+                            const what = cellRange ? `${cells.length} cell(s)` : `${rows.length} row(s)`
+                            appendLogLine(log, isCopied
+                                ? { name: 'copy-shift', detail: `${what} copied`, variant: 'success' }
+                                : { name: 'copy-shift', detail: 'Could not copy to clipboard', variant: 'danger' })
+                        },
+                    },
+                ]
+            </script>
+        </kmwc-demo>
 
         <div class="note mt-1">
             <div class="note-title">Cell Range Selection (Shift Mode)</div>
             <ul>
-                <li><strong>Click</strong> on cell - Enters edit mode (editTrigger="click")</li>
+                <li><strong>Click</strong> on cell - Enters edit mode (edit-trigger="click")</li>
                 <li><strong>Shift+Click+Drag</strong> - Select rectangular range</li>
                 <li><strong>Shift+Click</strong> twice - Select range from first to second cell</li>
                 <li><strong>Escape</strong> - Clear selection</li>
                 <li><strong>Delete</strong> - Clear all values in range</li>
                 <li><strong>Ctrl/⌘+C</strong> - Copy to clipboard (Excel-compatible TSV)</li>
             </ul>
-            <div class="code-block" data-kmwc-snippet data-language="js"><pre><code>editTrigger: 'click'
-cellSelectionMode: 'shift'  // Avoids conflict</code></pre></div>
         </div>
     </div>
 
-    <!-- EXAMPLE 4: Unified Range Shortcuts -->
     <div class="card">
         <h2>SE04 · Range Shortcuts (Works with Both)</h2>
-        <p>Range shortcuts work with both row selection and cell range selection. The context automatically adapts.</p>
+        <p>Range shortcuts work with both row selection and cell range selection — the context adapts. Select rows (click row numbers) or cells (click+drag), then try Ctrl/⌘+C, Delete, Ctrl/⌘+Alt+E, or Ctrl/⌘+Alt+S (cells only).</p>
 
-        <web-grid id="grid-range-shortcuts" style="max-height: 400px;"></web-grid>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-panel__footer">
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="se04-log">Clear log</button>
+                    </div>
+                </div>
+            </div>
+            <web-grid id="se04-grid" edit-trigger="navigate" cell-selection-mode="click" show-row-numbers sort-mode="multiple"
+                allow-column-reorder style="max-height: 400px;"></web-grid>
+            <div class="field-row">
+                <div class="output field-grow">
+                    <div class="output-label">selectedRowIndices:</div>
+                    <pre data-kmwc-value-readout="se04-grid" data-kmwc-property="selectedRowIndices" data-kmwc-event="row-selection-change cell-selection-change"></pre>
+                </div>
+                <div class="output field-grow">
+                    <div class="output-label">selectedCellRange:</div>
+                    <pre data-kmwc-value-readout="se04-grid" data-kmwc-property="selectedCellRange" data-kmwc-event="row-selection-change cell-selection-change"></pre>
+                </div>
+            </div>
+            <div class="log-panel" id="se04-log" data-empty="Shortcut results show here…"></div>
+            <script type="module" data-kmwc-show>
+                import { appendLogLine } from '@keenmate/web-components-devkit/examples'
+                import { createEmployees, employeeColumns } from './examples-data/selection.js'
 
-        <div id="rangeShortcutsLog" class="output mono">
-            Try selecting rows or cell ranges and using shortcuts...
-        </div>
+                const grid = document.getElementById('se04-grid')
+                const log = document.getElementById('se04-log')
+                grid.items = createEmployees()
+                grid.columns = employeeColumns
+
+                grid.rangeShortcuts = [
+                    {
+                        shortcut: 'Delete',
+                        id: 'delete-or-clear',
+                        text: 'Delete rows or clear cells',
+                        onClick: ({ rows, rowIndices, cells, cellRange }) => {
+                            if (cellRange) {
+                                // Cell range: clear the values
+                                cells.forEach(({ row, field }) => row[field] = null)
+                                grid.items = [...grid.items]
+                                grid.clearCellSelection()
+                                appendLogLine(log, { name: 'delete-or-clear', detail: `${cells.length} cell(s) cleared`, variant: 'warning' })
+                            } else if (rows.length > 0) {
+                                // Row selection: delete the rows
+                                for (const index of [...rowIndices].reverse()) grid.items.splice(index, 1)
+                                grid.items = [...grid.items]
+                                grid.clearSelection()
+                                appendLogLine(log, { name: 'delete-or-clear', detail: `${rows.length} row(s) deleted`, variant: 'warning' })
+                            }
+                        },
+                    },
+                    {
+                        shortcut: 'Mod+C',
+                        id: 'copy-unified',
+                        text: 'Copy to clipboard',
+                        onClick: async ({ rows, cells, cellRange }) => {
+                            if (!cellRange && rows.length === 0) return
+                            const isCopied = cellRange ? await grid.copyCellSelectionToClipboard() : await grid.copySelectedRowsToClipboard()
+                            const what = cellRange ? `${cells.length} cell(s)` : `${rows.length} row(s)`
+                            appendLogLine(log, isCopied
+                                ? { name: 'copy-unified', detail: `${what} copied`, variant: 'success' }
+                                : { name: 'copy-unified', detail: 'Could not copy to clipboard', variant: 'danger' })
+                        },
+                    },
+                    {
+                        shortcut: 'Mod+Alt+E',
+                        id: 'export',
+                        text: 'Export selected data',
+                        // The "export" lands in the log
+                        onClick: ({ rows, cells, cellRange }) => {
+                            appendLogLine(log, cellRange
+                                ? { name: 'export', detail: cells.map(({ field, value }) => ({ field, value })), variant: 'info' }
+                                : { name: 'export', detail: rows, variant: 'info' })
+                        },
+                    },
+                    {
+                        shortcut: 'Mod+Alt+S',
+                        id: 'sum-cells',
+                        text: 'Sum selected cells',
+                        onClick: ({ cells, cellRange }) => {
+                            if (!cellRange) return
+                            const sum = cells.reduce((total, { value }) => {
+                                const number = typeof value === 'number' ? value : parseFloat(value)
+                                return total + (isNaN(number) ? 0 : number)
+                            }, 0)
+                            appendLogLine(log, { name: 'sum-cells', detail: `${sum.toLocaleString()} (from ${cells.length} cells)`, variant: 'info' })
+                        },
+                    },
+                ]
+            </script>
+        </kmwc-demo>
 
         <div class="note mt-1">
             <div class="note-title">Range Shortcuts Example</div>
@@ -161,50 +402,62 @@ cellSelectionMode: 'shift'  // Avoids conflict</code></pre></div>
                 <li><strong>Ctrl/⌘+Alt+E</strong> - Export selected rows OR cells</li>
                 <li><strong>Ctrl/⌘+Alt+S</strong> - Sum values in selected cells (cell range only)</li>
             </ul>
-            <div class="code-block" data-kmwc-snippet data-language="js"><pre><code>grid.rangeShortcuts = [{
-shortcut: 'Delete',
-id: 'delete-or-clear',
-text: 'Delete rows or clear cells',
-onClick: ({ rowIndices, cells, cellRange }) => {
-    if (cellRange) {
-        // Cell range mode - clear values
-        cells.forEach(({ row, field }) => {
-            row[field] = null
-        })
-    } else {
-        // Row selection mode - delete rows
-        for (const idx of rowIndices.reverse()) {
-            grid.items.splice(idx, 1)
-        }
-    }
-}
-}]</code></pre></div>
         </div>
     </div>
 
-    <!-- EXAMPLE 5: Row Focus (Master/Detail) -->
     <div class="card">
         <h2>SE05 · Row Focus (Master/Detail Pattern)</h2>
-        <p>Click any data cell to focus its row. The <code>focus-change</code> event (and its <code>onFocusChange</code> twin) fires with the focused row's data — perfect for master/detail layouts. Row number clicks do <strong>not</strong> trigger focus (they handle row selection). Clicking outside the grid clears focus.</p>
+        <p>Click any data cell to focus its row. The <code>focus-change</code> event (and its <code>onFocusChange</code> twin) fires with the focused row's data — perfect for master/detail layouts. Row number clicks do <strong>not</strong> trigger focus (they handle row selection). Clicking outside the grid clears focus. The buttons assign <code>focusedRowIndex</code>, which is silent: the read-out follows, the detail panel (driven by the event) and the log don't.</p>
 
-        <div class="grid-2">
-            <div>
-                <web-grid id="grid-row-focus" style="max-height: 350px;"></web-grid>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-panel__footer">
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="se05-log">Clear log</button>
+                    </div>
+                </div>
             </div>
-            <div id="rowFocusDetail">
-                <p class="muted">Click a cell to see row details</p>
+            <div class="controls">
+                <button type="button" data-kmwc-call="se05-grid: focusedRowIndex = 0"><code>focusedRowIndex = 0</code></button>
+                <button type="button" data-kmwc-call="se05-grid: focusedRowIndex = 5"><code>focusedRowIndex = 5</code></button>
+                <button type="button" data-kmwc-call="se05-grid: focusedRowIndex = null"><code>focusedRowIndex = null</code></button>
             </div>
-        </div>
+            <div class="grid-2">
+                <web-grid id="se05-grid" edit-trigger="navigate" show-row-numbers sort-mode="multiple" style="max-height: 350px;"></web-grid>
+                <div id="se05-detail">
+                    <p class="muted">Click a cell to see row details</p>
+                </div>
+            </div>
+            <div class="output">
+                <div class="output-label">focusedRowIndex:</div>
+                <pre data-kmwc-value-readout="se05-grid" data-kmwc-property="focusedRowIndex" data-kmwc-event="focus-change"></pre>
+            </div>
+            <div class="log-panel" id="se05-log" data-empty="No row focused yet" data-kmwc-event-log="se05-grid: focus-change"></div>
+            <script type="module" data-kmwc-show>
+                import { createEmployees, employeeColumns } from './examples-data/selection.js'
 
-        <div id="rowFocusLog" class="output mono">
-            No row focused
-        </div>
+                const grid = document.getElementById('se05-grid')
+                grid.items = createEmployees()
+                grid.columns = employeeColumns
 
-        <div class="controls mt-1">
-            <button type="button" id="focusRow0Btn">Focus row 0</button>
-            <button type="button" id="focusRow5Btn">Focus row 5</button>
-            <button type="button" id="clearRowFocusBtn">Clear focus</button>
-        </div>
+                // The detail panel follows focus-change
+                const detailPanel = document.getElementById('se05-detail')
+                const createCell = (text, className) => Object.assign(document.createElement('td'), { textContent: text, className: className ?? '' })
+                grid.addEventListener('focus-change', ({ detail: { row } }) => {
+                    if (!row) {
+                        detailPanel.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'Click a cell to see row details' }))
+                        return
+                    }
+                    const table = Object.assign(document.createElement('table'), { className: 'reference-table table-compact table-full table-scroll' })
+                    const fields = [['ID', row.id], ['Department', row.department], ['Salary', `$${row.salary?.toLocaleString()}`], ['Hours', row.hours], ['Status', row.status]]
+                    for (const [label, value] of fields) {
+                        const tableRow = table.insertRow()
+                        tableRow.append(createCell(`${label}:`, 'muted'), createCell(String(value ?? '')))
+                    }
+                    detailPanel.replaceChildren(Object.assign(document.createElement('h3'), { textContent: row.name }), table)
+                })
+            </script>
+        </kmwc-demo>
 
         <div class="note mt-1">
             <div class="note-title">Row Focus API</div>
@@ -214,21 +467,12 @@ onClick: ({ rowIndices, cells, cellRange }) => {
                 <li><strong>Click outside</strong> — Clears row focus</li>
                 <li><strong>grid.focusedRowIndex</strong> — Get/set focused row programmatically (assignment is silent — no <code>focus-change</code>)</li>
             </ul>
-            <div class="code-block" data-kmwc-snippet data-language="js"><pre><code>grid.onFocusChange = ({ rowIndex, row, oldRowIndex }) => {
-detailPanel.innerHTML = renderDetail(row)
-console.log(`Row ${rowIndex} focused (was: ${oldRowIndex})`)
-}
-
-// Programmatic control
-grid.focusedRowIndex = 3    // Focus row 3 (silent: no focus-change)
-grid.focusedRowIndex = null // Clear focus</code></pre></div>
         </div>
     </div>
 
-    <!-- EXAMPLE 6: API Reference -->
     <div class="card">
         <h2>SE06 · API Reference</h2>
-        
+
         <h3>Row Selection API</h3>
         <table class="reference-table table-compact table-full">
             <thead><tr><th>Member</th><th>Description</th></tr></thead>
@@ -347,545 +591,6 @@ grid.focusedRowIndex = null // Clear focus</code></pre></div>
     </div>
 
 <script type="module">
-    import { appendLogLine } from '@keenmate/web-components-devkit/examples'
-
-    // Sample data generator
-    const createSampleData = () => Array.from({ length: 15 }, (_, i) => ({
-        id: 1000 + i,
-        name: ['Alice', 'Bob', 'Carol', 'David', 'Eve', 'Frank', 'Grace', 'Henry', 'Ivy', 'Jack', 'Kate', 'Leo', 'Mia', 'Noah', 'Olivia'][i],
-        department: ['Engineering', 'Marketing', 'Sales', 'HR', 'Finance'][i % 5],
-        salary: 50000 + (i * 5000),
-        hours: 20 + (i * 2),
-        status: i % 3 === 0 ? 'Active' : 'Pending'
-    }))
-
-    const columns = [
-        { field: 'id', title: 'ID', width: '80px' },
-        { field: 'name', title: 'Name', width: '120px', isEditable: true },
-        { field: 'department', title: 'Department', width: '120px', isEditable: true },
-        { field: 'salary', title: 'Salary', width: '100px', getDisplayValueCallback: ({ value: v }) => '$' + v?.toLocaleString(), isEditable: true, editor: 'number' },
-        { field: 'hours', title: 'Hours', width: '80px', editor: 'number', isEditable: true },
-        {
-            field: 'status',
-            title: 'Status',
-            width: '120px',
-            isEditable: true,
-            editor: 'combobox',
-            editorOptions: {
-                options: [
-                    { value: 'active', label: 'Active' },
-                    { value: 'inactive', label: 'Inactive' },
-                    { value: 'pending', label: 'Pending' },
-                    { value: 'on-leave', label: 'On Leave' }
-                ]
-            }
-        }
-    ]
-
-    // =================================================================
-    // EXAMPLE 1: Row/Column Selection Only (cell selection disabled)
-    // =================================================================
-    const gridRowSelection = document.getElementById('grid-row-selection')
-    gridRowSelection.items = createSampleData()
-    gridRowSelection.columns = columns
-    gridRowSelection.isRowNumbersShown = true
-    gridRowSelection.isHoverable = true
-    gridRowSelection.editTrigger = 'navigate'
-    gridRowSelection.cellSelectionMode = 'none'  // No cell drag selection, only row/column selection
-    gridRowSelection.sortMode = 'multiple'
-    gridRowSelection.isColumnReorderAllowed = true
-
-    gridRowSelection.rangeShortcuts = [
-        {
-            shortcut: 'Delete',
-            id: 'delete-rows',
-            text: 'Delete selected rows',
-            onClick: ({ rows, rowIndices }) => {
-                const log = document.getElementById('rowSelectionLog')
-                log.innerHTML = `<span class="pill pill--err"><strong>DELETED:</strong> ${rows.length} row(s) - ${rows.map(r => r.name).join(', ')}</span>`
-                for (const idx of [...rowIndices].reverse()) {
-                    gridRowSelection.items.splice(idx, 1)
-                }
-                gridRowSelection.items = [...gridRowSelection.items]
-                gridRowSelection.clearSelection()
-            }
-        },
-        {
-            shortcut: 'Mod+C',
-            id: 'copy-rows',
-            text: 'Copy to clipboard',
-            onClick: async ({ rows }) => {
-                const log = document.getElementById('rowSelectionLog')
-                const success = await gridRowSelection.copySelectedRowsToClipboard()
-                if (success) {
-                    log.innerHTML = `<span class="pill pill--ok"><strong>COPIED:</strong> ${rows.length} row(s) to clipboard</span>`
-                } else {
-                    log.innerHTML = `<span class="pill pill--err"><strong>FAILED:</strong> Could not copy to clipboard</span>`
-                }
-            }
-        }
-    ]
-
-    setInterval(() => {
-        const log = document.getElementById('rowSelectionLog')
-        const selected = gridRowSelection.selectedRowIndices
-        if (selected.length === 0) {
-            log.textContent = 'No rows selected'
-        } else {
-            const names = selected.map(idx => gridRowSelection.items[idx]?.name).filter(Boolean)
-            log.innerHTML = `<strong>Selected ${selected.length} row(s):</strong> ${names.join(', ')}`
-        }
-    }, 100)
-
-    // =================================================================
-    // EXAMPLE 2: Cell Range Selection (Click Mode)
-    // =================================================================
-    const gridCellRangeClick = document.getElementById('grid-cell-range-click')
-    gridCellRangeClick.items = createSampleData()
-    gridCellRangeClick.columns = columns
-    gridCellRangeClick.isRowNumbersShown = true
-    gridCellRangeClick.sortMode = 'multiple'
-    gridCellRangeClick.isColumnReorderAllowed = true
-
-    // LocalStorage key for this example
-    const STORAGE_KEY = 'webgrid-cell-range-example-settings'
-
-    // Default settings
-    const defaultSettings = {
-        mode: 'excel',
-        cellSelectionMode: 'click',
-        editTrigger: 'navigate',
-        isEditingEnabled: true,
-        isHoverable: true
-    }
-
-    // Load settings from localStorage or use defaults
-    const loadSettings = () => {
-        try {
-            const saved = localStorage.getItem(STORAGE_KEY)
-            return saved ? { ...defaultSettings, ...JSON.parse(saved) } : defaultSettings
-        } catch {
-            return defaultSettings
-        }
-    }
-
-    // Save settings to localStorage
-    const saveSettings = (settings) => {
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
-        } catch (e) {
-            console.warn('Failed to save settings to localStorage:', e)
-        }
-    }
-
-    // Apply settings to grid and controls
-    const applySettings = (settings) => {
-        // Apply to grid
-        gridCellRangeClick.preset = settings.mode  // first: the explicit settings below win
-        gridCellRangeClick.isHoverable = settings.isHoverable
-        gridCellRangeClick.isEditingEnabled = settings.isEditingEnabled
-        gridCellRangeClick.editTrigger = settings.editTrigger
-        gridCellRangeClick.cellSelectionMode = settings.cellSelectionMode
-
-        // Update control values
-        document.getElementById('clickMode').value = settings.mode
-        document.getElementById('clickCellSelectionMode').value = settings.cellSelectionMode
-        document.getElementById('clickEditTrigger').value = settings.editTrigger
-        document.getElementById('clickIsEditable').checked = settings.isEditingEnabled
-        document.getElementById('clickIsHoverable').checked = settings.isHoverable
-    }
-
-    // Initialize with saved settings
-    const currentSettings = loadSettings()
-    applySettings(currentSettings)
-
-    gridCellRangeClick.rangeShortcuts = [
-        {
-            shortcut: 'Delete',
-            id: 'clear-cells',
-            text: 'Clear selected cells',
-            onClick: ({ cells, cellRange }) => {
-                if (!cellRange) return
-                const log = document.getElementById('cellRangeClickLog')
-                log.innerHTML = `<span class="pill pill--err"><strong>CLEARED:</strong> ${cells.length} cell(s)</span>`
-                cells.forEach(({ row, field }) => {
-                    row[field] = null
-                })
-                gridCellRangeClick.items = [...gridCellRangeClick.items]
-                gridCellRangeClick.clearCellSelection()
-            }
-        },
-        {
-            shortcut: 'Mod+C',
-            id: 'copy-cells',
-            text: 'Copy to clipboard',
-            onClick: async ({ cells, cellRange }) => {
-                if (!cellRange) return
-                const log = document.getElementById('cellRangeClickLog')
-                const success = await gridCellRangeClick.copyCellSelectionToClipboard()
-                if (success) {
-                    const withHeaders = gridCellRangeClick.shouldCopyWithHeaders ? ' (with headers)' : ''
-                    log.innerHTML = `<span class="pill pill--ok"><strong>COPIED:</strong> ${cells.length} cell(s) to clipboard${withHeaders}</span>`
-                } else {
-                    log.innerHTML = `<span class="pill pill--err"><strong>FAILED:</strong> Could not copy to clipboard</span>`
-                }
-            }
-        }
-    ]
-
-    // Sync UI controls with actual grid state (after mode changes apply defaults)
-    const syncControlsWithGrid = () => {
-        document.getElementById('clickCellSelectionMode').value = gridCellRangeClick.cellSelectionMode
-        document.getElementById('clickEditTrigger').value = gridCellRangeClick.editTrigger
-        document.getElementById('clickIsEditable').checked = gridCellRangeClick.isEditingEnabled
-        // Update currentSettings to match
-        currentSettings.cellSelectionMode = gridCellRangeClick.cellSelectionMode
-        currentSettings.editTrigger = gridCellRangeClick.editTrigger
-        currentSettings.isEditingEnabled = gridCellRangeClick.isEditingEnabled
-        saveSettings(currentSettings)
-    }
-
-    // Wire up controls for Click Mode example
-    document.getElementById('clickMode').addEventListener('change', (e) => {
-        currentSettings.mode = e.target.value
-        gridCellRangeClick.preset = e.target.value  // applies the preset's settings
-        syncControlsWithGrid()  // Update UI to show what the preset actually set
-        console.log('preset changed to:', e.target.value)
-        console.log('  → grid.editTrigger:', gridCellRangeClick.editTrigger)
-        console.log('  → grid.cellSelectionMode:', gridCellRangeClick.cellSelectionMode)
-        console.log('  → grid.isEditingEnabled:', gridCellRangeClick.isEditingEnabled)
-        console.log('  → grid.preset:', gridCellRangeClick.preset)
-        console.log('  → columns[1].isEditable:', gridCellRangeClick.columns[1]?.isEditable)
-    })
-
-    document.getElementById('clickCellSelectionMode').addEventListener('change', (e) => {
-        currentSettings.cellSelectionMode = e.target.value
-        gridCellRangeClick.cellSelectionMode = e.target.value
-        saveSettings(currentSettings)
-        console.log('cellSelectionMode changed to:', e.target.value)
-    })
-
-    document.getElementById('clickEditTrigger').addEventListener('change', (e) => {
-        currentSettings.editTrigger = e.target.value
-        gridCellRangeClick.editTrigger = e.target.value
-        saveSettings(currentSettings)
-        console.log('editTrigger changed to:', e.target.value)
-    })
-
-    document.getElementById('clickIsEditable').addEventListener('change', (e) => {
-        currentSettings.isEditingEnabled = e.target.checked
-        gridCellRangeClick.isEditingEnabled = e.target.checked
-        saveSettings(currentSettings)
-        console.log('isEditingEnabled changed to:', e.target.checked)
-    })
-
-    document.getElementById('clickIsHoverable').addEventListener('change', (e) => {
-        currentSettings.isHoverable = e.target.checked
-        gridCellRangeClick.isHoverable = e.target.checked
-        saveSettings(currentSettings)
-        console.log('isHoverable changed to:', e.target.checked)
-    })
-
-    // Event log helper
-    const eventLog = document.getElementById('cellRangeClickEventLog')
-    let eventCounter = 0
-    const logEvent = (name, detail) => {
-        eventCounter++
-        appendLogLine(eventLog, { name: `${eventCounter}. ${name}`, detail: detail || undefined, variant: 'info' })
-        // Keep max 50 entries
-        while (eventLog.children.length > 50) eventLog.firstElementChild.remove()
-    }
-    document.getElementById('clearEventLog').addEventListener('click', () => {
-        eventLog.replaceChildren()
-        eventCounter = 0
-    })
-
-    // Wire up all events for logging
-    gridCellRangeClick.onFocusChange = (detail) => {
-        logEvent('onFocusChange', `row ${detail.rowIndex}` + (detail.oldRowIndex != null ? ` (prev: ${detail.oldRowIndex})` : ''))
-    }
-    gridCellRangeClick.onRowChange = (detail) => {
-        logEvent('onRowChange', `row ${detail.rowIndex}, field: ${detail.field}, ${JSON.stringify(detail.oldValue)} → ${JSON.stringify(detail.newValue)}`)
-    }
-    gridCellRangeClick.onCellSelectionChange = (detail) => {
-        if (detail.range) {
-            logEvent('onCellSelectionChange', `${detail.cellCount} cell(s)`)
-        } else {
-            logEvent('onCellSelectionChange', 'cleared')
-        }
-    }
-    gridCellRangeClick.onCellEditStart = (detail) => {
-        logEvent('onCellEditStart', `row ${detail.rowIndex}, field: ${detail.field}`)
-    }
-    gridCellRangeClick.onCellEditCancel = (detail) => {
-        logEvent('onCellEditCancel', `row ${detail.rowIndex}, field: ${detail.field}`)
-    }
-
-    // Selection status (polled)
-    setInterval(() => {
-        const log = document.getElementById('cellRangeClickLog')
-        const range = gridCellRangeClick.selectedCellRange
-        if (!range) {
-            log.textContent = 'No cells selected'
-        } else {
-            const cells = gridCellRangeClick.getSelectedCells()
-            log.innerHTML = `<strong>Selected ${cells.length} cell(s)</strong>`
-        }
-    }, 100)
-
-    // =================================================================
-    // EXAMPLE 3: Cell Range Selection (Shift Mode)
-    // =================================================================
-    const gridCellRangeShift = document.getElementById('grid-cell-range-shift')
-    gridCellRangeShift.items = createSampleData()
-    gridCellRangeShift.columns = columns
-    gridCellRangeShift.isRowNumbersShown = true
-    gridCellRangeShift.isHoverable = true
-    gridCellRangeShift.editTrigger = 'click'
-    gridCellRangeShift.cellSelectionMode = 'shift'
-    gridCellRangeShift.sortMode = 'multiple'
-    gridCellRangeShift.isColumnReorderAllowed = true
-
-    gridCellRangeShift.rangeShortcuts = [
-        {
-            shortcut: 'Delete',
-            id: 'clear-cells-shift',
-            text: 'Clear selected cells',
-            onClick: ({ cells, cellRange }) => {
-                if (!cellRange) return
-                const log = document.getElementById('cellRangeShiftLog')
-                log.innerHTML = `<span class="pill pill--err"><strong>CLEARED:</strong> ${cells.length} cell(s)</span>`
-                cells.forEach(({ row, field }) => {
-                    row[field] = null
-                })
-                gridCellRangeShift.items = [...gridCellRangeShift.items]
-                gridCellRangeShift.clearCellSelection()
-            }
-        },
-        {
-            shortcut: 'Mod+C',
-            id: 'copy-shift',
-            text: 'Copy to clipboard',
-            onClick: async ({ rows, cells, cellRange }) => {
-                const log = document.getElementById('cellRangeShiftLog')
-                if (cellRange) {
-                    const success = await gridCellRangeShift.copyCellSelectionToClipboard()
-                    if (success) {
-                        log.innerHTML = `<span class="pill pill--ok"><strong>COPIED:</strong> ${cells.length} cell(s) to clipboard</span>`
-                    } else {
-                        log.innerHTML = `<span class="pill pill--err"><strong>FAILED:</strong> Could not copy to clipboard</span>`
-                    }
-                } else if (rows.length > 0) {
-                    const success = await gridCellRangeShift.copySelectedRowsToClipboard()
-                    if (success) {
-                        log.innerHTML = `<span class="pill pill--ok"><strong>COPIED:</strong> ${rows.length} row(s) to clipboard</span>`
-                    } else {
-                        log.innerHTML = `<span class="pill pill--err"><strong>FAILED:</strong> Could not copy to clipboard</span>`
-                    }
-                }
-            }
-        }
-    ]
-
-    setInterval(() => {
-        const log = document.getElementById('cellRangeShiftLog')
-        const range = gridCellRangeShift.selectedCellRange
-        if (!range) {
-            log.textContent = 'Hold Shift and drag to select cells...'
-        } else {
-            const cells = gridCellRangeShift.getSelectedCells()
-            log.innerHTML = `<strong>Selected ${cells.length} cell(s)</strong>`
-        }
-    }, 100)
-
-    // =================================================================
-    // EXAMPLE 4: Unified Range Shortcuts
-    // =================================================================
-    const gridRangeShortcuts = document.getElementById('grid-range-shortcuts')
-    gridRangeShortcuts.items = createSampleData()
-    gridRangeShortcuts.columns = columns
-    gridRangeShortcuts.isRowNumbersShown = true
-    gridRangeShortcuts.isHoverable = true
-    gridRangeShortcuts.editTrigger = 'navigate'
-    gridRangeShortcuts.cellSelectionMode = 'click'
-    gridRangeShortcuts.sortMode = 'multiple'
-    gridRangeShortcuts.isColumnReorderAllowed = true
-
-    gridRangeShortcuts.rangeShortcuts = [
-        {
-            shortcut: 'Delete',
-            id: 'delete-or-clear',
-            text: 'Delete rows or clear cells',
-            onClick: ({ rows, rowIndices, cells, cellRange }) => {
-                const log = document.getElementById('rangeShortcutsLog')
-                if (cellRange) {
-                    log.innerHTML = `<span class="pill pill--err"><strong>CLEARED:</strong> ${cells.length} cell(s)</span>`
-                    cells.forEach(({ row, field }) => {
-                        row[field] = null
-                    })
-                    gridRangeShortcuts.items = [...gridRangeShortcuts.items]
-                    gridRangeShortcuts.clearCellSelection()
-                } else if (rows.length > 0) {
-                    log.innerHTML = `<span class="pill pill--err"><strong>DELETED:</strong> ${rows.length} row(s)</span>`
-                    for (const idx of [...rowIndices].reverse()) {
-                        gridRangeShortcuts.items.splice(idx, 1)
-                    }
-                    gridRangeShortcuts.items = [...gridRangeShortcuts.items]
-                    gridRangeShortcuts.clearSelection()
-                }
-            }
-        },
-        {
-            shortcut: 'Mod+C',
-            id: 'copy-unified',
-            text: 'Copy to clipboard',
-            onClick: async ({ rows, cells, cellRange }) => {
-                const log = document.getElementById('rangeShortcutsLog')
-                if (cellRange) {
-                    const success = await gridRangeShortcuts.copyCellSelectionToClipboard()
-                    if (success) {
-                        log.innerHTML = `<span class="pill pill--ok"><strong>COPIED:</strong> ${cells.length} cell(s) to clipboard</span>`
-                    } else {
-                        log.innerHTML = `<span class="pill pill--err"><strong>FAILED:</strong> Could not copy to clipboard</span>`
-                    }
-                } else if (rows.length > 0) {
-                    const success = await gridRangeShortcuts.copySelectedRowsToClipboard()
-                    if (success) {
-                        log.innerHTML = `<span class="pill pill--ok"><strong>COPIED:</strong> ${rows.length} row(s) to clipboard</span>`
-                    } else {
-                        log.innerHTML = `<span class="pill pill--err"><strong>FAILED:</strong> Could not copy to clipboard</span>`
-                    }
-                }
-            }
-        },
-        {
-            shortcut: 'Mod+Alt+E',
-            id: 'export',
-            text: 'Export selected data',
-            onClick: ({ rowIndices, cells, cellRange }) => {
-                const log = document.getElementById('rangeShortcutsLog')
-                if (cellRange) {
-                    log.innerHTML = `<span class="pill pill--ok"><strong>EXPORTED:</strong> ${cells.length} cell(s) to console</span>`
-                    console.log('Exporting cells:', cells)
-                } else {
-                    log.innerHTML = `<span class="pill pill--ok"><strong>EXPORTED:</strong> ${rows.length} row(s) to console</span>`
-                    console.log('Exporting rows:', rows)
-                }
-            }
-        },
-        {
-            shortcut: 'Mod+Alt+S',
-            id: 'sum-cells',
-            text: 'Sum selected cells',
-            onClick: ({ cells, cellRange }) => {
-                if (!cellRange) return
-                const log = document.getElementById('rangeShortcutsLog')
-                const sum = cells.reduce((acc, { value }) => {
-                    const num = typeof value === 'number' ? value : parseFloat(value)
-                    return acc + (isNaN(num) ? 0 : num)
-                }, 0)
-                log.innerHTML = `<span class="pill pill--info"><strong>SUM:</strong> ${sum.toLocaleString()} (from ${cells.length} cells)</span>`
-            }
-        }
-    ]
-
-    setInterval(() => {
-        const log = document.getElementById('rangeShortcutsLog')
-        const cellRange = gridRangeShortcuts.selectedCellRange
-        const selectedRowIndices = gridRangeShortcuts.selectedRowIndices
-
-        if (cellRange) {
-            const cells = gridRangeShortcuts.getSelectedCells()
-            log.innerHTML = `<strong>Cell Range:</strong> ${cells.length} cell(s) selected - Try Ctrl/⌘+C, Delete, Ctrl/⌘+Alt+E, or Ctrl/⌘+Alt+S`
-        } else if (selectedRowIndices.length > 0) {
-            const names = selectedRowIndices.map(idx => gridRangeShortcuts.items[idx]?.name).filter(Boolean)
-            log.innerHTML = `<strong>Row Selection:</strong> ${selectedRowIndices.length} row(s) - Try Ctrl/⌘+C, Delete, or Ctrl/⌘+Alt+E`
-        } else {
-            log.textContent = 'Select rows (click row numbers) or cells (click+drag on cells)...'
-        }
-    }, 100)
-
-    // =================================================================
-    // EXAMPLE 5: Row Focus (Master/Detail)
-    // =================================================================
-    const gridRowFocus = document.getElementById('grid-row-focus')
-    gridRowFocus.items = createSampleData()
-    gridRowFocus.columns = columns
-    gridRowFocus.isRowNumbersShown = true
-    gridRowFocus.isHoverable = true
-    gridRowFocus.editTrigger = 'navigate'
-    gridRowFocus.sortMode = 'multiple'
-
-    const detailPanel = document.getElementById('rowFocusDetail')
-    const focusLog = document.getElementById('rowFocusLog')
-
-    function renderDetail(row) {
-        return `
-            <h3>${row.name}</h3>
-            <table class="reference-table table-compact table-full table-scroll">
-                <tr><td class="muted">ID:</td><td>${row.id}</td></tr>
-                <tr><td class="muted">Department:</td><td>${row.department}</td></tr>
-                <tr><td class="muted">Salary:</td><td>$${row.salary?.toLocaleString()}</td></tr>
-                <tr><td class="muted">Hours:</td><td>${row.hours}</td></tr>
-                <tr><td class="muted">Status:</td><td>${row.status}</td></tr>
-            </table>
-        `
-    }
-
-    gridRowFocus.onFocusChange = ({ rowIndex, row, oldRowIndex }) => {
-        detailPanel.innerHTML = renderDetail(row)
-        const prevLabel = oldRowIndex !== null ? `row ${oldRowIndex}` : 'none'
-        focusLog.innerHTML = `<strong>Focused:</strong> row ${rowIndex} (${row.name}) — <span class="muted">previous: ${prevLabel}</span>`
-    }
-
-    // Programmatic control buttons
-    document.getElementById('focusRow0Btn').addEventListener('click', () => {
-        gridRowFocus.focusedRowIndex = 0
-        const row = gridRowFocus.items[0]
-        if (row) {
-            detailPanel.innerHTML = renderDetail(row)
-            focusLog.innerHTML = `<strong>Focused:</strong> row 0 (${row.name}) — <span class="muted">set programmatically</span>`
-        }
-    })
-
-    document.getElementById('focusRow5Btn').addEventListener('click', () => {
-        gridRowFocus.focusedRowIndex = 5
-        const row = gridRowFocus.items[5]
-        if (row) {
-            detailPanel.innerHTML = renderDetail(row)
-            focusLog.innerHTML = `<strong>Focused:</strong> row 5 (${row.name}) — <span class="muted">set programmatically</span>`
-        }
-    })
-
-    document.getElementById('clearRowFocusBtn').addEventListener('click', () => {
-        gridRowFocus.focusedRowIndex = null
-        detailPanel.innerHTML = '<p class="muted">Click a cell to see row details</p>'
-        focusLog.textContent = 'No row focused'
-    })
-
-    // =================================================================
-    // Global Copy With Headers Setting (persisted to localStorage)
-    // =================================================================
-    const allGrids = [gridRowSelection, gridCellRangeClick, gridCellRangeShift, gridRangeShortcuts, gridRowFocus]
-    const copyWithHeadersCheckbox = document.getElementById('globalCopyWithHeaders')
-
-    // Load saved setting from localStorage
-    const savedCopyWithHeaders = localStorage.getItem('wg-examples-copyWithHeaders')
-    if (savedCopyWithHeaders !== null) {
-        const withHeaders = savedCopyWithHeaders === 'true'
-        copyWithHeadersCheckbox.checked = withHeaders
-        allGrids.forEach(grid => {
-            grid.shouldCopyWithHeaders = withHeaders
-        })
-    }
-
-    copyWithHeadersCheckbox.addEventListener('change', (e) => {
-        const withHeaders = e.target.checked
-        allGrids.forEach(grid => {
-            grid.shouldCopyWithHeaders = withHeaders
-        })
-        // Save to localStorage
-        localStorage.setItem('wg-examples-copyWithHeaders', withHeaders)
-        console.log('Copy with headers:', withHeaders)
-    })
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples'
+    attachControlsPersistence('selection')
 </script>
