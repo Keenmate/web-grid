@@ -3,36 +3,111 @@
 
     <div class="card">
         <h2>RL01 · External Lock API (WebSocket Simulation)</h2>
-        <p>Simulate real-time locking from another user via WebSocket. Enter a row ID and click Lock/Unlock.</p>
+        <p>Simulate real-time locking from another user via WebSocket. Enter a row ID and click Lock/Unlock
+            (<code>lockRowById()</code> / <code>unlockRowById()</code>); a locked row blocks editing and shows a 🔒.
+            Update Row pushes a salary change the way a server would (<code>updateRowById()</code>).</p>
 
-        <div class="controls">
-            <label>
-                Row ID:
-                <input type="number" id="lockRowId" class="w-xs" value="2" min="1">
-            </label>
-            <label>
-                Locker:
-                <input type="text" id="lockerName" class="w-sm" value="John">
-            </label>
-            <button onclick="lockRow()">🔒 Lock Row</button>
-            <button class="btn-secondary" onclick="unlockRow()">🔓 Unlock Row</button>
-            <button class="btn-outline" onclick="updateRow()">📝 Update Row</button>
-        </div>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-row">
+                    <fieldset class="control-group">
+                        <legend>Remote user</legend>
+                        <label>Row ID <input type="number" id="rl01-row-id" class="w-xs" value="2" min="1" max="10"></label>
+                        <label>Locker <input type="text" id="rl01-locker" class="w-sm" value="John"></label>
+                    </fieldset>
+                </div>
+                <div class="control-panel__footer">
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="rl01-log">Clear log</button>
+                    </div>
+                </div>
+            </div>
+            <div class="controls">
+                <button type="button" data-kmwc-call='rl01-grid: lockRowById(#rl01-row-id, { "lockedBy": #rl01-locker })'
+                    data-kmwc-call-output="rl01-log">🔒 <code>lockRowById()</code></button>
+                <button type="button" class="btn-secondary" data-kmwc-call="rl01-grid: unlockRowById(#rl01-row-id)"
+                    data-kmwc-call-output="rl01-log">🔓 <code>unlockRowById()</code></button>
+                <button type="button" class="btn-secondary" data-kmwc-call="rl01-grid: isRowLocked(#rl01-row-id)"
+                    data-kmwc-call-output="rl01-log"><code>isRowLocked()</code></button>
+                <button type="button" class="btn-outline" id="rl01-update">📝 Update Row (salary + 1000)</button>
+            </div>
+            <web-grid id="rl01-grid" show-row-numbers preset="excel" style="max-height: 400px;"></web-grid>
+            <div class="output">
+                <div class="output-label">getExternalLocks():</div>
+                <pre id="rl01-locks"></pre>
+            </div>
+            <div class="log-panel" id="rl01-log" data-empty="Lock, unlock or update a row..."
+                data-kmwc-event-log="rl01-grid: row-lock-change, row-change"></div>
+            <script type="module" data-kmwc-show>
+                import { appendLogLine } from '@keenmate/web-components-devkit/examples'
+                import { getLockingEmployees, lockingEmployeeColumns } from './examples-data/row-locking.js'
 
-        <div class="output mono mt-1" id="externalLocks"></div>
+                const grid = document.getElementById('rl01-grid')
+                const logPanel = document.getElementById('rl01-log')
+                grid.items = getLockingEmployees()
+                grid.columns = lockingEmployeeColumns
+                // Rows are found by id-member (default 'id'); the row data can lock a row too
+                grid.rowLocking = { isLockedMember: 'isLocked', lockInfoMember: 'lockInfo', lockedEditBehavior: 'block' }
 
-        <p class="mt-1"><strong>Activity:</strong></p>
-        <div id="activityLog" class="log-panel"></div>
+                // The external locks, re-read on every lock change
+                const locksOutput = document.getElementById('rl01-locks')
+                const showExternalLocks = () => {
+                    const locks = grid.getExternalLocks()
+                    locksOutput.textContent = locks.size === 0
+                        ? '(no external locks)'
+                        : [...locks].map(([id, info]) => `🔒 Row ID ${id} - locked by ${info.lockedBy || 'Unknown'}`).join('\n')
+                }
+                grid.addEventListener('row-lock-change', showExternalLocks)
+                showExternalLocks()
+
+                // A server push: a partial update merged into the row
+                document.getElementById('rl01-update').addEventListener('click', () => {
+                    const id = Number(document.getElementById('rl01-row-id').value)
+                    const row = grid.getRowById(id)
+                    if (!row) {
+                        appendLogLine(logPanel, { name: 'updateRowById', detail: `Row ${id} not found`, variant: 'danger' })
+                        return
+                    }
+                    const salary = row.salary + 1000
+                    grid.updateRowById(id, { salary })
+                    appendLogLine(logPanel, { name: 'updateRowById', detail: { id, salary }, variant: 'success' })
+                })
+            </script>
+        </kmwc-demo>
     </div>
 
     <div class="card">
         <h2>RL02 · Employees Grid</h2>
         <p>
             Row locking prevents editing of locked rows. Locked rows show a 🔒 icon in the row number column.
-            Try editing cells - locked rows will block editing.
+            Try editing cells - locked rows will block editing. Here the lock comes from the row data:
+            Carol's row carries <code>isLocked</code> and <code>lockInfo</code>.
         </p>
 
-        <web-grid id="grid" isStriped isHoverable style="max-height: 400px;"></web-grid>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-panel__footer">
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="rl02-log">Clear log</button>
+                    </div>
+                </div>
+            </div>
+            <web-grid id="rl02-grid" show-row-numbers preset="excel" style="max-height: 400px;"></web-grid>
+            <div class="log-panel" id="rl02-log" data-empty="Edit a cell..." data-kmwc-event-log="rl02-grid: row-change"></div>
+            <script type="module" data-kmwc-show>
+                import { getLockingEmployees, lockingEmployeeColumns } from './examples-data/row-locking.js'
+
+                const grid = document.getElementById('rl02-grid')
+                grid.items = getLockingEmployees()
+                grid.columns = lockingEmployeeColumns
+                grid.rowLocking = {
+                    // Property-based: check these fields on row data
+                    isLockedMember: 'isLocked',
+                    lockInfoMember: 'lockInfo',
+                    lockedEditBehavior: 'block',
+                }
+            </script>
+        </kmwc-demo>
     </div>
 
     <div class="grid-2">
@@ -115,18 +190,48 @@ grid.addEventListener('row-lock-change', (e) => {
 
     <div class="card">
         <h2>RL05 · Edit Behavior Options</h2>
-        <p>Control what happens when a user tries to edit a locked row:</p>
+        <p>Control what happens when a user tries to edit a locked row (<code>rowLocking.lockedEditBehavior</code>).
+            Row 2 is locked by John, row 3 by System; in Callback mode, the rows locked by the current user stay editable.</p>
 
-        <div class="controls">
-            <label>
-                Edit Behavior:
-                <select id="editBehavior">
-                    <option value="block">Block (default) - Cannot edit locked rows</option>
-                    <option value="allow">Allow - Can edit, shows locked visual</option>
-                    <option value="callback">Callback - Custom logic decides</option>
-                </select>
-            </label>
-        </div>
+        <kmwc-demo>
+            <div class="controls">
+                <label>Edit Behavior
+                    <select id="rl05-behavior">
+                        <option value="block">Block (default) - Cannot edit locked rows</option>
+                        <option value="allow">Allow - Can edit, shows locked visual</option>
+                        <option value="callback">Callback - Custom logic decides</option>
+                    </select>
+                </label>
+                <label title="Callback mode: the locker may edit their own rows">Current user <input type="text" id="rl05-user" class="w-sm" value="John"></label>
+            </div>
+            <web-grid id="rl05-grid" show-row-numbers preset="excel" style="max-height: 400px;"></web-grid>
+            <script type="module" data-kmwc-show>
+                import { getLockingEmployees, lockingEmployeeColumns } from './examples-data/row-locking.js'
+
+                const grid = document.getElementById('rl05-grid')
+                const behaviorSelect = document.getElementById('rl05-behavior')
+                const userInput = document.getElementById('rl05-user')
+                grid.items = getLockingEmployees()
+                grid.columns = lockingEmployeeColumns
+                grid.lockRowById(2, { lockedBy: 'John' })
+
+                // rowLocking has no attribute: the select sets the property
+                const setEditBehavior = () => {
+                    const behavior = behaviorSelect.value
+                    grid.rowLocking = {
+                        isLockedMember: 'isLocked',
+                        lockInfoMember: 'lockInfo',
+                        lockedEditBehavior: behavior,
+                        // Callback mode: allow editing if you're the locker
+                        getCanEditLockedCallback: behavior === 'callback'
+                            ? ({ lockInfo }) => lockInfo.lockedBy === userInput.value
+                            : undefined,
+                    }
+                }
+                behaviorSelect.addEventListener('change', setEditBehavior)
+                setEditBehavior()
+            </script>
+        </kmwc-demo>
 
         <div class="code-block" data-kmwc-snippet data-language="js">
             <pre><code>// Block all editing (default)
@@ -200,176 +305,6 @@ if (row) {
         </table>
     </div>
 <script type="module">
-    import { appendLogLine } from '@keenmate/web-components-devkit/examples'
-
-    // Sample employee data
-    let employees = [
-        { id: 1, name: 'Alice Johnson', department: 'Engineering', salary: 85000, status: 'Active' },
-        { id: 2, name: 'Bob Smith', department: 'Marketing', salary: 72000, status: 'Active' },
-        { id: 3, name: 'Carol Williams', department: 'HR', salary: 68000, status: 'Active', isLocked: true, lockInfo: { isLocked: true, lockedBy: 'System', reason: 'Under review' } },
-        { id: 4, name: 'David Brown', department: 'Engineering', salary: 92000, status: 'Active' },
-        { id: 5, name: 'Eve Davis', department: 'Finance', salary: 78000, status: 'Active' },
-        { id: 6, name: 'Frank Miller', department: 'Engineering', salary: 88000, status: 'Inactive' },
-        { id: 7, name: 'Grace Wilson', department: 'Marketing', salary: 71000, status: 'Active' },
-        { id: 8, name: 'Henry Taylor', department: 'HR', salary: 65000, status: 'Active' },
-        { id: 9, name: 'Ivy Anderson', department: 'Finance', salary: 82000, status: 'Active' },
-        { id: 10, name: 'Jack Thomas', department: 'Engineering', salary: 95000, status: 'Active' }
-    ]
-
-    const columns = [
-        { field: 'id', title: 'ID', width: '60px', horizontalAlign: 'center', isEditable: false },
-        { field: 'name', title: 'Name', isEditable: true, editor: 'text' },
-        { field: 'department', title: 'Department', width: '120px', isEditable: true, editor: 'select',
-            editorOptions: {
-                options: [
-                    { value: 'Engineering', label: 'Engineering' },
-                    { value: 'Marketing', label: 'Marketing' },
-                    { value: 'HR', label: 'HR' },
-                    { value: 'Finance', label: 'Finance' }
-                ]
-            }
-        },
-        { field: 'salary', title: 'Salary', width: '100px', horizontalAlign: 'right', isEditable: true, editor: 'number',
-            getDisplayValueCallback: ({ value: v }) => '$' + Number(v).toLocaleString()
-        },
-        { field: 'status', title: 'Status', width: '100px', isEditable: true, editor: 'select',
-            editorOptions: {
-                options: [
-                    { value: 'Active', label: 'Active' },
-                    { value: 'Inactive', label: 'Inactive' }
-                ]
-            }
-        }
-    ]
-
-    // Activity log (was a toast notification)
-    const activityLog = document.getElementById('activityLog')
-    function showToast(message, type = 'info') {
-        const variant = type === 'error' ? 'danger' : type
-        appendLogLine(activityLog, { name: message, variant })
-    }
-
-    // Make functions global for onclick handlers
-    window.showToast = showToast
-
-    // Initialize grid
-    const grid = document.getElementById('grid')
-    grid.items = employees
-    grid.columns = columns
-    grid.isRowNumbersShown = true
-    grid.preset = 'excel'
-
-    // Row identification (idMember defaults to 'id'; needed for external locks)
-    grid.idMember = 'id'
-
-    // Configure row locking
-    grid.rowLocking = {
-        // Property-based: check these fields on row data
-        isLockedMember: 'isLocked',
-        lockInfoMember: 'lockInfo',
-
-        // Edit behavior
-        lockedEditBehavior: 'block'
-    }
-
-    // Listen for row changes
-    grid.onRowChange = (detail) => {
-        console.log('Row changed:', detail)
-        if (detail.isValid) {
-            showToast(`Updated ${detail.field}: ${detail.newValue}`, 'success')
-        }
-    }
-
-    // Listen for lock changes
-    grid.onRowLockChange = (detail) => {
-        console.log('Lock changed:', detail)
-        updateExternalLocksDisplay()
-    }
-
-    // Update external locks display
-    function updateExternalLocksDisplay() {
-        const container = document.getElementById('externalLocks')
-        const locks = grid.getExternalLocks()
-
-        if (locks.size === 0) {
-            container.innerHTML = '<span class="muted">No external locks</span>'
-            return
-        }
-
-        let html = '<strong>External Locks:</strong>'
-        for (const [id, info] of locks) {
-            html += `<div>
-                🔒 Row ID ${id} - Locked by <strong>${info.lockedBy || 'Unknown'}</strong>
-            </div>`
-        }
-        container.innerHTML = html
-    }
-
-    // Lock row function
-    window.lockRow = function() {
-        const id = parseInt(document.getElementById('lockRowId').value)
-        const lockerName = document.getElementById('lockerName').value || 'Unknown'
-
-        if (grid.isRowLocked(id)) {
-            showToast(`Row ${id} is already locked`, 'warning')
-            return
-        }
-
-        grid.lockRowById(id, {
-            lockedBy: lockerName,
-            lockedAt: new Date().toISOString()
-        })
-        showToast(`Row ${id} locked by ${lockerName}`, 'warning')
-    }
-
-    // Unlock row function
-    window.unlockRow = function() {
-        const id = parseInt(document.getElementById('lockRowId').value)
-
-        if (!grid.isRowLocked(id)) {
-            showToast(`Row ${id} is not locked`, 'warning')
-            return
-        }
-
-        grid.unlockRowById(id)
-        showToast(`Row ${id} unlocked`, 'success')
-    }
-
-    // Update row function (simulate server push)
-    window.updateRow = function() {
-        const id = parseInt(document.getElementById('lockRowId').value)
-        const row = grid.getRowById(id)
-
-        if (!row) {
-            showToast(`Row ${id} not found`, 'error')
-            return
-        }
-
-        // Simulate a server update
-        const newSalary = row.salary + 1000
-        grid.updateRowById(id, {
-            salary: newSalary
-        })
-        showToast(`Row ${id} salary updated to $${newSalary.toLocaleString()}`, 'success')
-    }
-
-    // Edit behavior control
-    document.getElementById('editBehavior').addEventListener('change', (e) => {
-        const behavior = e.target.value
-        grid.rowLocking = {
-            ...grid.rowLocking,
-            lockedEditBehavior: behavior,
-            // For callback mode, allow editing if you're the locker
-            getCanEditLockedCallback: behavior === 'callback'
-                ? ({ lockInfo }) => {
-                    const currentUser = document.getElementById('lockerName').value
-                    return lockInfo.lockedBy === currentUser
-                }
-                : undefined
-        }
-        showToast(`Edit behavior set to: ${behavior}`)
-    })
-
-    // Initial display update
-    updateExternalLocksDisplay()
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples'
+    attachControlsPersistence('row-locking')
 </script>
