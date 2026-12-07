@@ -10,6 +10,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 A major: the callback, event and item API below is breaking, so
 `^1.x` consumers (web-grid-showcase `^1.0.0`) must not auto-pull it.
 
+### Changed — example pages follow the devkit's building blocks (2026-12-08)
+- Every live chapter is a `<kmwc-demo>` (its markup and script shown under it, data in `examples-data/*.js`): the
+  switches above the grid set its attributes (`data-kmwc-attribute`, remembered across reloads), buttons call its
+  methods (`data-kmwc-call`), read-outs and logs sit below it (kit value read-outs, event logs, `appendLogLine`); the
+  hand-written listeners, polling loops, `innerHTML` log lines and code blocks that copied a demo are gone.
+- Basic: BU01's seven switches are a control panel (Look / Data / Editing, Reset, Clear log); row deletes are logged.
+- Column visibility: CV01's column toggles are fixed markup above the grid, remembered; the hidden-columns read-out below.
+- Context menu: CM01/02/05/06 are demos; a log under each grid replaces the page-wide toast; CM05's menu offsets are
+  attribute controls.
+- Custom styling: CS01's code is split into **JS · columns** and **JS · styles**.
+- Dropdowns: DD01 logs picks and row changes.
+- Editable full: EF02–EF06 log their edits below each grid; EF05's JSON dialog is part of its demo; EF06's
+  `isStriped={false}` (never parsed) is `striped="false"`.
+- Editors: ED01's custom editor and context menu log through the kit's log panel.
+- Edit trigger: ET01/ET02's switches are attributes; Save stores pasted rows again (new rows got numeric ids and counted
+  as saved — they get a temporary `new-N` id now).
+- Fill handle: FH01–FH03 log through the kit; FH03 gets a `fill-direction` switch.
+- Freeze panes: FP01's switches set `show-row-numbers` / `sticky-row-numbers` / `frozen-column-count`.
+- Grid modes: GM01–GM03's mode buttons are attribute radios (the per-value notes a static list), GM05 a control panel
+  with Reset and a grid-state read-out.
+- Height modes: one grid; mode, paging, height and rows are remembered switches above it.
+- Localization: each chapter runs its own shown script (the page script's top-level `await` is gone); LO05 / LO08's
+  switches set grid attributes; the radios have ids.
+- Product search: PS01's search-dialog editor is its shown script, the catalogue in `examples-data`.
+- Resizable columns: RC01–RC08's settings are attributes, the resize / reorder logs kit event logs, Reset order a
+  `data-kmwc-call`.
+- Row locking: RL01, RL02 and RL05 each drive their own grid (RL01's buttons and RL05's select drove RL02's); the lock
+  API buttons are markup calls with a locks read-out and an event log.
+- Selection: SE02's settings are a control panel (the invalid `cell-selection-mode` option `disabled` is `none`); the
+  read-outs follow the selection events instead of polling every 100 ms; SE05's buttons sit above the grid; SE04's
+  export shortcut referenced an undefined variable.
+- Shortcuts: every shortcut lands in a log panel below SH01; SH03 (a copy of SH01's code) is a short summary.
+- Sorting & paging: SP01 drives its own grid's pager from a control panel (one `pagination-position` select); sort and
+  filter read-outs are kit read-outs; SP03 really runs in `pagination-mode="server"`; the pagers are no longer clipped
+  by a `max-height`.
+- Theming: TH01's dark-mode signals are one control panel above the grid, the winning-signal read-out below it; TH02's
+  tooltip widths get Reset and a CSS read-out.
+- Toolbar: TB02 / TB08–TB10 are demos with their logs below the grid; TB01's settings drive those grids through
+  attributes and controls persistence instead of hand-written localStorage.
+- Tree: TR01–TR07 are demos; Expand all / Collapse all are kit calls, the tree settings attributes.
+- Tree scroll: the grids are capped with `max-height` (a `height` didn't bound the scroll box, so virtual scroll drew
+  all 2,100 rows).
+- Virtual scroll: row-count radios and an overscan switch; the rendered-rows read-out counts the rows in the DOM.
+
+### Internal — devkit `^1.0.0-rc23`, Vite 8 (2026-12-08)
+- `@keenmate/web-components-devkit` → `^1.0.0-rc23` (demo code tabs, call arguments from controls, control panels),
+  `vite` → `^8.4.1` (root and `packages/web-grid`; the library build keeps its exports and both bundles; esbuild's
+  `allowScripts` entry dropped). `kmwc sync` adds `.github/workflows/release.yml` (a version tag creates the GitHub
+  Release from the release notes).
+
 ### Internal — core value lists + `isLabels` (core `^1.1.1`) (2026-12-07)
 - `@keenmate/web-components-core` → `^1.1.0`. `open-trigger` takes its values from core's `OPEN_TRIGGERS` (the local
   copy is gone); the public `OpenTrigger` type is core's, re-exported under the same name with the same values.
