@@ -3,27 +3,33 @@
 
     <div class="card">
         <h2>FP01 · Frozen Columns Demo</h2>
-        <p>Scroll horizontally to see frozen columns stay in place. The row numbers and first two data columns are frozen.</p>
+        <p>Scroll horizontally to see frozen columns stay in place. The row numbers and first two data columns are frozen
+            (<code>sticky-row-numbers</code>, <code>frozen-column-count</code>).</p>
 
-        <div class="controls">
-            <label>
-                <input type="checkbox" id="stickyRowNumbers" checked> isStickyRowNumbers
-            </label>
-            <label>
-                Freeze Columns:
-                <select id="frozenColumnCount">
-                    <option value="0">0</option>
-                    <option value="1">1</option>
-                    <option value="2" selected>2</option>
-                    <option value="3">3</option>
-                </select>
-            </label>
-            <label>
-                <input type="checkbox" id="showRowNumbers" checked> isRowNumbersShown
-            </label>
-        </div>
+        <kmwc-demo>
+            <div class="controls">
+                <label title="Row number column stays fixed on the left"><input type="checkbox" id="fp01-sticky" checked
+                    data-kmwc-attribute="fp01-grid:sticky-row-numbers"> <code>sticky-row-numbers</code></label>
+                <label title="First N columns are frozen (after the visual reorder)"><code>frozen-column-count</code>
+                    <select id="fp01-frozen" data-kmwc-attribute="fp01-grid:frozen-column-count">
+                        <option value="0">0</option>
+                        <option value="1">1</option>
+                        <option value="2" selected>2</option>
+                        <option value="3">3</option>
+                    </select>
+                </label>
+                <label title="Show the row number column"><input type="checkbox" id="fp01-row-numbers" checked
+                    data-kmwc-attribute="fp01-grid:show-row-numbers"> <code>show-row-numbers</code></label>
+            </div>
+            <web-grid id="fp01-grid" show-row-numbers sticky-row-numbers frozen-column-count="2" style="max-height: 400px;"></web-grid>
+            <script type="module" data-kmwc-show>
+                import { wideEmployees, wideEmployeeColumns } from './examples-data/freeze-panes.js'
 
-        <web-grid id="grid" style="max-height: 400px;"></web-grid>
+                const grid = document.getElementById('fp01-grid')
+                grid.items = wideEmployees
+                grid.columns = wideEmployeeColumns
+            </script>
+        </kmwc-demo>
 
         <div class="note mt-1">
             <div class="note-title">How it works</div>
@@ -39,7 +45,27 @@
         <h2>FP02 · Column-Level Frozen Property</h2>
         <p>Columns can be individually marked as frozen using the <code>isFrozen: true</code> property. Frozen columns automatically move to the left side.</p>
 
-        <web-grid id="grid2" style="max-height: 300px;"></web-grid>
+        <kmwc-demo>
+            <web-grid id="fp02-grid" show-row-numbers sticky-row-numbers style="max-height: 300px;"></web-grid>
+            <script type="module" data-kmwc-show>
+                import { wideEmployees } from './examples-data/freeze-panes.js'
+
+                const grid = document.getElementById('fp02-grid')
+                grid.items = wideEmployees.slice(0, 20)
+                // Status is defined last but has isFrozen: true, so it appears first (after the row numbers)
+                grid.columns = [
+                    { field: 'id', title: 'ID', width: '80px' },
+                    { field: 'name', title: 'Name', width: '150px' },
+                    { field: 'email', title: 'Email', width: '200px' },
+                    { field: 'department', title: 'Department', width: '120px' },
+                    { field: 'role', title: 'Role', width: '100px' },
+                    { field: 'location', title: 'Location', width: '120px' },
+                    { field: 'salary', title: 'Salary', width: '100px', getDisplayValueCallback: ({ value }) => '$' + value?.toLocaleString() },
+                    { field: 'phone', title: 'Phone', width: '120px' },
+                    { field: 'status', title: 'Status', width: '100px', isFrozen: true },
+                ]
+            </script>
+        </kmwc-demo>
 
         <div class="note mt-1">
             <div class="note-title">Visual Reorder</div>
@@ -91,85 +117,6 @@
     </div>
 
 <script type="module">
-    // Wide dataset to demonstrate horizontal scrolling
-    const wideData = Array.from({ length: 50 }, (_, i) => ({
-        id: 1000 + i,
-        name: ['Alice', 'Bob', 'Carol', 'David', 'Eve', 'Frank', 'Grace', 'Henry'][i % 8] + ' ' + ['Smith', 'Johnson', 'Williams', 'Brown', 'Jones'][i % 5],
-        email: `user${i}@example.com`,
-        department: ['Engineering', 'Marketing', 'Sales', 'HR', 'Finance'][i % 5],
-        role: ['Manager', 'Senior', 'Junior', 'Lead', 'Director'][i % 5],
-        location: ['New York', 'Los Angeles', 'Chicago', 'Houston', 'Phoenix'][i % 5],
-        salary: 50000 + (i * 1000),
-        startDate: `202${i % 4}-0${(i % 9) + 1}-${10 + (i % 20)}`,
-        status: i % 7 === 0 ? 'On Leave' : 'Active',
-        phone: `555-${String(i).padStart(4, '0')}`,
-        extension: String(1000 + i),
-        building: `Building ${String.fromCharCode(65 + (i % 5))}`,
-        floor: (i % 10) + 1,
-        desk: `${String.fromCharCode(65 + (i % 26))}${i % 100}`
-    }))
-
-    // Columns with explicit widths (important for frozen columns)
-    const columns = [
-        { field: 'id', title: 'ID', width: '80px' },
-        { field: 'name', title: 'Name', width: '150px' },
-        { field: 'email', title: 'Email', width: '200px' },
-        { field: 'department', title: 'Department', width: '120px' },
-        { field: 'role', title: 'Role', width: '100px' },
-        { field: 'location', title: 'Location', width: '120px' },
-        { field: 'salary', title: 'Salary', width: '100px', getDisplayValueCallback: ({ value: v }) => '$' + v?.toLocaleString() },
-        { field: 'startDate', title: 'Start Date', width: '110px' },
-        { field: 'status', title: 'Status', width: '100px' },
-        { field: 'phone', title: 'Phone', width: '120px' },
-        { field: 'extension', title: 'Ext', width: '60px' },
-        { field: 'building', title: 'Building', width: '100px' },
-        { field: 'floor', title: 'Floor', width: '60px' },
-        { field: 'desk', title: 'Desk', width: '60px' }
-    ]
-
-    // Initialize first grid
-    const grid = document.getElementById('grid')
-    grid.items = wideData
-    grid.columns = columns
-    grid.isRowNumbersShown = true
-    grid.isStickyRowNumbers = true
-    grid.frozenColumnCount = 2
-    grid.isStriped = true
-    grid.isHoverable = true
-
-    // Controls for first grid
-    document.getElementById('stickyRowNumbers').addEventListener('change', e => {
-        grid.isStickyRowNumbers = e.target.checked
-    })
-
-    document.getElementById('frozenColumnCount').addEventListener('change', e => {
-        grid.frozenColumnCount = parseInt(e.target.value)
-    })
-
-    document.getElementById('showRowNumbers').addEventListener('change', e => {
-        grid.isRowNumbersShown = e.target.checked
-    })
-
-    // Second grid - demonstrating column-level frozen property
-    const grid2 = document.getElementById('grid2')
-
-    // Status column is defined last but will appear first due to isFrozen: true
-    const columnsWithFrozen = [
-        { field: 'id', title: 'ID', width: '80px' },
-        { field: 'name', title: 'Name', width: '150px' },
-        { field: 'email', title: 'Email', width: '200px' },
-        { field: 'department', title: 'Department', width: '120px' },
-        { field: 'role', title: 'Role', width: '100px' },
-        { field: 'location', title: 'Location', width: '120px' },
-        { field: 'salary', title: 'Salary', width: '100px', getDisplayValueCallback: ({ value: v }) => '$' + v?.toLocaleString() },
-        { field: 'phone', title: 'Phone', width: '120px' },
-        { field: 'status', title: 'Status', width: '100px', isFrozen: true }  // This will move to the left
-    ]
-
-    grid2.items = wideData.slice(0, 20)
-    grid2.columns = columnsWithFrozen
-    grid2.isRowNumbersShown = true
-    grid2.isStickyRowNumbers = true
-    grid2.isStriped = true
-    grid2.isHoverable = true
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples'
+    attachControlsPersistence('freeze-panes')
 </script>
