@@ -4,41 +4,70 @@
 
     <div class="card">
         <h2>TR01 · Organizations</h2>
-        <p>Each row carries a <code>path</code> like <code>"1.2.3"</code>. Levels and parent paths are derived automatically; provide <code>levelMember</code> / <code>parentPathMember</code> if your DB already computes them.</p>
+        <p>Each row carries a <code>path</code> like <code>"1.2.3"</code> (<code>path-member="path"</code>). Levels and parent paths are derived automatically; provide <code>levelMember</code> / <code>parentPathMember</code> if your DB already computes them.</p>
         <p><strong>Sorting in tree mode</strong> is sibling-aware: clicking a header sorts each parent's children among themselves (e.g., "sort each department's sub-teams by Annual Budget"). The hierarchy stays intact — parents always appear above their children.</p>
         <p>For <strong>custom sort logic</strong> (e.g., sort departments by total budget aggregated over all descendants), set <code>isTreeDataSorted: true</code>, listen to the <code>data-request</code> event (<code>onDataRequest</code>), sort the items yourself, and push them back via <code>grid.items = …</code>. The grid will trust your order completely and skip its internal sibling sort.</p>
-        <p><strong>Keyboard:</strong> click a cell, then arrows move focus, <strong>Ctrl/⌘ + ←</strong> collapses the focused parent (or walks up to the nearest expanded ancestor), <strong>Ctrl/⌘ + →</strong> expands. Right-click for tree context-menu items. (This grid is in <code>editTrigger: 'navigate'</code>.)</p>
+        <p><strong>Keyboard:</strong> click a cell, then arrows move focus, <strong>Ctrl/⌘ + ←</strong> collapses the focused parent (or walks up to the nearest expanded ancestor), <strong>Ctrl/⌘ + →</strong> expands. Right-click for tree context-menu items. (This grid is in <code>edit-trigger="navigate"</code>.)</p>
 
-        <div class="controls">
-            <label>
-                <input type="checkbox" id="editable"> Editable (non-tree columns)
-            </label>
-            <label>
-                <input type="checkbox" id="dblToggle" checked> Double-click toggles node
-            </label>
-            <label>
-                <input type="checkbox" id="dataSorted" checked> Data already sorted (parents-first)
-            </label>
-            <label>
-                Default expand depth:
-                <select id="depth">
-                    <option value="">all expanded</option>
-                    <option value="0">0 (only roots)</option>
-                    <option value="1">1 (roots + children)</option>
-                    <option value="2" selected>2 (through grandchildren)</option>
-                    <option value="99">99 (everything)</option>
-                </select>
-            </label>
-            <button type="button" id="expandAll">Expand all</button>
-            <button type="button" id="collapseAll">Collapse all</button>
-        </div>
+        <kmwc-demo>
+            <div class="controls">
+                <label title="Editing of the non-tree columns"><input type="checkbox" id="tr01-editable"
+                    data-kmwc-attribute="tr01-grid:enable-editing"> <code>enable-editing</code> (non-tree columns)</label>
+                <label title="Double-click on the tree column toggles the node"><input type="checkbox" id="tr01-double-click" value="toggle" data-kmwc-unchecked="none" checked
+                    data-kmwc-attribute="tr01-grid:tree-double-click-behavior"> <code>tree-double-click-behavior="toggle"</code></label>
+                <label title="The data is already sorted parents-first: the grid skips its sibling sort"><input type="checkbox" id="tr01-data-sorted" checked
+                    data-kmwc-attribute="tr01-grid:tree-data-sorted"> <code>tree-data-sorted</code></label>
+                <label title="Default expand depth"><code>expand-level</code>
+                    <select id="tr01-depth" data-kmwc-attribute="tr01-grid:expand-level">
+                        <option value="">unset (all expanded)</option>
+                        <option value="0">0 (only roots)</option>
+                        <option value="1">1 (roots + children)</option>
+                        <option value="2" selected>2 (through grandchildren)</option>
+                        <option value="99">99 (everything)</option>
+                    </select>
+                </label>
+            </div>
+            <div class="controls">
+                <button type="button" data-kmwc-call="tr01-grid: expandAll()"><code>expandAll()</code></button>
+                <button type="button" data-kmwc-call="tr01-grid: collapseAll()"><code>collapseAll()</code></button>
+            </div>
+            <web-grid id="tr01-grid" path-member="path" expand-level="2" tree-data-sorted tree-double-click-behavior="toggle"
+                edit-trigger="navigate" sort-mode="single" enable-filtering style="max-height: 500px;"></web-grid>
+            <div class="output">
+                <div class="output-label">Expanded paths:</div>
+                <pre id="tr01-expanded">—</pre>
+            </div>
+            <script type="module" data-kmwc-show>
+                import { getOrganizations, formatHeadcount, formatBudget, getStatusCellClass, statusStyles } from './examples-data/tree.js'
 
-        <web-grid id="grid" style="max-height: 500px;"></web-grid>
+                const grid = document.getElementById('tr01-grid')
+                grid.items = getOrganizations()
+                grid.columns = [
+                    { field: 'name', title: 'Organization', width: '300px', isTree: true, isSortable: true },
+                    { field: 'headcount', title: 'Headcount', width: '110px', horizontalAlign: 'right', isSortable: true, getDisplayValueCallback: formatHeadcount },
+                    { field: 'budget', title: 'Annual Budget', width: '160px', horizontalAlign: 'right', isSortable: true, getDisplayValueCallback: formatBudget },
+                    { field: 'location', title: 'Location', width: '160px', isSortable: true },
+                    { field: 'founded', title: 'Founded', width: '110px', horizontalAlign: 'center', isSortable: true },
+                    { field: 'status', title: 'Status', width: '140px', isSortable: true, getCellClassCallback: getStatusCellClass },
+                ]
+                grid.getCustomStylesCallback = () => statusStyles
 
-        <p class="mt-1">
-            <strong>Expanded paths:</strong>
-            <span id="expanded" class="muted">—</span>
-        </p>
+                // Tree context menu — 'expand' / 'collapse' one level, '*-subtree' the row and
+                // everything under it (the selection when the row is in it), '*-all' the whole
+                // tree. The per-row items only show on rows with children.
+                grid.contextMenu = ['expand', 'collapse', 'expand-subtree', 'collapse-subtree', { divider: true }, 'expand-all', 'collapse-all']
+
+                // The read-out: the expanded paths, sorted
+                const showExpanded = () => {
+                    const paths = [...grid.expandedPaths].sort()
+                    document.getElementById('tr01-expanded').textContent = paths.length === 0 ? '(none — all collapsed)' : paths.join(', ')
+                }
+                grid.addEventListener('expanded-change', showExpanded)
+                // expand-level re-applies the depth without an expanded-change
+                document.getElementById('tr01-depth').addEventListener('change', () => requestAnimationFrame(showExpanded))
+                customElements.whenDefined('web-grid').then(() => requestAnimationFrame(showExpanded))
+            </script>
+        </kmwc-demo>
 
         <p class="mt-1 muted">
             <strong>Right-click any row</strong> for the context menu — the tree-specific predefined items
@@ -49,7 +78,7 @@
 
     <div class="card">
         <h2>TR02 · Keyboard Navigation + Heterogeneous Tree</h2>
-        <p>This grid uses <code>editTrigger: 'navigate'</code> — cells are focusable, arrow keys move the focus, and editing starts on Enter / F2 / typing. Click any cell to focus it, then try:</p>
+        <p>This grid uses <code>edit-trigger="navigate"</code> — cells are focusable, arrow keys move the focus, and editing starts on Enter / F2 / typing. Click any cell to focus it, then try:</p>
         <ul>
             <li><strong>Ctrl/⌘ + ←</strong>: collapse the focused parent row, or walk up to the nearest expanded ancestor and collapse that (refocuses the ancestor).</li>
             <li><strong>Ctrl/⌘ + →</strong>: expand the focused row when it has children and is collapsed.</li>
@@ -57,31 +86,38 @@
             <li><strong>Right-click any row</strong>: tree context-menu items (<code>'expand'</code>, <code>'collapse'</code> (one level), <code>'expand-subtree'</code>, <code>'collapse-subtree'</code>, <code>'expand-all'</code>, <code>'collapse-all'</code>) plus a custom "Show row data" action. The first two only show on parent rows.</li>
         </ul>
 
-        <web-grid id="navGrid" style="max-height: 500px;"></web-grid>
+        <kmwc-demo>
+            <web-grid id="tr02-grid" path-member="path" expand-level="99" tree-data-sorted tree-double-click-behavior="toggle"
+                edit-trigger="navigate" enable-editing style="max-height: 500px;"></web-grid>
+            <script type="module" data-kmwc-show>
+                import { getOrganizations, organizationParentPaths, formatHeadcount, formatBudget, getStatusCellClass, statusStyles } from './examples-data/tree.js'
 
-        <div class="code-block mt-1" data-kmwc-snippet data-language="js"><pre><code>// Heterogeneous tree: only leaf rows are editable
-const isLeafRow = ({ row }) =&gt; !parentPaths.has(row.path)
+                // Heterogeneous tree: only leaf rows are editable
+                const isLeafRow = ({ row }) => !organizationParentPaths.has(row.path)
 
-navGrid.editTrigger = 'navigate'
-navGrid.isEditingEnabled = true
-navGrid.columns = [
-{ field: 'name', title: 'Organization', isTree: true },     // tree column — always read-only
-{ field: 'headcount', title: 'Headcount', isEditable: true, getIsEditableCallback: isLeafRow, editor: 'number' },
-{ field: 'budget',    title: 'Annual Budget', isEditable: true, getIsEditableCallback: isLeafRow, editor: 'number' },
-{ field: 'location',  title: 'Location', isEditable: true, getIsEditableCallback: isLeafRow },
-{ field: 'status',    title: 'Status' }                     // never editable
-]
+                const grid = document.getElementById('tr02-grid')
+                grid.items = getOrganizations()
+                grid.columns = [
+                    { field: 'name', title: 'Organization', width: '300px', isTree: true, isSortable: true }, // tree column — always read-only
+                    { field: 'headcount', title: 'Headcount', width: '120px', horizontalAlign: 'right', isSortable: true,
+                        isEditable: true, getIsEditableCallback: isLeafRow, editor: 'number', getDisplayValueCallback: formatHeadcount },
+                    { field: 'budget', title: 'Annual Budget', width: '160px', horizontalAlign: 'right', isSortable: true,
+                        isEditable: true, getIsEditableCallback: isLeafRow, editor: 'number', getDisplayValueCallback: formatBudget },
+                    { field: 'location', title: 'Location', width: '160px', isSortable: true, isEditable: true, getIsEditableCallback: isLeafRow },
+                    { field: 'status', title: 'Status', width: '140px', isSortable: true,
+                        isEditable: true, getIsEditableCallback: isLeafRow, getCellClassCallback: getStatusCellClass },
+                ]
+                grid.getCustomStylesCallback = () => statusStyles
 
-navGrid.contextMenu = [
-'expand', 'collapse',
-{ divider: true },
-'expand-all', 'collapse-all',
-{ divider: true },
-{ id: 'show-data',
-  text: 'Show row data',
-  icon: 'ℹ',
-  onClick: ({ row }) =&gt; alert(JSON.stringify(row, null, 2)) }
-]</code></pre></div>
+                grid.contextMenu = [
+                    'expand', 'collapse',
+                    { divider: true },
+                    'expand-all', 'collapse-all',
+                    { divider: true },
+                    { id: 'show-data', text: 'Show row data', icon: 'ℹ', onClick: ({ row }) => alert(JSON.stringify(row, null, 2)) },
+                ]
+            </script>
+        </kmwc-demo>
     </div>
 
     <div class="card">
@@ -89,20 +125,29 @@ navGrid.contextMenu = [
         <p>Same Tab-skips-read-only-rows behaviour as the previous card, but expressed differently. Instead of a per-column <code>getIsEditableCallback</code> on every column, this grid uses <strong><code>getIsRowEditableCallback</code></strong> at the grid level — one function decides whether the whole row is editable. Useful when the same condition applies across all columns.</p>
         <p>Here the rule is non-tree-related: <strong>only rows with status "Active" are editable</strong>. <em>Channel</em> (Reorganizing) and <em>IT</em> (Frozen) are read-only even though they're leaves; parent rows like Acme / Engineering remain editable. Tab walks past Channel and IT and lands on the next Active row.</p>
 
-        <web-grid id="rowGateGrid" style="max-height: 500px;"></web-grid>
+        <kmwc-demo>
+            <web-grid id="tr03-grid" path-member="path" expand-level="99" tree-data-sorted tree-double-click-behavior="toggle"
+                edit-trigger="navigate" enable-editing style="max-height: 500px;"></web-grid>
+            <script type="module" data-kmwc-show>
+                import { getOrganizations, formatHeadcount, formatBudget, getStatusCellClass, statusStyles } from './examples-data/tree.js'
 
-        <div class="code-block mt-1" data-kmwc-snippet data-language="js"><pre><code>// Grid-level row gate — applies to every column on every row
-rowGateGrid.editTrigger = 'navigate'
-rowGateGrid.isEditingEnabled = true
-rowGateGrid.getIsRowEditableCallback = ({ row }) =&gt; row.status === 'Active'
+                const grid = document.getElementById('tr03-grid')
+                grid.items = getOrganizations()
+                grid.columns = [
+                    { field: 'name', title: 'Organization', width: '300px', isTree: true, isSortable: true }, // tree column — always read-only
+                    { field: 'headcount', title: 'Headcount', width: '120px', horizontalAlign: 'right', editor: 'number', isSortable: true, getDisplayValueCallback: formatHeadcount },
+                    { field: 'budget', title: 'Annual Budget', width: '160px', horizontalAlign: 'right', editor: 'number', isSortable: true, getDisplayValueCallback: formatBudget },
+                    { field: 'location', title: 'Location', width: '160px', isSortable: true },
+                    { field: 'status', title: 'Status', width: '140px', isSortable: true, getCellClassCallback: getStatusCellClass },
+                ]
+                grid.getCustomStylesCallback = () => statusStyles
 
-rowGateGrid.columns = [
-{ field: 'name', title: 'Organization', isTree: true },     // tree column — always read-only
-{ field: 'headcount', title: 'Headcount', editor: 'number' },
-{ field: 'budget',    title: 'Annual Budget', editor: 'number' },
-{ field: 'location',  title: 'Location' },
-{ field: 'status',    title: 'Status' }
-]</code></pre></div>
+                // Grid-level row gate — applies to every column on every row
+                grid.getIsRowEditableCallback = ({ row }) => row.status === 'Active'
+
+                grid.contextMenu = ['expand', 'collapse', { divider: true }, 'expand-all', 'collapse-all']
+            </script>
+        </kmwc-demo>
 
         <p class="mt-1 muted">
             <strong>When to use which:</strong> per-column <code>getIsEditableCallback</code> when different columns need different rules; grid-level <code>getIsRowEditableCallback</code> when the rule is uniform. The two compose — a row must pass <em>both</em> gates to be editable.
@@ -112,20 +157,76 @@ rowGateGrid.columns = [
     <div class="card">
         <h2>TR04 · Column Visibility (Tree mode)</h2>
         <p>Toggle column visibility while in tree mode — same <code>isHidden</code> + <code>headerContextMenu</code> wiring as a flat grid. <strong>The interesting case:</strong> hide the tree column itself and see what happens (the chevrons go with it).</p>
-
-        <div class="controls">
-            <button type="button" id="cvShowAll">Show All</button>
-            <button type="button" id="cvHideAll" class="btn-secondary">Hide All</button>
-            <span class="push-end muted" id="cvVisibleCount"></span>
-        </div>
-
-        <div class="controls" id="cvToggles"></div>
-
         <p class="muted">
             <span class="pill pill--warn">🔒</span> = tree column (locked — always visible in tree mode). You can also right-click any header for the context menu (<em>Hide Column</em> / <em>Column Visibility</em>).
         </p>
 
-        <web-grid id="cvGrid" style="max-height: 420px;"></web-grid>
+        <kmwc-demo>
+            <div class="controls">
+                <button type="button" id="tr04-show-all">Show All</button>
+                <button type="button" id="tr04-hide-all" class="btn-secondary">Hide All</button>
+            </div>
+            <div class="controls" id="tr04-toggles"></div>
+            <web-grid id="tr04-grid" path-member="path" expand-level="2" tree-data-sorted tree-double-click-behavior="toggle" style="max-height: 420px;"></web-grid>
+            <div class="output">
+                <div class="output-label">Visible columns:</div>
+                <pre id="tr04-visible-count">—</pre>
+            </div>
+            <script type="module" data-kmwc-show>
+                import { getOrganizations, formatHeadcount, formatBudget } from './examples-data/tree.js'
+
+                const grid = document.getElementById('tr04-grid')
+                grid.items = getOrganizations()
+                grid.columns = [
+                    { field: 'name', title: 'Organization', width: '280px', isTree: true, isSortable: true },
+                    { field: 'headcount', title: 'Headcount', width: '110px', horizontalAlign: 'right', isSortable: true, getDisplayValueCallback: formatHeadcount },
+                    { field: 'budget', title: 'Annual Budget', width: '160px', horizontalAlign: 'right', isSortable: true, getDisplayValueCallback: formatBudget },
+                    { field: 'location', title: 'Location', width: '160px', isSortable: true },
+                    { field: 'founded', title: 'Founded', width: '110px', horizontalAlign: 'center', isSortable: true },
+                    { field: 'status', title: 'Status', width: '140px', isSortable: true },
+                ]
+                grid.headerContextMenu = ['sort-asc', 'sort-desc', 'clear-sort', { divider: true }, 'hide-column', 'column-visibility']
+
+                // A toggle per column; the tree column is locked (always visible in tree mode)
+                const toggles = document.getElementById('tr04-toggles')
+                const showToggles = () => {
+                    toggles.replaceChildren(...grid.columns.map(column => {
+                        if (column.isTree) {
+                            const pill = document.createElement('span')
+                            pill.className = 'pill pill--warn'
+                            pill.title = 'Tree column — always visible in tree mode'
+                            pill.textContent = `🔒 ${column.title} (tree, locked)`
+                            return pill
+                        }
+                        const label = document.createElement('label')
+                        label.classList.toggle('muted', !!column.isHidden)
+                        const checkbox = document.createElement('input')
+                        checkbox.type = 'checkbox'
+                        checkbox.checked = !column.isHidden
+                        checkbox.addEventListener('change', () => setHidden(() => column.isHidden = !checkbox.checked))
+                        label.append(checkbox, ` ${column.title}`)
+                        return label
+                    }))
+                    const hiddenCount = grid.columns.filter(column => column.isHidden).length
+                    document.getElementById('tr04-visible-count').textContent = `${grid.columns.length - hiddenCount} / ${grid.columns.length}`
+                }
+                const setHidden = (change) => {
+                    change()
+                    grid.columns = [...grid.columns]
+                    showToggles()
+                }
+
+                document.getElementById('tr04-show-all').addEventListener('click', () =>
+                    setHidden(() => grid.columns.forEach(column => column.isHidden = false)))
+                // The tree column stays visible (the grid forces it in tree mode); hide the rest
+                document.getElementById('tr04-hide-all').addEventListener('click', () =>
+                    setHidden(() => grid.columns.forEach(column => column.isHidden = !column.isTree)))
+
+                // No visibility-changed event — re-sync after any grid click (the header menu's Hide Column / Column Visibility)
+                grid.addEventListener('click', () => setTimeout(showToggles, 0))
+                showToggles()
+            </script>
+        </kmwc-demo>
 
         <div class="mt-1">
             <strong>What to look for:</strong>
@@ -139,69 +240,114 @@ rowGateGrid.columns = [
 
     <div class="card">
         <h2>TR05 · Custom Sort: Grouped Aggregate</h2>
-        <p>When you want to sort siblings by an <strong>aggregate over their descendants</strong> (e.g. "sort departments by total budget across all sub-teams"), set <code>isTreeDataSorted: true</code> and own the order yourself. The grid will fire <code>data-request</code> (<code>onDataRequest</code>) when sort changes, you compute the aggregate, sort, and push items back. The grid never re-sorts internally in this mode.</p>
+        <p>When you want to sort siblings by an <strong>aggregate over their descendants</strong> (e.g. "sort departments by total budget across all sub-teams"), set <code>tree-data-sorted</code> and own the order yourself. The grid will fire <code>data-request</code> (<code>onDataRequest</code>) when sort changes, you compute the aggregate, sort, and push items back. The grid never re-sorts internally in this mode.</p>
 
-        <web-grid id="aggGrid" style="max-height: 500px;"></web-grid>
+        <kmwc-demo>
+            <web-grid id="tr05-grid" path-member="path" tree-data-sorted sort-mode="single" style="max-height: 500px;"></web-grid>
+            <script type="module" data-kmwc-show>
+                import { getOrganizations, formatHeadcount, formatBudget } from './examples-data/tree.js'
+
+                const organizations = getOrganizations()
+                const grid = document.getElementById('tr05-grid')
+                grid.columns = [
+                    { field: 'name', title: 'Organization', width: '280px', isTree: true },
+                    { field: 'headcount', title: 'Headcount', width: '110px', horizontalAlign: 'right', isSortable: true, getDisplayValueCallback: formatHeadcount },
+                    { field: 'budget', title: 'Annual Budget', width: '160px', horizontalAlign: 'right', isSortable: true, getDisplayValueCallback: formatBudget },
+                ]
+                // Own the expanded set too, so re-supplying items keeps the expansion
+                grid.expandedPaths = organizations.map(organization => organization.path)
+                grid.items = organizations
+
+                // The path → row and parent → children maps, once ('.' is the separator)
+                const byPath = new Map(organizations.map(organization => [organization.path, organization]))
+                const childrenOf = new Map()
+                const roots = []
+                for (const { path } of organizations) {
+                    const parent = path.includes('.') ? path.slice(0, path.lastIndexOf('.')) : null
+                    if (parent && byPath.has(parent)) {
+                        if (!childrenOf.has(parent)) childrenOf.set(parent, [])
+                        childrenOf.get(parent).push(path)
+                    } else {
+                        roots.push(path)
+                    }
+                }
+
+                // The aggregate of a column (self + all descendants), then a depth-first walk sorting siblings by it
+                const getGroupedSort = (column, direction) => {
+                    const sign = direction === 'asc' ? 1 : -1
+                    const aggregates = new Map()
+                    const computeAggregate = (path) => {
+                        if (aggregates.has(path)) return aggregates.get(path)
+                        let sum = byPath.get(path)[column] ?? 0
+                        for (const child of childrenOf.get(path) ?? []) sum += computeAggregate(child)
+                        aggregates.set(path, sum)
+                        return sum
+                    }
+                    roots.forEach(computeAggregate)
+
+                    const result = []
+                    const walk = (paths) => {
+                        [...paths].sort((a, b) => sign * (aggregates.get(a) - aggregates.get(b))).forEach(path => {
+                            result.push(byPath.get(path))
+                            walk(childrenOf.get(path) ?? [])
+                        })
+                    }
+                    walk(roots)
+                    return result
+                }
+
+                // Re-supply pre-sorted items whenever the sort changes
+                grid.onDataRequest = ({ sort }) => {
+                    if (!sort || sort.length === 0) {
+                        grid.items = [...organizations]
+                        return
+                    }
+                    const { column, direction } = sort[0]
+                    if (column === 'headcount' || column === 'budget') grid.items = getGroupedSort(column, direction)
+                }
+            </script>
+        </kmwc-demo>
 
         <p class="mt-1 muted">
             <strong>Try it:</strong> Click <em>Headcount</em> or <em>Annual Budget</em>. Acme's sub-orgs reorder by their <em>total</em> headcount/budget — Engineering rises because its subtree is the largest. Without aggregation (the first grid above), the same click would only reorder by each row's own value.
         </p>
-
-        <h3 class="mt-1">How it works</h3>
-        <div class="code-block mt-1" data-kmwc-snippet data-language="js"><pre><code>aggGrid.isTreeDataSorted = true              // grid won't re-sort
-aggGrid.expandedPaths = allPaths  // own expansion too, so re-setting items keeps it stable
-
-aggGrid.onDataRequest = ({ sort }) =&gt; {
-if (!sort.length) {
-    aggGrid.items = [...originalData]
-    return
-}
-const { column, direction } = sort[0]
-const sign = direction === 'asc' ? 1 : -1
-
-// Build path → row and parent → children maps
-const byPath = new Map(originalData.map(r =&gt; [r.path, r]))
-const childrenOf = new Map()
-const roots = []
-for (const r of originalData) {
-    const idx = r.path.lastIndexOf('.')
-    const parent = idx &gt;= 0 ? r.path.slice(0, idx) : null
-    if (parent &amp;&amp; byPath.has(parent)) {
-        (childrenOf.get(parent) ?? childrenOf.set(parent, []).get(parent)).push(r.path)
-    } else {
-        roots.push(r.path)
-    }
-}
-
-// Compute aggregate (self + all descendants) for the sort column
-const agg = new Map()
-const compute = (p) =&gt; {
-    if (agg.has(p)) return agg.get(p)
-    let sum = byPath.get(p)[column] ?? 0
-    for (const kid of childrenOf.get(p) ?? []) sum += compute(kid)
-    agg.set(p, sum); return sum
-}
-roots.forEach(compute)
-
-// Walk depth-first, sort siblings by aggregate
-const result = []
-const walk = (paths) =&gt; {
-    ;[...paths].sort((a, b) =&gt; sign * (agg.get(a) - agg.get(b))).forEach(p =&gt; {
-        result.push(byPath.get(p))
-        walk(childrenOf.get(p) ?? [])
-    })
-}
-walk(roots)
-
-aggGrid.items = result
-}</code></pre></div>
     </div>
 
     <div class="card">
         <h2>TR06 · Other Path Formats + Custom Chevron Icons</h2>
         <p>The grid auto-detects the separator — the same data shape works with <code>/</code> (filesystem) or <code>\</code> (Windows) paths. This grid also swaps the default <code>▼ / ▶</code> glyphs for Font Awesome icons via <code>renderChevronCallback</code>.</p>
 
-        <web-grid id="files" style="max-height: 360px;"></web-grid>
+        <kmwc-demo>
+            <web-grid id="tr06-grid" path-member="path" tree-data-sorted expand-level="0" style="max-height: 360px;"></web-grid>
+            <script type="module" data-kmwc-show>
+                import { files } from './examples-data/tree.js'
+
+                const grid = document.getElementById('tr06-grid')
+                grid.items = files
+                grid.columns = [
+                    { field: 'name', title: 'Name', width: '280px', isTree: true },
+                    { field: 'size', title: 'Size', width: '110px', horizontalAlign: 'right', getDisplayValueCallback: ({ value }) => value == null ? '' : `${value.toLocaleString()} B` },
+                    { field: 'kind', title: 'Kind', width: '120px' },
+                ]
+
+                // Font Awesome's stylesheet doesn't reach into the shadow DOM, but its @font-face is
+                // registered globally once the <link> in <head> loads: re-declare the classes used here.
+                grid.getCustomStylesCallback = () => `
+                    .fa-solid { font-family: 'Font Awesome 6 Free'; font-weight: 900; font-style: normal; display: inline-block; }
+                    .fa-folder::before { content: '\\f07b'; }
+                    .fa-folder-open::before { content: '\\f07c'; }
+                    .fa-file::before { content: '\\f15b'; }
+                    .fa-folder, .fa-folder-open { color: light-dark(#e0a800, #f4c430); }
+                `
+
+                // Per-row chevron — folder vs file icon. Cached per (row, expanded), so
+                // this fires at most twice per folder and once per file across re-renders.
+                grid.renderChevronCallback = ({ isExpanded, hasChildren }) => {
+                    if (!hasChildren) return '<i class="fa-solid fa-file"></i>'
+                    return isExpanded ? '<i class="fa-solid fa-folder-open"></i>' : '<i class="fa-solid fa-folder"></i>'
+                }
+            </script>
+        </kmwc-demo>
 
         <h3 class="mt-1">How the Font Awesome icons are wired up</h3>
         <ol>
@@ -209,51 +355,75 @@ aggGrid.items = result
             <li>Class definitions (<code>.fa-folder::before { content: '\f07b' }</code> etc.) live in the document and don't pierce the shadow DOM — re-declare just the ones you use via <code>getCustomStylesCallback</code>.</li>
             <li>Return the icon HTML from <code>renderChevronCallback({ isExpanded, hasChildren, row, level, path })</code>. Result is cached per <code>(row, isExpanded, hasChildren)</code>, so the callback fires at most a handful of times per row.</li>
         </ol>
-        <div class="code-block mt-1" data-kmwc-snippet data-language="js"><pre><code>&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6/css/all.min.css"&gt;
-
-files.getCustomStylesCallback = () =&gt; `
-.fa-solid { font-family: 'Font Awesome 6 Free'; font-weight: 900; }
-.fa-folder::before      { content: '\f07b'; }
-.fa-folder-open::before { content: '\f07c'; }
-.fa-file::before        { content: '\f15b'; }
-.fa-folder, .fa-folder-open { color: light-dark(#e0a800, #f4c430); }
-`
-
-files.renderChevronCallback = ({ isExpanded, hasChildren }) =&gt; {
-if (!hasChildren) return '&lt;i class="fa-solid fa-file"&gt;&lt;/i&gt;'
-return isExpanded
-    ? '&lt;i class="fa-solid fa-folder-open"&gt;&lt;/i&gt;'
-    : '&lt;i class="fa-solid fa-folder"&gt;&lt;/i&gt;'
-}</code></pre></div>
+        <div class="code-block mt-1" data-kmwc-snippet data-language="html"><pre><code>&lt;link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6/css/all.min.css"&gt;</code></pre></div>
     </div>
 
     <div class="card">
         <h2>TR07 · Tree and Row Inputs as HTML Attributes</h2>
-        <p>The row-identity and tree inputs are plain attributes now — the markup below configures the whole tree; the script only assigns <code>items</code> and <code>columns</code>. Each attribute also works as a property (<code>grid.expandLevel = 2</code>), and removing an attribute resets the input to its default.</p>
-        <div class="code-block" data-kmwc-snippet data-language="html"><pre><code>&lt;web-grid id="attrTree"
-    id-member="sku" path-member="loc" tree-path-separator=":"
-    expand-level="1" row-editable="false"
-    enable-editing edit-trigger="dblclick"&gt;&lt;/web-grid&gt;</code></pre></div>
+        <p>The row-identity and tree inputs are plain attributes now — the markup configures the whole tree
+            (<code>id-member="sku" path-member="loc" tree-path-separator=":" expand-level="1" row-editable="false"</code>);
+            the script only assigns <code>items</code> and <code>columns</code>. Each attribute also works as a property
+            (<code>grid.expandLevel = 2</code>), and removing an attribute resets the input to its default.</p>
 
-        <div class="controls mt-1">
-            <label>
-                expand-level:
-                <select id="attrExpand">
-                    <option value="">unset (everything expanded)</option>
-                    <option value="0">0 (only the roots)</option>
-                    <option value="1" selected>1 (the roots expanded)</option>
-                    <option value="2">2</option>
-                </select>
-            </label>
-            <label>
-                <input type="checkbox" id="attrRowEditable" checked> <code>row-editable="false"</code> (every row read-only)
-            </label>
-            <button type="button" id="attrRestock">updateRowById('W-PRG', …) — +10 in stock</button>
-        </div>
+        <kmwc-demo>
+            <div class="controls">
+                <label><code>expand-level</code>
+                    <select id="tr07-expand-level" data-kmwc-attribute="tr07-grid:expand-level">
+                        <option value="">unset (everything expanded)</option>
+                        <option value="0">0 (only the roots)</option>
+                        <option value="1" selected>1 (the roots expanded)</option>
+                        <option value="2">2</option>
+                    </select>
+                </label>
+                <label title="Unchecked = no row gate: double-click a stock cell to edit"><input type="checkbox" id="tr07-row-editable" value="false" checked
+                    data-kmwc-attribute="tr07-grid:row-editable"> <code>row-editable="false"</code> (every row read-only)</label>
+            </div>
+            <div class="controls">
+                <button type="button" id="tr07-restock"><code>updateRowById('W-PRG', …)</code> — +10 in stock</button>
+            </div>
+            <web-grid id="tr07-grid" id-member="sku" path-member="loc" tree-path-separator=":" expand-level="1" row-editable="false"
+                enable-editing edit-trigger="dblclick" style="max-height: 360px;"></web-grid>
+            <div class="output">
+                <div class="output-label">Attributes now:</div>
+                <pre id="tr07-attributes">—</pre>
+            </div>
+            <script type="module" data-kmwc-show>
+                const grid = document.getElementById('tr07-grid')
+                grid.columns = [
+                    { field: 'name', title: 'Warehouse', isTree: true, width: '220px' },
+                    { field: 'sku', title: 'SKU', width: '110px' },
+                    { field: 'stock', title: 'In stock', width: '110px', horizontalAlign: 'right', editor: 'number', isEditable: true },
+                ]
+                grid.items = [
+                    { sku: 'R-EU', loc: 'EU', name: 'Europe', stock: 0 },
+                    { sku: 'C-CZ', loc: 'EU:CZ', name: 'Czechia', stock: 0 },
+                    { sku: 'W-PRG', loc: 'EU:CZ:PRG', name: 'Prague', stock: 120 },
+                    { sku: 'W-BRN', loc: 'EU:CZ:BRN', name: 'Brno', stock: 45 },
+                    { sku: 'C-DE', loc: 'EU:DE', name: 'Germany', stock: 0 },
+                    { sku: 'W-MUC', loc: 'EU:DE:MUC', name: 'Munich', stock: 80 },
+                    { sku: 'R-NA', loc: 'NA', name: 'North America', stock: 0 },
+                    { sku: 'C-US', loc: 'NA:US', name: 'United States', stock: 0 },
+                    { sku: 'W-SEA', loc: 'NA:US:SEA', name: 'Seattle', stock: 210 },
+                ]
 
-        <web-grid id="attrTree" id-member="sku" path-member="loc" tree-path-separator=":" expand-level="1" row-editable="false" enable-editing edit-trigger="dblclick" style="max-height: 360px;"></web-grid>
+                // +10 is computed from the row, so the button is the demo's own
+                document.getElementById('tr07-restock').addEventListener('click', () => {
+                    const row = grid.getRowById('W-PRG') // id-member="sku"
+                    if (row) grid.updateRowById('W-PRG', { stock: row.stock + 10 })
+                })
 
-        <p class="mt-1"><strong>Attributes now:</strong> <code id="attrState" class="muted">—</code></p>
+                // The read-out: the tree attributes the grid has right now
+                const attributeNames = ['id-member', 'path-member', 'tree-path-separator', 'expand-level', 'row-editable']
+                const showAttributes = () => {
+                    document.getElementById('tr07-attributes').textContent = attributeNames
+                        .filter(name => grid.hasAttribute(name))
+                        .map(name => `${name}="${grid.getAttribute(name)}"`)
+                        .join(' ')
+                }
+                new MutationObserver(showAttributes).observe(grid, { attributes: true, attributeFilter: attributeNames })
+                showAttributes()
+            </script>
+        </kmwc-demo>
 
         <table class="reference-table table-compact mt-1">
             <thead><tr><th>Attribute</th><th>Property</th><th>Meaning</th></tr></thead>
@@ -271,490 +441,6 @@ return isExpanded
     </div>
 
 <script type="module">
-    // -----------------------------------------------------------------
-    // Org chart: 5 properties + path
-    // -----------------------------------------------------------------
-    const orgData = [
-        // Path '1' — Acme Corp (root)
-        { path: '1', name: 'Acme Corp', headcount: 412, budget: 18_500_000, location: 'Global', founded: 1998, status: 'Active' },
-
-        // Path '1.1' — Engineering
-        { path: '1.1', name: 'Engineering', headcount: 184, budget: 9_200_000, location: 'San Francisco', founded: 1999, status: 'Active' },
-        { path: '1.1.1', name: 'Platform Team', headcount: 24, budget: 1_400_000, location: 'San Francisco', founded: 2014, status: 'Active' },
-        { path: '1.1.1.1', name: 'Infrastructure', headcount: 9, budget: 580_000, location: 'San Francisco', founded: 2017, status: 'Active' },
-        { path: '1.1.1.2', name: 'Build Tooling', headcount: 6, budget: 320_000, location: 'San Francisco', founded: 2018, status: 'Active' },
-        { path: '1.1.2', name: 'Product Apps', headcount: 92, budget: 4_800_000, location: 'San Francisco', founded: 2010, status: 'Active' },
-        { path: '1.1.2.1', name: 'Web', headcount: 36, budget: 1_900_000, location: 'San Francisco', founded: 2011, status: 'Active' },
-        { path: '1.1.2.2', name: 'Mobile', headcount: 28, budget: 1_500_000, location: 'San Francisco', founded: 2013, status: 'Active' },
-        { path: '1.1.2.3', name: 'API', headcount: 28, budget: 1_400_000, location: 'San Francisco', founded: 2012, status: 'Active' },
-        { path: '1.1.3', name: 'Data Science', headcount: 18, budget: 1_200_000, location: 'New York', founded: 2019, status: 'Active' },
-
-        // Path '1.2' — Sales
-        { path: '1.2', name: 'Sales', headcount: 96, budget: 4_100_000, location: 'New York', founded: 2000, status: 'Active' },
-        { path: '1.2.1', name: 'Enterprise', headcount: 42, budget: 2_300_000, location: 'New York', founded: 2005, status: 'Active' },
-        { path: '1.2.2', name: 'SMB', headcount: 38, budget: 1_400_000, location: 'New York', founded: 2008, status: 'Active' },
-        { path: '1.2.3', name: 'Channel', headcount: 16, budget: 400_000, location: 'New York', founded: 2015, status: 'Reorganizing' },
-
-        // Path '1.3' — Marketing
-        { path: '1.3', name: 'Marketing', headcount: 54, budget: 2_700_000, location: 'Los Angeles', founded: 2002, status: 'Active' },
-        { path: '1.3.1', name: 'Brand', headcount: 18, budget: 1_100_000, location: 'Los Angeles', founded: 2002, status: 'Active' },
-        { path: '1.3.2', name: 'Demand Gen', headcount: 22, budget: 1_200_000, location: 'Los Angeles', founded: 2007, status: 'Active' },
-        { path: '1.3.3', name: 'Content', headcount: 14, budget: 400_000, location: 'Remote', founded: 2014, status: 'Active' },
-
-        // Path '1.4' — Operations
-        { path: '1.4', name: 'Operations', headcount: 78, budget: 2_500_000, location: 'Chicago', founded: 1999, status: 'Active' },
-        { path: '1.4.1', name: 'Finance', headcount: 22, budget: 900_000, location: 'Chicago', founded: 1999, status: 'Active' },
-        { path: '1.4.2', name: 'HR', headcount: 18, budget: 700_000, location: 'Chicago', founded: 1999, status: 'Active' },
-        { path: '1.4.3', name: 'Legal', headcount: 8, budget: 600_000, location: 'Chicago', founded: 2001, status: 'Active' },
-        { path: '1.4.4', name: 'IT', headcount: 30, budget: 300_000, location: 'Chicago', founded: 2003, status: 'Frozen' }
-    ]
-
-    const orgColumns = [
-        { field: 'name', title: 'Organization', width: '300px', isTree: true, isSortable: true },
-        { field: 'headcount', title: 'Headcount', width: '110px', horizontalAlign: 'right', isSortable: true,
-            getDisplayValueCallback: ({ value: v }) => v != null ? v.toLocaleString() : '' },
-        { field: 'budget', title: 'Annual Budget', width: '160px', horizontalAlign: 'right', isSortable: true,
-            getDisplayValueCallback: ({ value: v }) => v != null ? `$${(v / 1_000_000).toFixed(1)}M` : '' },
-        { field: 'location', title: 'Location', width: '160px', isSortable: true },
-        { field: 'founded', title: 'Founded', width: '110px', horizontalAlign: 'center', isSortable: true },
-        { field: 'status', title: 'Status', width: '140px', isSortable: true,
-            getCellClassCallback: ({ value: v }) => v === 'Active' ? null : 'status-warn' }
-    ]
-
-    const grid = document.getElementById('grid')
-    grid.items = orgData
-    grid.columns = orgColumns
-    grid.pathMember = 'path'
-    grid.expandLevel = 2
-    grid.isTreeDataSorted = true
-    grid.treeDoubleClickBehavior = 'toggle'
-    grid.editTrigger = 'navigate'   // cells focusable; arrows nav; Ctrl/⌘+Arrow toggles tree
-    grid.sortMode = 'single'
-    grid.isFilteringEnabled = true
-    grid.isHoverable = true
-    grid.isStriped = true
-
-    grid.getCustomStylesCallback = () => `
-        .status-warn { color: light-dark(#b54708, #fdba74); font-weight: 500; }
-    `
-
-    // Tree context menu — 'expand' / 'collapse' one level, '*-subtree' the row and
-    // everything under it (the selection when the row is in it), '*-all' the whole
-    // tree. The per-row items only show on rows with children.
-    grid.contextMenu = [
-        'expand',
-        'collapse',
-        'expand-subtree',
-        'collapse-subtree',
-        { divider: true },
-        'expand-all',
-        'collapse-all'
-    ]
-
-    const expandedEl = document.getElementById('expanded')
-    const renderExpanded = () => {
-        const paths = [...grid.expandedPaths].sort()
-        expandedEl.textContent = paths.length === 0 ? '(none — all collapsed)' : paths.join(', ')
-    }
-    grid.onExpandedChange = renderExpanded
-    renderExpanded()
-
-    // Controls
-    document.getElementById('editable').addEventListener('change', e => {
-        grid.isEditingEnabled = e.target.checked
-    })
-    document.getElementById('dblToggle').addEventListener('change', e => {
-        grid.treeDoubleClickBehavior = e.target.checked ? 'toggle' : 'none'
-    })
-    document.getElementById('dataSorted').addEventListener('change', e => {
-        grid.isTreeDataSorted = e.target.checked
-    })
-    document.getElementById('depth').addEventListener('change', e => {
-        const v = e.target.value
-        grid.expandLevel = v === '' ? null : parseInt(v, 10)
-        renderExpanded()
-    })
-    document.getElementById('expandAll').addEventListener('click', () => {
-        grid.expandAll()
-        renderExpanded()
-    })
-    document.getElementById('collapseAll').addEventListener('click', () => {
-        grid.collapseAll()
-        renderExpanded()
-    })
-
-    // -----------------------------------------------------------------
-    // Keyboard navigation + heterogeneous tree (only leaves editable)
-    // -----------------------------------------------------------------
-    // Pre-compute the set of paths that are parents of something. A row is a
-    // leaf iff its path is NOT in this set.
-    const navParentPaths = new Set()
-    for (const r of orgData) {
-        const idx = r.path.lastIndexOf('.')
-        if (idx >= 0) navParentPaths.add(r.path.slice(0, idx))
-    }
-    const isLeafRow = ({ row }) => !navParentPaths.has(row.path)
-
-    const navGrid = document.getElementById('navGrid')
-    navGrid.items = orgData
-    navGrid.columns = [
-        { field: 'name', title: 'Organization', width: '300px', isTree: true, isSortable: true },
-        { field: 'headcount', title: 'Headcount', width: '120px', horizontalAlign: 'right',
-            isEditable: true, getIsEditableCallback: isLeafRow, editor: 'number', isSortable: true,
-            getDisplayValueCallback: ({ value: v }) => v != null ? v.toLocaleString() : '' },
-        { field: 'budget', title: 'Annual Budget', width: '160px', horizontalAlign: 'right',
-            isEditable: true, getIsEditableCallback: isLeafRow, editor: 'number', isSortable: true,
-            getDisplayValueCallback: ({ value: v }) => v != null ? `$${(v / 1_000_000).toFixed(1)}M` : '' },
-        { field: 'location', title: 'Location', width: '160px',
-            isEditable: true, getIsEditableCallback: isLeafRow, isSortable: true },
-        { field: 'status', title: 'Status', width: '140px',
-            isEditable: true, getIsEditableCallback: isLeafRow, isSortable: true,
-            getCellClassCallback: ({ value: v }) => v === 'Active' ? null : 'status-warn' }
-    ]
-    navGrid.pathMember = 'path'
-    navGrid.expandLevel = 99       // start fully expanded so all rows are reachable
-    navGrid.isTreeDataSorted = true
-    navGrid.treeDoubleClickBehavior = 'toggle'
-    navGrid.editTrigger = 'navigate'      // enables cell focus + Ctrl/⌘+arrow keys
-    navGrid.isEditingEnabled = true             // grid-level editing on (per-row predicate decides)
-    navGrid.isHoverable = true
-    navGrid.isStriped = true
-
-    navGrid.getCustomStylesCallback = () => `
-        .status-warn { color: light-dark(#b54708, #fdba74); font-weight: 500; }
-    `
-
-    navGrid.contextMenu = [
-        'expand',
-        'collapse',
-        { divider: true },
-        'expand-all',
-        'collapse-all',
-        { divider: true },
-        {
-            id: 'show-data',
-            text: 'Show row data',
-            icon: 'ℹ',
-            onClick: ({ row }) => alert(JSON.stringify(row, null, 2))
-        }
-    ]
-
-    // -----------------------------------------------------------------
-    // Row-level editability via grid.getIsRowEditableCallback
-    // -----------------------------------------------------------------
-    // Grid-level row gate: only "Active" rows are editable. Channel
-    // (Reorganizing) and IT (Frozen) are read-only across every column.
-    // Cleaner than per-column isEditable when the rule is uniform.
-    const rowGateGrid = document.getElementById('rowGateGrid')
-    rowGateGrid.items = orgData
-    rowGateGrid.columns = [
-        { field: 'name', title: 'Organization', width: '300px', isTree: true, isSortable: true },
-        { field: 'headcount', title: 'Headcount', width: '120px', horizontalAlign: 'right',
-            editor: 'number', isSortable: true,
-            getDisplayValueCallback: ({ value: v }) => v != null ? v.toLocaleString() : '' },
-        { field: 'budget', title: 'Annual Budget', width: '160px', horizontalAlign: 'right',
-            editor: 'number', isSortable: true,
-            getDisplayValueCallback: ({ value: v }) => v != null ? `$${(v / 1_000_000).toFixed(1)}M` : '' },
-        { field: 'location', title: 'Location', width: '160px', isSortable: true },
-        { field: 'status', title: 'Status', width: '140px', isSortable: true,
-            getCellClassCallback: ({ value: v }) => v === 'Active' ? null : 'status-warn' }
-    ]
-    rowGateGrid.pathMember = 'path'
-    rowGateGrid.expandLevel = 99
-    rowGateGrid.isTreeDataSorted = true
-    rowGateGrid.treeDoubleClickBehavior = 'toggle'
-    rowGateGrid.editTrigger = 'navigate'
-    rowGateGrid.isEditingEnabled = true
-    rowGateGrid.getIsRowEditableCallback = ({ row }) => row.status === 'Active'
-    rowGateGrid.isHoverable = true
-    rowGateGrid.isStriped = true
-
-    rowGateGrid.getCustomStylesCallback = () => `
-        .status-warn { color: light-dark(#b54708, #fdba74); font-weight: 500; }
-    `
-
-    rowGateGrid.contextMenu = [
-        'expand',
-        'collapse',
-        { divider: true },
-        'expand-all',
-        'collapse-all'
-    ]
-
-    // -----------------------------------------------------------------
-    // Custom sort by grouped aggregate (isTreeDataSorted=true + onDataRequest)
-    // -----------------------------------------------------------------
-    const aggGrid = document.getElementById('aggGrid')
-    const aggColumns = [
-        { field: 'name', title: 'Organization', width: '280px', isTree: true },
-        { field: 'headcount', title: 'Headcount', width: '110px', horizontalAlign: 'right',
-            isSortable: true,
-            getDisplayValueCallback: ({ value: v }) => v != null ? v.toLocaleString() : '' },
-        { field: 'budget', title: 'Annual Budget', width: '160px', horizontalAlign: 'right',
-            isSortable: true,
-            getDisplayValueCallback: ({ value: v }) => v != null ? `$${(v / 1_000_000).toFixed(1)}M` : '' }
-    ]
-
-    // Pre-compute the path → row and parent → children maps once.
-    // Using `.` as the path separator (matches orgData).
-    const aggByPath = new Map(orgData.map(r => [r.path, r]))
-    const aggChildrenOf = new Map()
-    const aggRoots = []
-    for (const r of orgData) {
-        const idx = r.path.lastIndexOf('.')
-        const parent = idx >= 0 ? r.path.slice(0, idx) : null
-        if (parent && aggByPath.has(parent)) {
-            if (!aggChildrenOf.has(parent)) aggChildrenOf.set(parent, [])
-            aggChildrenOf.get(parent).push(r.path)
-        } else {
-            aggRoots.push(r.path)
-        }
-    }
-
-    // Compute aggregate for the given column (sum of self + all descendants),
-    // then walk depth-first sorting siblings by that aggregate.
-    const computeGroupedSort = (column, direction) => {
-        const sign = direction === 'asc' ? 1 : -1
-        const agg = new Map()
-        const compute = (p) => {
-            if (agg.has(p)) return agg.get(p)
-            let sum = aggByPath.get(p)[column] ?? 0
-            for (const kid of aggChildrenOf.get(p) ?? []) sum += compute(kid)
-            agg.set(p, sum)
-            return sum
-        }
-        aggRoots.forEach(compute)
-
-        const result = []
-        const walk = (paths) => {
-            ;[...paths].sort((a, b) => sign * (agg.get(a) - agg.get(b))).forEach(p => {
-                result.push(aggByPath.get(p))
-                walk(aggChildrenOf.get(p) ?? [])
-            })
-        }
-        walk(aggRoots)
-        return result
-    }
-
-    // Own the expanded set so re-supplying items doesn't reset expansion
-    const aggExpanded = orgData.map(r => r.path)
-    aggGrid.expandedPaths = aggExpanded
-
-    aggGrid.items = orgData
-    aggGrid.columns = aggColumns
-    aggGrid.pathMember = 'path'
-    aggGrid.isTreeDataSorted = true
-    aggGrid.sortMode = 'single'
-    aggGrid.isHoverable = true
-    aggGrid.isStriped = true
-
-    // Re-supply pre-sorted items whenever sort changes
-    aggGrid.onDataRequest = ({ sort }) => {
-        if (!sort || sort.length === 0) {
-            aggGrid.items = [...orgData]
-            return
-        }
-        const { column, direction } = sort[0]
-        if (column === 'headcount' || column === 'budget') {
-            aggGrid.items = computeGroupedSort(column, direction)
-        }
-    }
-
-    // -----------------------------------------------------------------
-    // Column Visibility (tree mode)
-    // Same wiring as examples-column-visibility.html, but the grid is in
-    // tree mode so we can see how visibility interacts with the tree column.
-    // -----------------------------------------------------------------
-    const cvGrid = document.getElementById('cvGrid')
-    // Fresh column instances (own isHidden state, separate from other grids)
-    const cvColumns = [
-        { field: 'name', title: 'Organization', width: '280px', isTree: true, isSortable: true },
-        { field: 'headcount', title: 'Headcount', width: '110px', horizontalAlign: 'right', isSortable: true,
-            getDisplayValueCallback: ({ value: v }) => v != null ? v.toLocaleString() : '' },
-        { field: 'budget', title: 'Annual Budget', width: '160px', horizontalAlign: 'right', isSortable: true,
-            getDisplayValueCallback: ({ value: v }) => v != null ? `$${(v / 1_000_000).toFixed(1)}M` : '' },
-        { field: 'location', title: 'Location', width: '160px', isSortable: true },
-        { field: 'founded', title: 'Founded', width: '110px', horizontalAlign: 'center', isSortable: true },
-        { field: 'status', title: 'Status', width: '140px', isSortable: true }
-    ]
-    cvGrid.items = orgData
-    cvGrid.columns = cvColumns
-    cvGrid.pathMember = 'path'
-    cvGrid.expandLevel = 2
-    cvGrid.isTreeDataSorted = true
-    cvGrid.treeDoubleClickBehavior = 'toggle'
-    cvGrid.isHoverable = true
-    cvGrid.isStriped = true
-    cvGrid.headerContextMenu = [
-        'sort-asc',
-        'sort-desc',
-        'clear-sort',
-        { divider: true },
-        'hide-column',
-        'column-visibility'
-    ]
-
-    const cvTogglesEl = document.getElementById('cvToggles')
-    const cvVisibleCountEl = document.getElementById('cvVisibleCount')
-
-    function cvRenderToggles() {
-        // Tree column is always visible in tree mode — render it as locked
-        // (no checkbox, just a label) instead of a togglable item.
-        cvTogglesEl.innerHTML = cvGrid.columns.map(col => {
-            if (col.isTree) {
-                return `
-                    <span class="pill pill--warn" data-field="${col.field}" title="Tree column — always visible in tree mode">
-                        <span aria-hidden="true">🔒</span>
-                        ${col.title} (tree, locked)
-                    </span>
-                `
-            }
-            return `
-                <label class="column-toggle${col.isHidden ? ' muted' : ''}" data-field="${col.field}">
-                    <input type="checkbox" ${col.isHidden ? '' : 'checked'}>
-                    ${col.title}
-                </label>
-            `
-        }).join('')
-        cvTogglesEl.querySelectorAll('.column-toggle').forEach(el => {
-            const field = el.dataset.field
-            const checkbox = el.querySelector('input')
-            if (!checkbox) return  // tree column has no checkbox
-            checkbox.addEventListener('change', () => {
-                const col = cvGrid.columns.find(c => c.field === field)
-                col.isHidden = !checkbox.checked
-                cvGrid.columns = [...cvGrid.columns]
-                cvUpdateState()
-            })
-        })
-    }
-    function cvUpdateState() {
-        const hiddenCount = cvGrid.columns.filter(c => c.isHidden).length
-        const visible = cvGrid.columns.length - hiddenCount
-        cvVisibleCountEl.textContent = `${visible} / ${cvGrid.columns.length} visible`
-        cvRenderToggles()
-    }
-    // No dedicated visibility-changed event — re-sync after any grid click
-    // (catches context-menu actions: Hide Column / Column Visibility submenu)
-    cvGrid.addEventListener('click', () => setTimeout(cvUpdateState, 0))
-
-    document.getElementById('cvShowAll').addEventListener('click', () => {
-        cvGrid.columns.forEach(c => c.isHidden = false)
-        cvGrid.columns = [...cvGrid.columns]
-        cvUpdateState()
-    })
-    document.getElementById('cvHideAll').addEventListener('click', () => {
-        // Tree column stays visible (forced by grid in tree mode); hide the rest.
-        cvGrid.columns.forEach(c => { c.isHidden = !c.isTree })
-        cvGrid.columns = [...cvGrid.columns]
-        cvUpdateState()
-    })
-    cvUpdateState()
-
-    // -----------------------------------------------------------------
-    // Filesystem-style paths (separator auto-detected)
-    // -----------------------------------------------------------------
-    const fileData = [
-        { path: '/src',                   name: 'src',         size: null, kind: 'folder' },
-        { path: '/src/components',        name: 'components',  size: null, kind: 'folder' },
-        { path: '/src/components/Grid',   name: 'Grid',        size: null, kind: 'folder' },
-        { path: '/src/components/Grid/Grid.tsx',  name: 'Grid.tsx',  size: 12_480, kind: 'file' },
-        { path: '/src/components/Grid/Grid.css',  name: 'Grid.css',  size: 3_120,  kind: 'file' },
-        { path: '/src/components/Header.tsx',     name: 'Header.tsx', size: 2_200, kind: 'file' },
-        { path: '/src/index.ts',          name: 'index.ts',    size: 480,  kind: 'file' },
-        { path: '/src/utils',             name: 'utils',       size: null, kind: 'folder' },
-        { path: '/src/utils/format.ts',   name: 'format.ts',   size: 920,  kind: 'file' },
-        { path: '/src/utils/parse.ts',    name: 'parse.ts',    size: 1_640, kind: 'file' },
-        { path: '/tests',                 name: 'tests',       size: null, kind: 'folder' },
-        { path: '/tests/Grid.test.ts',    name: 'Grid.test.ts', size: 4_200, kind: 'file' },
-        { path: '/package.json',          name: 'package.json', size: 1_240, kind: 'file' },
-    ]
-
-    const fileColumns = [
-        { field: 'name', title: 'Name', width: '280px', isTree: true },
-        { field: 'size', title: 'Size', width: '110px', horizontalAlign: 'right',
-            getDisplayValueCallback: ({ value: v }) => v == null ? '' : `${v.toLocaleString()} B` },
-        { field: 'kind', title: 'Kind', width: '120px' }
-    ]
-
-    const files = document.getElementById('files')
-    files.items = fileData
-    files.columns = fileColumns
-    files.pathMember = 'path'
-    files.isTreeDataSorted = true
-    files.expandLevel = 0
-    files.isHoverable = true
-
-    // Font Awesome's stylesheet doesn't reach into the shadow DOM, but the
-    // @font-face is registered globally once the <link> in <head> loads.
-    // Inject the minimal class→content rules we need so .fa-solid icons render
-    // inside the grid.
-    files.getCustomStylesCallback = () => `
-        .fa-solid {
-            font-family: 'Font Awesome 6 Free';
-            font-weight: 900;
-            font-style: normal;
-            display: inline-block;
-        }
-        .fa-folder::before { content: '\\f07b'; }
-        .fa-folder-open::before { content: '\\f07c'; }
-        .fa-file::before { content: '\\f15b'; }
-        .fa-folder, .fa-folder-open { color: light-dark(#e0a800, #f4c430); }
-    `
-
-    // Per-row chevron — folder vs file icon. Cached per (row, expanded), so
-    // this fires at most twice per folder and once per file across re-renders.
-    files.renderChevronCallback = ({ isExpanded, hasChildren }) => {
-        if (!hasChildren) return '<i class="fa-solid fa-file"></i>'
-        return isExpanded
-            ? '<i class="fa-solid fa-folder-open"></i>'
-            : '<i class="fa-solid fa-folder"></i>'
-    }
-</script>
-
-<script type="module">
-    // -----------------------------------------------------------------
-    // TR07 — tree + row inputs as attributes (see the markup)
-    // -----------------------------------------------------------------
-    const attrTree = document.getElementById('attrTree')
-    attrTree.columns = [
-        { field: 'name', title: 'Warehouse', isTree: true, width: '220px' },
-        { field: 'sku', title: 'SKU', width: '110px' },
-        { field: 'stock', title: 'In stock', width: '110px', horizontalAlign: 'right', editor: 'number', isEditable: true }
-    ]
-    attrTree.items = [
-        { sku: 'R-EU', loc: 'EU', name: 'Europe', stock: 0 },
-        { sku: 'C-CZ', loc: 'EU:CZ', name: 'Czechia', stock: 0 },
-        { sku: 'W-PRG', loc: 'EU:CZ:PRG', name: 'Prague', stock: 120 },
-        { sku: 'W-BRN', loc: 'EU:CZ:BRN', name: 'Brno', stock: 45 },
-        { sku: 'C-DE', loc: 'EU:DE', name: 'Germany', stock: 0 },
-        { sku: 'W-MUC', loc: 'EU:DE:MUC', name: 'Munich', stock: 80 },
-        { sku: 'R-NA', loc: 'NA', name: 'North America', stock: 0 },
-        { sku: 'C-US', loc: 'NA:US', name: 'United States', stock: 0 },
-        { sku: 'W-SEA', loc: 'NA:US:SEA', name: 'Seattle', stock: 210 }
-    ]
-
-    const attrState = document.getElementById('attrState')
-    const showAttrs = () => {
-        attrState.textContent = ['id-member', 'path-member', 'tree-path-separator', 'expand-level', 'row-editable']
-            .filter(name => attrTree.hasAttribute(name))
-            .map(name => `${name}="${attrTree.getAttribute(name)}"`)
-            .join(' ')
-    }
-    showAttrs()
-
-    document.getElementById('attrExpand').addEventListener('change', (e) => {
-        if (e.target.value === '') attrTree.removeAttribute('expand-level')
-        else attrTree.setAttribute('expand-level', e.target.value)
-        showAttrs()
-    })
-    document.getElementById('attrRowEditable').addEventListener('change', (e) => {
-        if (e.target.checked) attrTree.setAttribute('row-editable', 'false')
-        else attrTree.removeAttribute('row-editable')   // unset = no row gate: double-click a stock cell to edit
-        showAttrs()
-    })
-    document.getElementById('attrRestock').addEventListener('click', () => {
-        const row = attrTree.getRowById('W-PRG')   // id-member="sku"
-        if (row) attrTree.updateRowById('W-PRG', { stock: row.stock + 10 })
-    })
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples'
+    attachControlsPersistence('tree')
 </script>
