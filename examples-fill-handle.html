@@ -3,11 +3,39 @@
 
     <div class="card">
         <h2>FH01 · Basic Fill Demo</h2>
-        <p>Click a cell to focus it, then drag the small square at the bottom-right corner to copy the value to adjacent cells.</p>
+        <p>Click a cell to focus it, then drag the small square at the bottom-right corner to copy the value to adjacent cells.
+            The fill handle needs <code>enable-editing</code> and <code>edit-trigger="navigate"</code>; every editor type takes a fill.</p>
 
-        <web-grid id="grid" style="max-height: 400px;"></web-grid>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-panel__footer">
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="fh01-log">Clear log</button>
+                    </div>
+                </div>
+            </div>
+            <web-grid id="fh01-grid" show-row-numbers enable-editing edit-trigger="navigate" style="max-height: 400px;"></web-grid>
+            <div class="log-panel" id="fh01-log" data-empty="Drag the fill handle to see the callback data and the row-change events..."
+                data-kmwc-event-log="fh01-grid: row-change"></div>
+            <script type="module" data-kmwc-show>
+                import { appendLogLine } from '@keenmate/web-components-devkit/examples'
+                import { getFillEmployees, fillEmployeeColumns } from './examples-data/fill-handle.js'
 
-        <div id="fillLog" class="log-panel mt-1" data-empty="Drag the fill handle to see the callback data..."></div>
+                const grid = document.getElementById('fh01-grid')
+                const logPanel = document.getElementById('fh01-log')
+                grid.items = getFillEmployees()
+                grid.columns = fillEmployeeColumns
+
+                // Runs before the fill is applied; then row-change fires once per filled cell
+                grid.beforeFillCallback = ({ sourceCell, direction, targetCells }) => {
+                    appendLogLine(logPanel, {
+                        name: 'beforeFillCallback',
+                        detail: { source: sourceCell, direction, targetCellCount: targetCells.length },
+                        variant: 'info',
+                    })
+                }
+            </script>
+        </kmwc-demo>
 
         <div class="note mt-1">
             <div class="note-title">How it works</div>
@@ -25,38 +53,93 @@
         <h2>FH02 · With Cancellation</h2>
         <p>The <code>beforeFillCallback</code> callback can return <code>false</code> to cancel the fill operation. Try filling the "Status" column - it will be blocked.</p>
 
-        <web-grid id="grid2" style="max-height: 300px;"></web-grid>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-panel__footer">
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="fh02-log">Clear log</button>
+                    </div>
+                </div>
+            </div>
+            <web-grid id="fh02-grid" show-row-numbers enable-editing edit-trigger="navigate" style="max-height: 300px;"></web-grid>
+            <div class="log-panel" id="fh02-log" data-empty="Try filling different columns..."></div>
+            <script type="module" data-kmwc-show>
+                import { appendLogLine } from '@keenmate/web-components-devkit/examples'
+                import { getFillEmployees, fillEmployeeColumns } from './examples-data/fill-handle.js'
 
-        <div id="fillLog2" class="log-panel mt-1" data-empty="Try filling different columns..."></div>
+                const grid = document.getElementById('fh02-grid')
+                const logPanel = document.getElementById('fh02-log')
+                grid.items = getFillEmployees()
+                grid.columns = fillEmployeeColumns
 
-        <div class="note mt-1">
-            <div class="note-title">Cancellation Example</div>
-            <div class="code-block" data-language="js"><pre data-kmwc-snippet><code>grid.beforeFillCallback = (detail) => {
-    // Block filling the "status" column
-    if (detail.sourceCell.field === 'status') {
-        alert('Cannot fill the Status column!')
-        return false  // Cancel the fill
-    }
-}</code></pre></div>
-        </div>
+                grid.beforeFillCallback = ({ sourceCell, targetCells }) => {
+                    // Block filling the "status" column
+                    if (sourceCell.field === 'status') {
+                        appendLogLine(logPanel, { name: 'BLOCKED', detail: 'Cannot fill the Status column!', variant: 'danger' })
+                        return false // cancel the fill
+                    }
+                    appendLogLine(logPanel, {
+                        name: 'ALLOWED',
+                        detail: `Filling ${targetCells.length} cells in the "${sourceCell.field}" column`,
+                        variant: 'success',
+                    })
+                }
+            </script>
+        </kmwc-demo>
     </div>
 
     <div class="card">
         <h2>FH03 · Fill Directions</h2>
-        <p>Fill works in all four directions. The direction is determined by the dominant axis of your drag.</p>
+        <p>Fill works in all four directions. The direction is determined by the dominant axis of your drag.
+            <code>fill-direction</code> decides how far: <code>vertical</code> (the default) keeps a fill inside its column,
+            <code>all</code> also fills across columns.</p>
 
-        <div class="grid-2">
-            <div>
-                <h3>Vertical Fill</h3>
-                <p>Drag up or down to fill cells in the same column.</p>
-                <web-grid id="gridVertical" style="max-width: fit-content; max-height: 250px;"></web-grid>
+        <kmwc-demo>
+            <div class="controls">
+                <label title="Horizontal grid — vertical: within the source column only; all: across columns too">horizontal grid <code>fill-direction</code>
+                    <select id="fh03-fill-direction" data-kmwc-attribute="fh03-horizontal:fill-direction">
+                        <option value="">vertical (default)</option>
+                        <option value="all" selected>all</option>
+                    </select>
+                </label>
             </div>
-            <div>
-                <h3>Horizontal Fill</h3>
-                <p>Drag left or right to fill cells in the same row (<code>fillDirection = 'all'</code>).</p>
-                <web-grid id="gridHorizontal" style="max-width: fit-content; max-height: 250px;"></web-grid>
+            <div class="field-row">
+                <div class="field-grow">
+                    <h3>Vertical Fill</h3>
+                    <p>Drag up or down to fill cells in the same column.</p>
+                    <web-grid id="fh03-vertical" enable-editing edit-trigger="navigate" style="max-width: fit-content; max-height: 250px;"></web-grid>
+                </div>
+                <div class="field-grow">
+                    <h3>Horizontal Fill</h3>
+                    <p>Drag left or right to fill cells in the same row.</p>
+                    <web-grid id="fh03-horizontal" enable-editing edit-trigger="navigate" fill-direction="all" style="max-width: fit-content; max-height: 250px;"></web-grid>
+                </div>
             </div>
-        </div>
+            <script type="module" data-kmwc-show>
+                const verticalGrid = document.getElementById('fh03-vertical')
+                verticalGrid.items = Array.from({ length: 8 }, (_, i) => ({
+                    value: i === 0 ? 100 : '',
+                    description: `Row ${i + 1}`,
+                }))
+                verticalGrid.columns = [
+                    { field: 'description', title: 'Row', width: '80px', isEditable: false },
+                    { field: 'value', title: 'Value (drag down)', width: '150px' },
+                ]
+
+                const horizontalGrid = document.getElementById('fh03-horizontal')
+                horizontalGrid.items = [
+                    { label: 'Values', col1: 'Hello', col2: '', col3: '', col4: '' },
+                    { label: 'Numbers', col1: 42, col2: '', col3: '', col4: '' },
+                ]
+                horizontalGrid.columns = [
+                    { field: 'label', title: 'Type', width: '80px', isEditable: false },
+                    { field: 'col1', title: 'A', width: '80px' },
+                    { field: 'col2', title: 'B', width: '80px' },
+                    { field: 'col3', title: 'C', width: '80px' },
+                    { field: 'col4', title: 'D', width: '80px' },
+                ]
+            </script>
+        </kmwc-demo>
     </div>
 
     <div class="card">
@@ -111,222 +194,6 @@
     </div>
 
 <script type="module">
-    // Small modal star picker for the "Rating (custom)" column.
-    // Demonstrates the current renderEditorCallback signature: one context object
-    // with { value, row, rowIndex, field, commit, cancel }.
-    function openStarPicker(context) {
-        const current = Number(context.value) || 0
-
-        const overlay = document.createElement('div')
-        overlay.style.cssText = `
-            position: fixed; inset: 0; background: var(--kmwc-overlay-bg);
-            display: flex; align-items: center; justify-content: center; z-index: 9999;
-        `
-
-        const dialog = document.createElement('div')
-        dialog.className = 'card'
-        dialog.style.cssText = `
-            margin: 0; min-width: 260px;
-            box-shadow: 0 20px 40px var(--kmwc-shadow-color);
-        `
-        dialog.innerHTML = `
-            <h3>Rate this row</h3>
-            <div class="stars" style="display: flex; gap: 4px; font-size: 2rem; cursor: pointer; user-select: none;"></div>
-            <div class="controls mt-1">
-                <button type="button" class="cancel btn-secondary push-end">Cancel</button>
-            </div>
-        `
-
-        const starsEl = dialog.querySelector('.stars')
-        const paint = (n) => {
-            starsEl.innerHTML = ''
-            for (let i = 1; i <= 5; i++) {
-                const s = document.createElement('span')
-                s.textContent = i <= n ? '★' : '☆'
-                s.style.color = i <= n ? 'var(--kmwc-warning-color)' : 'var(--kmwc-border-color-strong)'
-                s.addEventListener('mouseenter', () => paint(i))
-                s.addEventListener('click', () => {
-                    cleanup()
-                    context.commit(i)
-                })
-                starsEl.appendChild(s)
-            }
-        }
-        starsEl.addEventListener('mouseleave', () => paint(current))
-        paint(current)
-
-        const cleanup = () => {
-            document.removeEventListener('keydown', onKey)
-            overlay.remove()
-        }
-        const doCancel = () => {
-            cleanup()
-            context.cancel()
-        }
-        const onKey = (e) => {
-            if (e.key === 'Escape') { e.preventDefault(); doCancel() }
-        }
-        dialog.querySelector('.cancel').addEventListener('click', doCancel)
-        overlay.addEventListener('click', (e) => { if (e.target === overlay) doCancel() })
-        document.addEventListener('keydown', onKey)
-
-        overlay.appendChild(dialog)
-        document.body.appendChild(overlay)
-    }
-
-    // Department options for select/combobox
-    const departmentOptions = [
-        { value: 'Engineering', label: 'Engineering' },
-        { value: 'Marketing', label: 'Marketing' },
-        { value: 'Sales', label: 'Sales' },
-        { value: 'HR', label: 'HR' },
-        { value: 'Finance', label: 'Finance' }
-    ]
-
-    // Status options
-    const statusOptions = [
-        { value: 'Active', label: 'Active' },
-        { value: 'Pending', label: 'Pending' },
-        { value: 'Inactive', label: 'Inactive' }
-    ]
-
-    // Priority options
-    const priorityOptions = [
-        { value: 'low', label: 'Low' },
-        { value: 'medium', label: 'Medium' },
-        { value: 'high', label: 'High' },
-        { value: 'critical', label: 'Critical' }
-    ]
-
-    // Sample data with various field types
-    const sampleData = Array.from({ length: 10 }, (_, i) => ({
-        id: 1000 + i,
-        name: ['Alice', 'Bob', 'Carol', 'David', 'Eve', 'Frank', 'Grace', 'Henry', 'Ivy', 'Jack'][i],
-        salary: 50000 + (i * 5000),
-        startDate: `2024-0${(i % 9) + 1}-${10 + i}`,
-        department: ['Engineering', 'Marketing', 'Sales', 'HR', 'Finance'][i % 5],
-        status: i % 3 === 0 ? 'Active' : 'Pending',
-        priority: ['low', 'medium', 'high', 'critical'][i % 4],
-        rating: (i % 5) + 1
-    }))
-
-    // Columns with all editor types
-    const columns = [
-        { field: 'id', title: 'ID', width: '70px', isEditable: false },
-        { field: 'name', title: 'Name (text)', width: '120px', editor: 'text' },
-        { field: 'salary', title: 'Salary (number)', width: '110px', editor: 'number', getDisplayValueCallback: ({ value: v }) => '$' + v?.toLocaleString() },
-        { field: 'startDate', title: 'Start Date', width: '120px', editor: 'date' },
-        {
-            field: 'department',
-            title: 'Dept (select)',
-            width: '120px',
-            editor: 'select',
-            editorOptions: { options: departmentOptions }
-        },
-        {
-            field: 'status',
-            title: 'Status (combobox)',
-            width: '130px',
-            editor: 'combobox',
-            editorOptions: { options: statusOptions }
-        },
-        {
-            field: 'priority',
-            title: 'Priority (autocomplete)',
-            width: '140px',
-            editor: 'autocomplete',
-            editorOptions: {
-                options: priorityOptions,
-                searchCallback: async ({ term: query }) => {
-                    // Simulate async search
-                    await new Promise(r => setTimeout(r, 100))
-                    return priorityOptions.filter(o =>
-                        o.label.toLowerCase().includes(query.toLowerCase())
-                    )
-                }
-            }
-        },
-        {
-            field: 'rating',
-            title: 'Rating (custom)',
-            width: '120px',
-            editor: 'custom',
-            getDisplayValueCallback: ({ value: v }) => '★'.repeat(v || 0) + '☆'.repeat(5 - (v || 0)),
-            renderEditorCallback: (context) => openStarPicker(context)
-        }
-    ]
-
-    // Grid 1 - Basic fill with all editor types
-    const grid = document.getElementById('grid')
-    grid.items = JSON.parse(JSON.stringify(sampleData))
-    grid.columns = columns
-    grid.isRowNumbersShown = true
-    grid.isEditingEnabled = true
-    grid.editTrigger = 'navigate'  // Required for cell focus
-    grid.isHoverable = true
-
-    grid.beforeFillCallback = (detail) => {
-        const log = document.getElementById('fillLog')
-        log.innerHTML = `<strong>Fill operation:</strong><br>
-            Source: [${detail.sourceCell.rowIndex}, ${detail.sourceCell.colIndex}] "${detail.sourceCell.field}" = ${JSON.stringify(detail.sourceCell.value)}<br>
-            Direction: ${detail.direction}<br>
-            Target cells: ${detail.targetCells.length} cells`
-    }
-
-    grid.onRowChange = (detail) => {
-        console.log('Row changed:', detail.rowIndex, detail.field, detail.newValue)
-    }
-
-    // Grid 2 - With cancellation
-    const grid2 = document.getElementById('grid2')
-    grid2.items = JSON.parse(JSON.stringify(sampleData))
-    grid2.columns = columns
-    grid2.isRowNumbersShown = true
-    grid2.isEditingEnabled = true
-    grid2.editTrigger = 'navigate'
-    grid2.isHoverable = true
-
-    grid2.beforeFillCallback = (detail) => {
-        const log = document.getElementById('fillLog2')
-
-        // Block filling the status column
-        if (detail.sourceCell.field === 'status') {
-            log.innerHTML = `<div class="log-line log-line--err"><strong>BLOCKED:</strong> Cannot fill the Status column!</div>`
-            return false
-        }
-
-        log.innerHTML = `<div class="log-line log-line--ok"><strong>ALLOWED:</strong> Filling ${detail.targetCells.length} cells in "${detail.sourceCell.field}" column</div>`
-    }
-
-    // Grid 3 - Vertical fill demo
-    const gridVertical = document.getElementById('gridVertical')
-    gridVertical.items = Array.from({ length: 8 }, (_, i) => ({
-        value: i === 0 ? 100 : '',
-        description: `Row ${i + 1}`
-    }))
-    gridVertical.columns = [
-        { field: 'description', title: 'Row', width: '80px', isEditable: false },
-        { field: 'value', title: 'Value (drag down)', width: '150px' }
-    ]
-    gridVertical.isEditingEnabled = true
-    gridVertical.editTrigger = 'navigate'
-    gridVertical.isHoverable = true
-
-    // Grid 4 - Horizontal fill demo
-    const gridHorizontal = document.getElementById('gridHorizontal')
-    gridHorizontal.items = [
-        { label: 'Values', col1: 'Hello', col2: '', col3: '', col4: '' },
-        { label: 'Numbers', col1: 42, col2: '', col3: '', col4: '' }
-    ]
-    gridHorizontal.columns = [
-        { field: 'label', title: 'Type', width: '80px', isEditable: false },
-        { field: 'col1', title: 'A', width: '80px' },
-        { field: 'col2', title: 'B', width: '80px' },
-        { field: 'col3', title: 'C', width: '80px' },
-        { field: 'col4', title: 'D', width: '80px' }
-    ]
-    gridHorizontal.isEditingEnabled = true
-    gridHorizontal.editTrigger = 'navigate'
-    gridHorizontal.fillDirection = 'all'  // default 'vertical' keeps a fill inside its column
-    gridHorizontal.isHoverable = true
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples'
+    attachControlsPersistence('fill-handle')
 </script>
