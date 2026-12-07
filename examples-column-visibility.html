@@ -5,35 +5,105 @@
         <h2>CV01 · Interactive Demo</h2>
         <p>Toggle columns with the checkboxes, the <strong>Show All</strong> / <strong>Hide All</strong> buttons, or <strong>right-click any header</strong> to use the context menu (<em>Hide Column</em> or the <em>Column Visibility</em> submenu).</p>
 
-        <div class="controls">
-            <button type="button" id="btnShowAll">Show All</button>
-            <button type="button" id="btnHideAll" class="btn-secondary">Hide All</button>
-            <span class="muted push-end" id="visibleCount"></span>
-        </div>
+        <kmwc-demo>
+            <div class="controls">
+                <button type="button" id="cv01-show-all">Show all</button>
+                <button type="button" id="cv01-hide-all" class="btn-secondary">Hide all</button>
+                <span class="muted push-end" id="cv01-visible-count"></span>
+            </div>
+            <div class="controls" id="cv01-toggles">
+                <label><input type="checkbox" id="cv01-column-id" data-field="id" checked> ID</label>
+                <label><input type="checkbox" id="cv01-column-name" data-field="name" checked> Name</label>
+                <label><input type="checkbox" id="cv01-column-email" data-field="email" checked> Email</label>
+                <label><input type="checkbox" id="cv01-column-department" data-field="department" checked> Department</label>
+                <label><input type="checkbox" id="cv01-column-salary" data-field="salary" checked> Salary</label>
+                <label><input type="checkbox" id="cv01-column-location" data-field="location" checked> Location</label>
+                <label><input type="checkbox" id="cv01-column-phone" data-field="phone" checked> Phone</label>
+            </div>
+            <web-grid id="cv01-grid" show-row-numbers sort-mode="single" style="max-height: 400px;"></web-grid>
+            <p class="mt-1">
+                <strong>Hidden columns:</strong>
+                <span id="cv01-hidden"></span>
+            </p>
+            <script type="module" data-kmwc-show>
+                const grid = document.getElementById('cv01-grid')
+                grid.items = [
+                    { id: 1847, name: 'Alice Johnson', email: 'alice@example.com', department: 'Engineering', salary: 85000, location: 'New York', phone: '555-0101' },
+                    { id: 2391, name: 'Bob Smith', email: 'bob@example.com', department: 'Marketing', salary: 72000, location: 'Los Angeles', phone: '555-0102' },
+                    { id: 1052, name: 'Carol Williams', email: 'carol@example.com', department: 'Engineering', salary: 92000, location: 'New York', phone: '555-0103' },
+                    { id: 3764, name: 'David Brown', email: 'david@example.com', department: 'Sales', salary: 68000, location: 'Chicago', phone: '555-0104' },
+                    { id: 2908, name: 'Eva Martinez', email: 'eva@example.com', department: 'HR', salary: 65000, location: 'Miami', phone: '555-0105' },
+                    { id: 1523, name: 'Frank Lee', email: 'frank@example.com', department: 'Engineering', salary: 88000, location: 'New York', phone: '555-0106' },
+                    { id: 4281, name: 'Grace Kim', email: 'grace@example.com', department: 'Marketing', salary: 75000, location: 'Los Angeles', phone: '555-0107' },
+                    { id: 3156, name: 'Henry Chen', email: 'henry@example.com', department: 'Sales', salary: 71000, location: 'Chicago', phone: '555-0108' },
+                    { id: 1739, name: 'Ivy Wang', email: 'ivy@example.com', department: 'Engineering', salary: 95000, location: 'Seattle', phone: '555-0109' },
+                    { id: 4592, name: 'Jack Davis', email: 'jack@example.com', department: 'HR', salary: 62000, location: 'Miami', phone: '555-0110' },
+                ]
+                grid.columns = [
+                    { field: 'id', title: 'ID', width: '70px', horizontalAlign: 'center' },
+                    { field: 'name', title: 'Name', width: '160px' },
+                    { field: 'email', title: 'Email', width: '200px' },
+                    { field: 'department', title: 'Department', width: '140px' },
+                    { field: 'salary', title: 'Salary', width: '110px', horizontalAlign: 'right', getDisplayValueCallback: ({ value }) => value != null ? `$${value.toLocaleString()}` : '' },
+                    { field: 'location', title: 'Location', width: '130px' },
+                    { field: 'phone', title: 'Phone', width: '120px' },
+                ]
 
-        <div class="controls" id="columnToggles"></div>
+                // The header context menu offers 'hide-column' and the 'column-visibility' submenu
+                grid.headerContextMenu = [
+                    'sort-asc',
+                    'sort-desc',
+                    'clear-sort',
+                    { divider: true },
+                    'hide-column',        // hide this column (right-click target)
+                    'column-visibility',  // submenu with a toggle for each column
+                ]
 
-        <web-grid id="grid" style="max-height: 400px;"></web-grid>
+                // Visibility is the column's isHidden flag; reassign the array to re-render
+                function setHiddenColumns(isColumnHidden) {
+                    grid.columns.forEach((column, index) => column.isHidden = isColumnHidden(column, index))
+                    grid.columns = [...grid.columns]
+                    renderVisibilityState()
+                }
 
-        <p class="mt-1">
-            <strong>Hidden columns:</strong>
-            <span id="hiddenState"></span>
-        </p>
+                // A column is hidden when its toggle is off
+                const toggles = [...document.querySelectorAll('#cv01-toggles input[data-field]')]
+                const isToggledOff = (column) => toggles.some((toggle) => toggle.dataset.field === column.field && !toggle.checked)
+                for (const toggle of toggles) {
+                    toggle.addEventListener('change', () => setHiddenColumns(isToggledOff))
+                }
+                document.getElementById('cv01-show-all').addEventListener('click', () => setHiddenColumns(() => false))
+                // Keep the first column visible so the grid isn't empty
+                document.getElementById('cv01-hide-all').addEventListener('click', () => setHiddenColumns((column, index) => index > 0))
+
+                // The toggles, the count and the hidden list follow the grid's columns
+                function renderVisibilityState() {
+                    const hiddenColumns = grid.columns.filter((column) => column.isHidden)
+                    for (const toggle of toggles) {
+                        toggle.checked = !hiddenColumns.some((column) => column.field === toggle.dataset.field)
+                    }
+                    document.getElementById('cv01-visible-count').textContent =
+                        `${grid.columns.length - hiddenColumns.length} / ${grid.columns.length} visible`
+                    const hiddenList = document.getElementById('cv01-hidden')
+                    if (hiddenColumns.length === 0) {
+                        hiddenList.replaceChildren(Object.assign(document.createElement('em'), { className: 'muted', textContent: 'None' }))
+                    } else {
+                        hiddenList.replaceChildren(...hiddenColumns.map((column) =>
+                            Object.assign(document.createElement('span'), { className: 'pill pill--warn mono', textContent: column.field })))
+                    }
+                }
+
+                // The grid fires no "column visibility changed" event: re-read after any click inside
+                // it, which catches the context menu's Hide Column and Column Visibility entries
+                grid.addEventListener('click', () => setTimeout(renderVisibilityState, 0))
+                renderVisibilityState()
+            </script>
+        </kmwc-demo>
     </div>
 
     <div class="card">
         <h2>CV02 · Header Context Menu</h2>
-        <p>Enable the predefined menu items <code>'column-visibility'</code> and <code>'hide-column'</code>:</p>
-        <div class="code-block" data-kmwc-snippet data-language="js">
-            <pre><code>grid.headerContextMenu = [
-    'sort-asc',
-    'sort-desc',
-    'clear-sort',
-    { divider: true },
-    'hide-column',        // hide this column (right-click target)
-    'column-visibility'   // submenu with a toggle for each column
-]</code></pre>
-        </div>
+        <p>Enable the predefined menu items <code>'column-visibility'</code> and <code>'hide-column'</code> in <code>grid.headerContextMenu</code> — CV01's JS tab shows the array.</p>
         <p class="mt-1">The <code>'column-visibility'</code> submenu is generated dynamically from the current columns and shows a <em>Show all</em> entry plus one toggle per column.</p>
     </div>
 
@@ -86,107 +156,6 @@ grid.columns = [...grid.columns]</code></pre>
     </div>
 
 <script type="module">
-
-    // ---- Sample data ----------------------------------------------------
-    const data = [
-        { id: 1847, name: 'Alice Johnson', email: 'alice@example.com', department: 'Engineering', salary: 85000, location: 'New York', phone: '555-0101' },
-        { id: 2391, name: 'Bob Smith', email: 'bob@example.com', department: 'Marketing', salary: 72000, location: 'Los Angeles', phone: '555-0102' },
-        { id: 1052, name: 'Carol Williams', email: 'carol@example.com', department: 'Engineering', salary: 92000, location: 'New York', phone: '555-0103' },
-        { id: 3764, name: 'David Brown', email: 'david@example.com', department: 'Sales', salary: 68000, location: 'Chicago', phone: '555-0104' },
-        { id: 2908, name: 'Eva Martinez', email: 'eva@example.com', department: 'HR', salary: 65000, location: 'Miami', phone: '555-0105' },
-        { id: 1523, name: 'Frank Lee', email: 'frank@example.com', department: 'Engineering', salary: 88000, location: 'New York', phone: '555-0106' },
-        { id: 4281, name: 'Grace Kim', email: 'grace@example.com', department: 'Marketing', salary: 75000, location: 'Los Angeles', phone: '555-0107' },
-        { id: 3156, name: 'Henry Chen', email: 'henry@example.com', department: 'Sales', salary: 71000, location: 'Chicago', phone: '555-0108' },
-        { id: 1739, name: 'Ivy Wang', email: 'ivy@example.com', department: 'Engineering', salary: 95000, location: 'Seattle', phone: '555-0109' },
-        { id: 4592, name: 'Jack Davis', email: 'jack@example.com', department: 'HR', salary: 62000, location: 'Miami', phone: '555-0110' }
-    ]
-
-    const columns = [
-        { field: 'id', title: 'ID', width: '70px', horizontalAlign: 'center' },
-        { field: 'name', title: 'Name', width: '160px' },
-        { field: 'email', title: 'Email', width: '200px' },
-        { field: 'department', title: 'Department', width: '140px' },
-        { field: 'salary', title: 'Salary', width: '110px', horizontalAlign: 'right', getDisplayValueCallback: ({ value: v }) => v != null ? `$${v.toLocaleString()}` : '' },
-        { field: 'location', title: 'Location', width: '130px' },
-        { field: 'phone', title: 'Phone', width: '120px' }
-    ]
-
-    // ---- Grid setup -----------------------------------------------------
-    const grid = document.getElementById('grid')
-    grid.items = data
-    grid.columns = columns
-    grid.isStriped = true
-    grid.isHoverable = true
-    grid.isRowNumbersShown = true
-    grid.sortMode = 'single'
-
-    // Enable header context menu entries for visibility control
-    grid.headerContextMenu = [
-        'sort-asc',
-        'sort-desc',
-        'clear-sort',
-        { divider: true },
-        'hide-column',
-        'column-visibility'
-    ]
-
-    // ---- External UI ----------------------------------------------------
-    const togglesEl = document.getElementById('columnToggles')
-    const hiddenStateEl = document.getElementById('hiddenState')
-    const visibleCountEl = document.getElementById('visibleCount')
-
-    function renderToggles() {
-        togglesEl.innerHTML = grid.columns.map(col => `
-            <label class="column-toggle" data-field="${col.field}">
-                <input type="checkbox" ${col.isHidden ? '' : 'checked'}>
-                ${col.title}
-            </label>
-        `).join('')
-
-        togglesEl.querySelectorAll('.column-toggle').forEach(el => {
-            const field = el.dataset.field
-            const checkbox = el.querySelector('input')
-            checkbox.addEventListener('change', () => {
-                const col = grid.columns.find(c => c.field === field)
-                col.isHidden = !checkbox.checked
-                grid.columns = [...grid.columns]
-            })
-        })
-    }
-
-    function renderHiddenState() {
-        const hidden = grid.columns.filter(c => c.isHidden)
-        const visible = grid.columns.length - hidden.length
-        visibleCountEl.textContent = `${visible} / ${grid.columns.length} visible`
-        if (hidden.length === 0) {
-            hiddenStateEl.innerHTML = '<em class="muted">None</em>'
-        } else {
-            hiddenStateEl.innerHTML = hidden.map(c =>
-                `<span class="pill pill--warn mono">${c.field}</span>`
-            ).join(' ')
-        }
-    }
-
-    function refresh() {
-        renderToggles()
-        renderHiddenState()
-    }
-
-    // The grid has no dedicated "column visibility changed" event, so sync
-    // the external UI after any click inside the grid — this catches
-    // context menu actions (Hide Column, Column Visibility toggles).
-    grid.addEventListener('click', () => setTimeout(refresh, 0))
-
-    document.getElementById('btnShowAll').addEventListener('click', () => {
-        grid.columns.forEach(c => c.isHidden = false)
-        grid.columns = [...grid.columns]
-    })
-
-    document.getElementById('btnHideAll').addEventListener('click', () => {
-        // Keep at least one column visible so the grid isn't empty
-        grid.columns.forEach((c, i) => c.isHidden = i > 0)
-        grid.columns = [...grid.columns]
-    })
-
-    refresh()
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples'
+    attachControlsPersistence('column-visibility')
 </script>
