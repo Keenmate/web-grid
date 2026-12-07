@@ -10,13 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 A major: the callback, event and item API below is breaking, so
 `^1.x` consumers (web-grid-showcase `^1.0.0`) must not auto-pull it.
 
-### Internal — core value lists + `isLabels` (core `^1.1.0`, WIP → `^1.1.1`) (2026-12-07)
+### Internal — core value lists + `isLabels` (core `^1.1.1`) (2026-12-07)
 - `@keenmate/web-components-core` → `^1.1.0`. `open-trigger` takes its values from core's `OPEN_TRIGGERS` (the local
   copy is gone); the public `OpenTrigger` type is core's, re-exported under the same name with the same values.
 - The `labels` row validates with core `/locale` `isLabels`: a non-string value (`labels='{"x":5}'`) is refused (warn,
   keep the previous value); a key set to `undefined` stays accepted.
-- Needs core `^1.1.1` (`isLabels` accepting `undefined`, the CEM reading core value lists — `open-trigger` stays a
-  `'focus' | 'typing' | 'manual'` union); tested against the unreleased 1.1.1 build, the bump follows when it's on npm.
+- Core `^1.1.1` (`isLabels` accepting `undefined`, the CEM reading core value lists — `open-trigger` stays a
+  `'focus' | 'typing' | 'manual'` union) — done, bumped from npm.
 
 ### Fixed — the dragged header's reorder outline follows the grid's focus tokens (2026-12-02)
 - The column-reorder outline read `--base-outline-width` directly; it now reads `--wg-focus-border-width` /
