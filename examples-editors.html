@@ -3,16 +3,130 @@
 
     <div class="card">
         <h2>ED01 · Interactive Demo</h2>
-        <p>Try these features:</p>
+        <p>Try these features (the grid has <code>enable-editing</code> and <code>edit-trigger="navigate"</code>):</p>
         <ul>
             <li><strong>Custom Editor (Notes column):</strong> Press F2, Space, or double-click to open a dialog</li>
             <li><strong>Context Menu:</strong> Right-click any cell to see the context menu</li>
         </ul>
 
-        <web-grid id="grid" style="max-height: 350px;"></web-grid>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-panel__footer">
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="ed01-log">Clear log</button>
+                    </div>
+                </div>
+            </div>
+            <web-grid id="ed01-grid" enable-editing edit-trigger="navigate" style="max-height: 350px;"></web-grid>
+            <div class="log-panel" id="ed01-log" data-empty="Right-click cells or edit the Notes column"></div>
+            <script type="module" data-kmwc-show>
+                import { appendLogLine } from '@keenmate/web-components-devkit/examples'
 
-        <p class="mt-1"><strong>Event Log:</strong></p>
-        <div id="eventLog" class="log-panel"></div>
+                const grid = document.getElementById('ed01-grid')
+                const log = document.getElementById('ed01-log')
+                const logEvent = (name, detail, variant = 'success') => appendLogLine(log, { name, detail, variant })
+
+                const departmentOptions = ['Engineering', 'Marketing', 'Sales', 'HR'].map(value => ({ value, label: value }))
+                const statusOptions = ['Active', 'Inactive', 'On Leave'].map(value => ({ value, label: value }))
+
+                grid.items = [
+                    { id: 1, name: 'Alice Johnson', department: 'Engineering', status: 'Active', notes: 'Team lead', protected: false },
+                    { id: 2, name: 'Bob Smith', department: 'Marketing', status: 'Active', notes: 'Remote worker', protected: false },
+                    { id: 3, name: 'Carol Williams', department: 'Engineering', status: 'Active', notes: '', protected: false },
+                    { id: 4, name: 'David Brown', department: 'Sales', status: 'Active', notes: 'New hire', protected: false },
+                    { id: 5, name: 'Eva Martinez', department: 'HR', status: 'On Leave', notes: 'Back in March', protected: true },
+                    { id: 6, name: 'Frank Lee', department: 'Engineering', status: 'Active', notes: '', protected: false },
+                ]
+
+                grid.columns = [
+                    { field: 'id', title: 'ID', width: '50px', isEditable: false },
+                    { field: 'name', title: 'Name', width: '150px', editor: 'text' },
+                    { field: 'department', title: 'Department', width: '130px', editor: 'select', editorOptions: { options: departmentOptions } },
+                    { field: 'status', title: 'Status', width: '100px', editor: 'select', editorOptions: { options: statusOptions } },
+                    {
+                        field: 'notes',
+                        title: 'Notes (custom)',
+                        width: '150px',
+                        editor: 'custom',
+                        renderEditorCallback: (context) => {
+                            logEvent('Custom Editor', `opened for ${context.field} (row ${context.rowIndex + 1})`)
+                            const newValue = prompt('Edit notes:', context.value || '')
+                            if (newValue !== null) {
+                                logEvent('Commit', `"${newValue}" saved to ${context.field}`)
+                                context.commit(newValue)
+                            } else {
+                                logEvent('Cancel', `edit cancelled for ${context.field}`)
+                                context.cancel()
+                            }
+                        },
+                    },
+                    {
+                        field: 'protected',
+                        title: 'Protected',
+                        width: '80px',
+                        horizontalAlign: 'center',
+                        editor: 'checkbox',
+                        getDisplayValueCallback: ({ value }) => value ? '✅' : '❌',
+                    },
+                ]
+
+                grid.contextMenu = [
+                    {
+                        id: 'copy',
+                        text: 'Copy value',
+                        icon: '📋',
+                        onClick: (ctx) => {
+                            navigator.clipboard.writeText(String(ctx.value || ''))
+                            logEvent('Copy', `"${ctx.value}" copied to clipboard`)
+                        },
+                    },
+                    {
+                        id: 'edit',
+                        getTextCallback: (ctx) => `Edit ${ctx.column.field}`,
+                        icon: '✏️',
+                        onClick: (ctx) => logEvent('Edit', `requested for ${ctx.column.field} = "${ctx.value}"`),
+                    },
+                    { divider: true },
+                    {
+                        id: 'view-row',
+                        text: 'View row details',
+                        onClick: (ctx) => {
+                            logEvent('View', `row ${ctx.rowIndex + 1} details`)
+                            alert(JSON.stringify(ctx.row, null, 2))
+                        },
+                    },
+                    {
+                        id: 'toggle-protection',
+                        getTextCallback: (ctx) => ctx.row.protected ? 'Unprotect row' : 'Protect row',
+                        getIconCallback: (ctx) => ctx.row.protected ? '🔓' : '🔒',
+                        onClick: (ctx) => {
+                            ctx.row.protected = !ctx.row.protected
+                            grid.items = [...grid.items] // a new array re-renders
+                            logEvent('Toggle', `row ${ctx.rowIndex + 1} protection: ${ctx.row.protected}`)
+                        },
+                    },
+                    { divider: true },
+                    {
+                        id: 'delete',
+                        text: 'Delete row',
+                        icon: '🗑️',
+                        isDanger: true,
+                        getIsDisabledCallback: (ctx) => ctx.row.protected,
+                        onClick: (ctx) => {
+                            if (confirm(`Delete ${ctx.row.name}?`)) {
+                                grid.items = grid.items.filter(item => item.id !== ctx.row.id)
+                                logEvent('Delete', `row ${ctx.rowIndex + 1} (${ctx.row.name}) deleted`)
+                            }
+                        },
+                    },
+                ]
+
+                // Runs before the context menu opens (return false to suppress it, or an entries array to replace it)
+                grid.beforeContextMenuOpenCallback = (ctx) => {
+                    logEvent('Context Menu', `opened at row ${ctx.rowIndex + 1}, column "${ctx.column.field}"`, 'info')
+                }
+            </script>
+        </kmwc-demo>
     </div>
 
     <div class="grid-2">
@@ -115,150 +229,3 @@
             </div>
         </div>
     </div>
-
-<script type="module">
-    import { appendLogLine } from '@keenmate/web-components-devkit/examples'
-
-    const sampleData = [
-        { id: 1, name: 'Alice Johnson', department: 'Engineering', status: 'Active', notes: 'Team lead', protected: false },
-        { id: 2, name: 'Bob Smith', department: 'Marketing', status: 'Active', notes: 'Remote worker', protected: false },
-        { id: 3, name: 'Carol Williams', department: 'Engineering', status: 'Active', notes: '', protected: false },
-        { id: 4, name: 'David Brown', department: 'Sales', status: 'Active', notes: 'New hire', protected: false },
-        { id: 5, name: 'Eva Martinez', department: 'HR', status: 'On Leave', notes: 'Back in March', protected: true },
-        { id: 6, name: 'Frank Lee', department: 'Engineering', status: 'Active', notes: '', protected: false },
-    ]
-
-    const departmentOptions = [
-        { value: 'Engineering', label: 'Engineering' },
-        { value: 'Marketing', label: 'Marketing' },
-        { value: 'Sales', label: 'Sales' },
-        { value: 'HR', label: 'HR' },
-    ]
-
-    const statusOptions = [
-        { value: 'Active', label: 'Active' },
-        { value: 'Inactive', label: 'Inactive' },
-        { value: 'On Leave', label: 'On Leave' },
-    ]
-
-    // Event logging helper
-    const eventLog = document.getElementById('eventLog')
-    function logEvent(action, details, variant = 'success') {
-        appendLogLine(eventLog, { name: action, detail: details, variant })
-        // Keep only last 20 events
-        while (eventLog.children.length > 20) {
-            eventLog.removeChild(eventLog.firstChild)
-        }
-    }
-    logEvent('Ready', 'Right-click cells or edit the Notes column', 'info')
-
-    const columns = [
-        { field: 'id', title: 'ID', width: '50px', isEditable: false },
-        { field: 'name', title: 'Name', width: '150px', editor: 'text' },
-        {
-            field: 'department',
-            title: 'Department',
-            width: '130px',
-            editor: 'select',
-            editorOptions: { options: departmentOptions }
-        },
-        {
-            field: 'status',
-            title: 'Status',
-            width: '100px',
-            editor: 'select',
-            editorOptions: { options: statusOptions }
-        },
-        {
-            field: 'notes',
-            title: 'Notes (custom)',
-            width: '150px',
-            editor: 'custom',
-            renderEditorCallback: (context) => {
-                logEvent('Custom Editor', `opened for ${context.field} (row ${context.rowIndex + 1})`)
-
-                const newValue = prompt('Edit notes:', context.value || '')
-                if (newValue !== null) {
-                    logEvent('Commit', `"${newValue}" saved to ${context.field}`)
-                    context.commit(newValue)
-                } else {
-                    logEvent('Cancel', `edit cancelled for ${context.field}`)
-                    context.cancel()
-                }
-            }
-        },
-        {
-            field: 'protected',
-            title: 'Protected',
-            width: '80px',
-            horizontalAlign: 'center',
-            editor: 'checkbox',
-            getDisplayValueCallback: ({ value: val }) => val ? '✅' : '❌'
-        }
-    ]
-
-    const grid = document.getElementById('grid')
-    grid.items = sampleData
-    grid.columns = columns
-    grid.isEditingEnabled = true
-    grid.editTrigger = 'navigate'
-
-    // Context menu items
-    grid.contextMenu = [
-        {
-            id: 'copy',
-            text: 'Copy value',
-            icon: '📋',
-            onClick: (ctx) => {
-                navigator.clipboard.writeText(String(ctx.value || ''))
-                logEvent('Copy', `"${ctx.value}" copied to clipboard`)
-            }
-        },
-        {
-            id: 'edit',
-            getTextCallback: (ctx) => `Edit ${ctx.column.field}`,
-            icon: '✏️',
-            onClick: (ctx) => {
-                logEvent('Edit', `requested for ${ctx.column.field} = "${ctx.value}"`)
-            }
-        },
-        { divider: true },
-        {
-            id: 'view-row',
-            text: 'View row details',
-            onClick: (ctx) => {
-                logEvent('View', `row ${ctx.rowIndex + 1} details`)
-                alert(JSON.stringify(ctx.row, null, 2))
-            }
-        },
-        {
-            id: 'toggle-protection',
-            getTextCallback: (ctx) => ctx.row.protected ? 'Unprotect row' : 'Protect row',
-            getIconCallback: (ctx) => ctx.row.protected ? '🔓' : '🔒',
-            onClick: (ctx) => {
-                ctx.row.protected = !ctx.row.protected
-                grid.items = [...grid.items] // Trigger re-render
-                logEvent('Toggle', `row ${ctx.rowIndex + 1} protection: ${ctx.row.protected}`)
-            }
-        },
-        { divider: true },
-        {
-            id: 'delete',
-            text: 'Delete row',
-            icon: '🗑️',
-            isDanger: true,
-            getIsDisabledCallback: (ctx) => ctx.row.protected,
-            onClick: (ctx) => {
-                if (confirm(`Delete ${ctx.row.name}?`)) {
-                    grid.items = grid.items.filter(item => item.id !== ctx.row.id)
-                    logEvent('Delete', `row ${ctx.rowIndex + 1} (${ctx.row.name}) deleted`)
-                }
-            }
-        }
-    ]
-
-    // Runs before the context menu opens (return false to suppress it, or an entries array to replace it)
-    grid.beforeContextMenuOpenCallback = (ctx) => {
-        logEvent('Context Menu', `opened at row ${ctx.rowIndex + 1}, column "${ctx.column.field}"`)
-    }
-</script>
