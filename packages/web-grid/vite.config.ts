@@ -18,7 +18,7 @@ export default defineConfig({
 		// Don't clean dist folder - preserve TypeScript declarations from tsc
 		emptyOutDir: false,
 		lib: {
-			entry: resolve(__dirname, 'src/index.ts'),
+			entry: resolve(import.meta.dirname, 'src/index.ts'),
 			name: 'WebGrid',
 			formats: ['es', 'umd'],
 			fileName: (format) => `web-grid.${format === 'es' ? 'js' : 'umd.js'}`

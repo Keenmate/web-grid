@@ -29,8 +29,8 @@ export default defineComponentConfig({
       alias: {
         // Pages and e2e fixtures import the package by name; serve its TS source
         // (hot reload) instead of the built dist/.
-        '@keenmate/web-grid/css': resolve(__dirname, 'packages/web-grid/src/css/main.css'),
-        '@keenmate/web-grid': resolve(__dirname, 'packages/web-grid/src/index.ts'),
+        '@keenmate/web-grid/css': resolve(import.meta.dirname, 'packages/web-grid/src/css/main.css'),
+        '@keenmate/web-grid': resolve(import.meta.dirname, 'packages/web-grid/src/index.ts'),
       },
     },
     // Dev dep-scan only the real pages and the e2e fixtures — not test-results/ etc.
