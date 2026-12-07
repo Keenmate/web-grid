@@ -3,32 +3,60 @@
 
     <div class="card">
         <h2>ET01 · Edit Trigger: Click</h2>
-        <p>Single click on a cell to start editing. Click another cell to immediately switch to editing that cell.</p>
+        <p>Single click on a cell to start editing. Click another cell to immediately switch to editing that cell.
+            Switch <code>edit-trigger</code> and <code>edit-start-selection</code> to compare the modes.</p>
 
-        <div class="controls">
-            <label>
-                Edit Trigger:
-                <select id="editTrigger">
-                    <option value="click">click</option>
-                    <option value="dblclick">dblclick</option>
-                    <option value="navigate">navigate</option>
-                </select>
-            </label>
-            <label>
-                Edit Start Selection:
-                <select id="editStartSelection">
-                    <option value="mouse-position">mousePosition (default)</option>
-                    <option value="select-all">selectAll</option>
-                    <option value="cursor-at-end">cursorAtEnd</option>
-                    <option value="cursor-at-start">cursorAtStart</option>
-                </select>
-            </label>
-            <label>
-                <input type="checkbox" id="gridEditable" checked> grid.isEditingEnabled
-            </label>
-        </div>
+        <kmwc-demo>
+            <div class="controls">
+                <label title="How a cell enters edit mode"><code>edit-trigger</code>
+                    <select id="et01-edit-trigger" data-kmwc-attribute="et01-grid:edit-trigger">
+                        <option value="click" selected>click</option>
+                        <option value="">dblclick (default)</option>
+                        <option value="navigate">navigate</option>
+                    </select>
+                </label>
+                <label title="Where the caret goes when an editor opens"><code>edit-start-selection</code>
+                    <select id="et01-edit-start-selection" data-kmwc-attribute="et01-grid:edit-start-selection">
+                        <option value="">mouse-position (default)</option>
+                        <option value="select-all">select-all</option>
+                        <option value="cursor-at-end">cursor-at-end</option>
+                        <option value="cursor-at-start">cursor-at-start</option>
+                    </select>
+                </label>
+                <label title="Grid-level switch: every column is editable unless column.isEditable = false"><input type="checkbox" id="et01-enable-editing" checked
+                    data-kmwc-attribute="et01-grid:enable-editing"> <code>enable-editing</code></label>
+            </div>
+            <web-grid id="et01-grid" enable-editing edit-trigger="click" style="max-height: 400px;"></web-grid>
+            <script type="module" data-kmwc-show>
+                import { employees, statusOptions, departmentOptions, countryOptions } from './examples-data/edit-trigger.js'
 
-        <web-grid id="grid" style="max-height: 400px;"></web-grid>
+                const grid = document.getElementById('et01-grid')
+                grid.items = employees
+                // No isEditable: true on the columns — they inherit enable-editing
+                grid.columns = [
+                    { field: 'id', title: 'ID', width: '60px', isEditable: false },
+                    { field: 'name', title: 'Name', width: '150px', editor: 'text' },
+                    {
+                        field: 'status', title: 'Status (select)', width: '120px', editor: 'select',
+                        editorOptions: { options: statusOptions, valueMember: 'value', displayMember: 'label' },
+                    },
+                    {
+                        field: 'department', title: 'Dept (combobox)', width: '140px', editor: 'combobox',
+                        editorOptions: { options: departmentOptions, valueMember: 'value', displayMember: 'label' },
+                    },
+                    {
+                        field: 'country', title: 'Country (autocomplete)', width: '160px', editor: 'autocomplete',
+                        editorOptions: { initialOptions: countryOptions, valueMember: 'value', displayMember: 'label', editStartSelection: 'select-all' },
+                    },
+                    { field: 'startDate', title: 'Start Date', width: '130px', editor: 'date' },
+                    { field: 'isActive', title: 'Active', width: '80px', horizontalAlign: 'center', editor: 'checkbox' },
+                    {
+                        field: 'salary', title: 'Salary', width: '100px', horizontalAlign: 'right', editor: 'number',
+                        getDisplayValueCallback: ({ value }) => value != null ? `$${value.toLocaleString()}` : '',
+                    },
+                ]
+            </script>
+        </kmwc-demo>
 
         <div class="note mt-1">
             <div class="note-title">Test Scenarios</div>
@@ -39,58 +67,153 @@
             </ul>
             <div class="note-title mt-1">Edit Start Selection</div>
             <ul>
-                <li><strong>mousePosition:</strong> Cursor placed where you clicked (default)</li>
-                <li><strong>selectAll:</strong> All text selected</li>
-                <li><strong>cursorAtEnd:</strong> Cursor at end of text</li>
-                <li><strong>cursorAtStart:</strong> Cursor at beginning of text</li>
+                <li><strong>mouse-position:</strong> Cursor placed where you clicked (default)</li>
+                <li><strong>select-all:</strong> All text selected</li>
+                <li><strong>cursor-at-end:</strong> Cursor at end of text</li>
+                <li><strong>cursor-at-start:</strong> Cursor at beginning of text</li>
             </ul>
         </div>
     </div>
 
     <div class="card">
         <h2>ET02 · Empty Row (Inline Data Entry) <span class="pill pill--warn">Experimental</span></h2>
-        <p>Add new rows directly in the grid using an empty row. <strong>Requires navigate mode</strong> (<code>editTrigger: 'navigate'</code>).</p>
+        <p>Add new rows directly in the grid using an empty row (<code>enable-new-row</code>, <code>new-row-position</code>).
+            <strong>Requires navigate mode</strong> (<code>edit-trigger="navigate"</code>).</p>
         <div class="note warning">⚠️ This feature is experimental — API may change in future releases.</div>
 
-        <div class="controls">
-            <label>
-                Position:
-                <select id="emptyRowPosition">
-                    <option value="bottom" selected>bottom</option>
-                    <option value="top">top</option>
-                </select>
-            </label>
-            <label>
-                <input type="checkbox" id="emptyRowEnabled" checked> isNewRowEnabled
-            </label>
-        </div>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-row">
+                    <fieldset class="control-group">
+                        <legend>Empty row</legend>
+                        <label><input type="checkbox" id="et02-enable-new-row" checked
+                            data-kmwc-attribute="et02-grid:enable-new-row"> <code>enable-new-row</code></label>
+                        <label><code>new-row-position</code>
+                            <select id="et02-new-row-position" data-kmwc-attribute="et02-grid:new-row-position">
+                                <option value="" selected>bottom (default)</option>
+                                <option value="top">top</option>
+                            </select>
+                        </label>
+                    </fieldset>
+                </div>
+                <div class="control-panel__footer">
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="et02-log">Clear log</button>
+                    </div>
+                </div>
+            </div>
+            <div class="controls">
+                <button type="button" id="et02-copy-by-position" class="btn-secondary">Copy Test Data (by position)</button>
+                <button type="button" id="et02-copy-with-headers" class="btn-secondary">Copy Test Data (with headers)</button>
+                <button type="button" id="et02-save">💾 Save to "Database"</button>
+            </div>
+            <web-grid id="et02-grid" show-row-numbers enable-editing edit-trigger="navigate" enable-new-row style="max-height: 300px;"></web-grid>
+            <div class="output">
+                <div class="output-label">Status:</div>
+                <div>
+                    <span id="et02-saved" class="pill pill--ok">0 saved</span>
+                    <span id="et02-unsaved" class="pill pill--warn">0 unsaved</span>
+                    <span id="et02-invalid" class="pill pill--err">0 invalid</span>
+                </div>
+                <div id="et02-database" class="mono muted"></div>
+            </div>
+            <div class="log-panel" id="et02-log" data-empty="Copy the test data, paste it into the empty row, then Save..."
+                data-kmwc-event-log="et02-grid: cell-paste"></div>
+            <script type="module" data-kmwc-show>
+                import { appendLogLine } from '@keenmate/web-components-devkit/examples'
+                import { getEmptyRowEmployees, testDataByPosition, testDataWithHeaders, fakeDatabase, fakeApi } from './examples-data/edit-trigger.js'
 
-        <div class="controls">
-            <button type="button" id="copyTestDataPositional" class="btn-secondary">
-                Copy Test Data (by position)
-            </button>
-            <button type="button" id="copyTestDataHeaders" class="btn-secondary">
-                Copy Test Data (with headers)
-            </button>
-            <span id="copyStatus" class="muted" role="status"></span>
-        </div>
+                const grid = document.getElementById('et02-grid')
+                const logPanel = document.getElementById('et02-log')
+                const log = (name, detail, variant) => appendLogLine(logPanel, { name, detail, variant })
 
-        <div class="controls">
-            <button type="button" id="saveButton">
-                💾 Save to "Database"
-            </button>
-            <span id="saveStatus" role="status"></span>
-        </div>
+                grid.items = getEmptyRowEmployees()
+                grid.columns = [
+                    { field: 'id', title: 'ID', width: '70px', isEditable: false },
+                    {
+                        field: 'name', title: 'Name', width: '150px', editor: 'text',
+                        validateCallback: ({ value }) => !value || value.trim() === ''
+                            ? { valid: false, error: 'Name is required' }
+                            : { valid: true },
+                    },
+                    { field: 'email', title: 'Email', width: '180px', editor: 'text' },
+                    {
+                        field: 'salary', title: 'Salary', width: '100px', horizontalAlign: 'right', editor: 'number',
+                        getDisplayValueCallback: ({ value }) => value != null ? `$${value}K` : '',
+                        validateCallback: ({ value }) => {
+                            if (value == null || value === '') return { valid: false, error: 'Salary is required' }
+                            if (value >= 300) return { valid: false, error: 'Salary must be less than 300' }
+                            return { valid: true }
+                        },
+                    },
+                ]
+                // A new row gets a temporary id; the "database" assigns the real one on save
+                let newRowCount = 0
+                grid.createEmptyRowCallback = () => ({ id: `new-${++newRowCount}`, name: '', email: '', salary: null })
 
-        <div id="statusPanel" class="output">
-            <strong>Status:</strong>
-            <span id="statusSaved" class="pill pill--ok">0 saved</span>
-            <span id="statusUnsaved" class="pill pill--warn">0 unsaved</span>
-            <span id="statusInvalid" class="pill pill--err">0 invalid</span>
-            <div id="dbContents" class="mono muted"></div>
-        </div>
+                const isUnsaved = (row) => typeof row.id !== 'number'
 
-        <web-grid id="gridEmptyRow" style="max-height: 300px;"></web-grid>
+                // The status pills: derived from the items and the invalid cells
+                function showStatus() {
+                    const items = grid.items
+                    const rowsWithErrors = new Set(grid.invalidCells.map((cell) => cell.rowIndex))
+                    document.getElementById('et02-saved').textContent = `${items.filter((row) => !isUnsaved(row)).length} saved`
+                    document.getElementById('et02-unsaved').textContent = `${items.filter(isUnsaved).length} unsaved`
+                    document.getElementById('et02-invalid').textContent = `${rowsWithErrors.size} with errors`
+                    document.getElementById('et02-database').textContent =
+                        `Database: ${fakeDatabase.rows.map((row) => `#${row.id} ${row.name}`).join(', ') || '(empty)'}`
+                }
+                grid.addEventListener('row-change', showStatus)
+                grid.addEventListener('cell-paste', showStatus)
+                customElements.whenDefined('web-grid').then(() => setTimeout(showStatus))
+
+                // Test data to the clipboard, as TSV
+                document.getElementById('et02-copy-by-position').addEventListener('click', async () => {
+                    await navigator.clipboard.writeText(testDataByPosition)
+                    log('copied', 'Click the NAME cell in the empty row, then Ctrl/⌘+V', 'info')
+                })
+                document.getElementById('et02-copy-with-headers').addEventListener('click', async () => {
+                    await navigator.clipboard.writeText(testDataWithHeaders)
+                    log('copied', 'Click any cell in the empty row, then Ctrl/⌘+V', 'info')
+                })
+
+                // Save the unsaved rows, one request each
+                const saveButton = document.getElementById('et02-save')
+                saveButton.addEventListener('click', async () => {
+                    const items = grid.items
+                    const unsavedRows = items.filter(isUnsaved)
+                    if (unsavedRows.length === 0) {
+                        log('save', 'Nothing to save')
+                        return
+                    }
+                    if (grid.invalidCells.length > 0) {
+                        log('save', `Cannot save: ${grid.invalidCells.length} cell(s) have validation errors`, 'danger')
+                        return
+                    }
+
+                    saveButton.disabled = true
+                    saveButton.textContent = '⏳ Saving...'
+                    let savedCount = 0
+                    let failedCount = 0
+                    for (const row of unsavedRows) {
+                        try {
+                            row.id = (await fakeApi.saveRow(row)).id
+                            savedCount++
+                        } catch (error) {
+                            log('save', error.message, 'danger')
+                            failedCount++
+                        }
+                    }
+                    grid.items = [...items] // show the assigned ids
+                    saveButton.disabled = false
+                    saveButton.textContent = '💾 Save to "Database"'
+
+                    log('save', failedCount > 0 ? `Saved ${savedCount}, failed ${failedCount}` : `✓ Saved ${savedCount} row(s)`,
+                        failedCount > 0 ? 'warning' : 'success')
+                    showStatus()
+                })
+            </script>
+        </kmwc-demo>
 
         <div class="note mt-1">
             <div class="note-title">How it works</div>
@@ -118,8 +241,8 @@
             </p>
             <div class="note-title mt-1">Requirements</div>
             <ul>
-                <li><code>editTrigger: 'navigate'</code> - Navigate mode is required</li>
-                <li><code>isNewRowEnabled: true</code> - Enable the empty row</li>
+                <li><code>edit-trigger="navigate"</code> - Navigate mode is required</li>
+                <li><code>enable-new-row</code> - Enable the empty row</li>
                 <li><code>createEmptyRowCallback</code> - Provide a function to create new row objects</li>
             </ul>
         </div>
@@ -183,413 +306,6 @@
     </div>
 
 <script type="module">
-
-    const sampleData = [
-        { id: 1, name: 'Alice Johnson', email: 'alice@example.com', salary: 95000, status: 'active', department: 'Engineering', country: 'USA', startDate: '2023-01-15', isActive: true },
-        { id: 2, name: 'Bob Smith', email: 'bob@example.com', salary: 72000, status: 'pending', department: 'Marketing', country: 'Canada', startDate: '2023-03-20', isActive: true },
-        { id: 3, name: 'Charlie Brown', email: 'charlie@example.com', salary: 88000, status: 'active', department: 'Sales', country: 'UK', startDate: '2022-11-01', isActive: false },
-        { id: 4, name: 'Diana Ross', email: 'diana@example.com', salary: 67000, status: 'inactive', department: 'HR', country: 'Germany', startDate: '2024-02-10', isActive: true },
-        { id: 5, name: 'Eve Wilson', email: 'eve@example.com', salary: 105000, status: 'active', department: 'Engineering', country: 'France', startDate: '2021-06-05', isActive: false }
-    ]
-
-    const statusOptions = [
-        { value: 'active', label: 'Active' },
-        { value: 'pending', label: 'Pending' },
-        { value: 'inactive', label: 'Inactive' }
-    ]
-
-    const departmentOptions = [
-        { value: 'Engineering', label: 'Engineering' },
-        { value: 'Marketing', label: 'Marketing' },
-        { value: 'Sales', label: 'Sales' },
-        { value: 'HR', label: 'HR' },
-        { value: 'Finance', label: 'Finance' }
-    ]
-
-    const countryOptions = [
-        { value: 'USA', label: 'United States' },
-        { value: 'Canada', label: 'Canada' },
-        { value: 'UK', label: 'United Kingdom' },
-        { value: 'Germany', label: 'Germany' },
-        { value: 'France', label: 'France' },
-        { value: 'Spain', label: 'Spain' },
-        { value: 'Italy', label: 'Italy' }
-    ]
-
-    // Column definitions - NO explicit isEditable:true on columns
-    // They should inherit from grid.isEditingEnabled = true
-    const columns = [
-        { field: 'id', title: 'ID', width: '60px', isEditable: false },
-        { field: 'name', title: 'Name', width: '150px', editor: 'text' },
-        {
-            field: 'status',
-            title: 'Status (select)',
-            width: '120px',
-            editor: 'select',
-            editorOptions: {
-                options: statusOptions,
-                valueMember: 'value',
-                displayMember: 'label'
-            }
-        },
-        {
-            field: 'department',
-            title: 'Dept (combobox)',
-            width: '140px',
-            editor: 'combobox',
-            editorOptions: {
-                options: departmentOptions,
-                valueMember: 'value',
-                displayMember: 'label'
-            }
-        },
-        {
-            field: 'country',
-            title: 'Country (autocomplete)',
-            width: '160px',
-            editor: 'autocomplete',
-            editorOptions: {
-                initialOptions: countryOptions,
-                valueMember: 'value',
-                displayMember: 'label',
-                editStartSelection: 'select-all'
-            }
-        },
-        {
-            field: 'startDate',
-            title: 'Start Date',
-            width: '130px',
-            editor: 'date'
-        },
-        {
-            field: 'isActive',
-            title: 'Active',
-            width: '80px',
-            horizontalAlign: 'center',
-            editor: 'checkbox'
-        },
-        {
-            field: 'salary',
-            title: 'Salary',
-            width: '100px',
-            horizontalAlign: 'right',
-            editor: 'number',
-            getDisplayValueCallback: ({ value: val }) => val != null ? `$${val.toLocaleString()}` : ''
-        }
-    ]
-
-    const grid = document.getElementById('grid')
-    grid.items = sampleData
-    grid.columns = columns
-    grid.isEditingEnabled = true
-    grid.isStriped = true
-    grid.isHoverable = true
-
-    // Load settings from localStorage
-    const savedEditTrigger = localStorage.getItem('editTrigger.value') || 'click'
-    const savedEditStartSelection = localStorage.getItem('editStartSelection.value') || 'mouse-position'
-
-    grid.editTrigger = savedEditTrigger
-    grid.editStartSelection = savedEditStartSelection
-
-    // Update UI controls to match
-    document.getElementById('editTrigger').value = savedEditTrigger
-    document.getElementById('editStartSelection').value = savedEditStartSelection
-
-    // Wire up controls with localStorage persistence
-    document.getElementById('editTrigger').addEventListener('change', (e) => {
-        grid.editTrigger = e.target.value
-        localStorage.setItem('editTrigger.value', e.target.value)
-        console.log('editTrigger changed to:', e.target.value)
-    })
-
-    document.getElementById('gridEditable').addEventListener('change', (e) => {
-        grid.isEditingEnabled = e.target.checked
-        console.log('grid.isEditingEnabled changed to:', e.target.checked)
-    })
-
-    document.getElementById('editStartSelection').addEventListener('change', (e) => {
-        grid.editStartSelection = e.target.value
-        localStorage.setItem('editStartSelection.value', e.target.value)
-        console.log('editStartSelection changed to:', e.target.value)
-    })
-
-    // ========================================
-    // Empty Row Example
-    // ========================================
-    let nextId = 100
-
-    // Initial data matches fakeDb (salary in $K for simplicity - validation: < 300)
-    const emptyRowSampleData = [
-        { id: 1, name: 'Alice Johnson', email: 'alice@example.com', salary: 95 },
-        { id: 2, name: 'Bob Smith', email: 'bob@example.com', salary: 72 },
-        { id: 3, name: 'Charlie Brown', email: 'charlie@example.com', salary: 88 }
-    ]
-
-    const emptyRowColumns = [
-        { field: 'id', title: 'ID', width: '60px', isEditable: false },
-        {
-            field: 'name',
-            title: 'Name',
-            width: '150px',
-            editor: 'text',
-            validateCallback: ({ value }) => {
-                if (!value || value.trim() === '') {
-                    return { valid: false, error: 'Name is required' }
-                }
-                return { valid: true }
-            }
-        },
-        { field: 'email', title: 'Email', width: '180px', editor: 'text' },
-        {
-            field: 'salary',
-            title: 'Salary',
-            width: '100px',
-            horizontalAlign: 'right',
-            editor: 'number',
-            getDisplayValueCallback: ({ value: val }) => val != null ? `$${val}K` : '',
-            validateCallback: ({ value }) => {
-                if (value == null || value === '') {
-                    return { valid: false, error: 'Salary is required' }
-                }
-                if (value >= 300) {
-                    return { valid: false, error: 'Salary must be less than 300' }
-                }
-                return { valid: true }
-            }
-        }
-    ]
-
-    const gridEmptyRow = document.getElementById('gridEmptyRow')
-    gridEmptyRow.items = emptyRowSampleData
-    gridEmptyRow.columns = emptyRowColumns
-    gridEmptyRow.isEditingEnabled = true
-    gridEmptyRow.editTrigger = 'navigate'  // REQUIRED for empty row
-    gridEmptyRow.isStriped = true
-    gridEmptyRow.isRowNumbersShown = true
-    gridEmptyRow.isNewRowEnabled = true
-    gridEmptyRow.newRowPosition = 'bottom'
-    gridEmptyRow.createEmptyRowCallback = () => ({
-        id: nextId++,
-        name: '',
-        email: '',
-        salary: null
-    })
-
-    // Load settings from localStorage
-    const savedPosition = localStorage.getItem('emptyRow.position') || 'bottom'
-    const savedEnabled = localStorage.getItem('emptyRow.enabled') !== 'false'  // default true
-
-    gridEmptyRow.newRowPosition = savedPosition
-    gridEmptyRow.isNewRowEnabled = savedEnabled
-
-    // Update UI controls to match
-    document.getElementById('emptyRowPosition').value = savedPosition
-    document.getElementById('emptyRowEnabled').checked = savedEnabled
-
-    // Log when rows are committed
-    gridEmptyRow.onRowChange = ({ row, field, oldValue, newValue, rowIndex }) => {
-        console.log('Row changed:', { row, field, oldValue, newValue, rowIndex })
-    }
-
-    // Wire up controls with localStorage persistence
-    document.getElementById('emptyRowPosition').addEventListener('change', (e) => {
-        gridEmptyRow.newRowPosition = e.target.value
-        localStorage.setItem('emptyRow.position', e.target.value)
-        console.log('newRowPosition changed to:', e.target.value)
-    })
-
-    document.getElementById('emptyRowEnabled').addEventListener('change', (e) => {
-        gridEmptyRow.isNewRowEnabled = e.target.checked
-        localStorage.setItem('emptyRow.enabled', e.target.checked)
-        console.log('isNewRowEnabled changed to:', e.target.checked)
-    })
-
-    // ========================================
-    // Test Data Copy Buttons
-    // ========================================
-
-    // Test data: mix of valid and invalid rows
-    // Invalid: empty name (row 2), salary >= 300 (row 3)
-
-    // Positional data: Name, Email, Salary only (no ID - it's not editable)
-    // Salary in $K - validation requires < 300
-    const testDataPositional = [
-        ['John Doe', 'john@test.com', '150'],           // Valid: name + salary OK
-        ['', 'jane@test.com', '200'],                   // Invalid: empty name
-        ['Bob Test', 'bob@test.com', '350'],            // Invalid: salary >= 300
-        ['Valid Person', 'valid@test.com', '120'],      // Valid: name + salary OK
-        ['', 'empty@test.com', '400'],                  // Invalid: empty name AND salary >= 300
-    ]
-
-    // Header data: includes all columns for header matching
-    const testDataWithHeaders = [
-        ['ID', 'Name', 'Email', 'Salary'],             // Headers
-        ['', 'John Doe', 'john@test.com', '150'],      // Valid (no ID - will be assigned on save)
-        ['', '', 'jane@test.com', '200'],              // Invalid: empty name
-        ['', 'Bob Test', 'bob@test.com', '350'],       // Invalid: salary >= 300
-        ['', 'Valid Person', 'valid@test.com', '120'], // Valid
-        ['', '', 'empty@test.com', '400'],             // Invalid: empty name AND salary >= 300
-    ]
-
-    function showCopyStatus(message) {
-        const status = document.getElementById('copyStatus')
-        status.textContent = message
-        setTimeout(() => { status.textContent = '' }, 2000)
-    }
-
-    // Copy by position (no headers) - click on Name cell before pasting
-    document.getElementById('copyTestDataPositional').addEventListener('click', async () => {
-        const tsv = testDataPositional.map(row => row.join('\t')).join('\n')
-        await navigator.clipboard.writeText(tsv)
-        showCopyStatus('Copied! Click NAME cell in empty row, then Ctrl/⌘+V')
-    })
-
-    // Copy with headers - paste will match by column names
-    document.getElementById('copyTestDataHeaders').addEventListener('click', async () => {
-        const tsv = testDataWithHeaders.map(row => row.join('\t')).join('\n')
-        await navigator.clipboard.writeText(tsv)
-        showCopyStatus('Copied! Click any cell in empty row, then Ctrl/⌘+V')
-    })
-
-    // ========================================
-    // Fake Database & API Simulation
-    // ========================================
-
-    // Simulated database (in-memory)
-    const fakeDb = {
-        rows: [
-            { id: 1, name: 'Alice Johnson', email: 'alice@example.com', salary: 95 },
-            { id: 2, name: 'Bob Smith', email: 'bob@example.com', salary: 72 },
-            { id: 3, name: 'Charlie Brown', email: 'charlie@example.com', salary: 88 }
-        ],
-        nextId: 4
-    }
-
-    // Simulated API with delays
-    const fakeApi = {
-        // Simulate network delay (200-500ms)
-        delay: () => new Promise(resolve => setTimeout(resolve, 200 + Math.random() * 300)),
-
-        // Save a single row - returns assigned ID
-        async saveRow(rowData) {
-            await this.delay()
-
-            // Simulate server-side validation
-            if (!rowData.name || rowData.name.trim() === '') {
-                throw new Error('Server validation: Name is required')
-            }
-            if (rowData.salary == null || rowData.salary >= 300) {
-                throw new Error('Server validation: Salary must be less than 300')
-            }
-
-            // Assign ID and save
-            const id = fakeDb.nextId++
-            const savedRow = { ...rowData, id }
-            fakeDb.rows.push(savedRow)
-            console.log('[FakeAPI] Saved row:', savedRow)
-            return savedRow
-        },
-
-        // Get all rows from "database"
-        async getAll() {
-            await this.delay()
-            return [...fakeDb.rows]
-        }
-    }
-
-    // Update status panel
-    function updateStatusPanel() {
-        const items = gridEmptyRow.items
-        const invalidCells = gridEmptyRow.invalidCells
-
-        // Count rows by status
-        const savedRows = items.filter(row => row.id && typeof row.id === 'number')
-        const unsavedRows = items.filter(row => !row.id || typeof row.id !== 'number')
-
-        // Count rows with invalid cells
-        const rowsWithErrors = new Set(invalidCells.map(c => c.rowIndex))
-
-        document.getElementById('statusSaved').textContent = `${savedRows.length} saved`
-        document.getElementById('statusUnsaved').textContent = `${unsavedRows.length} unsaved`
-        document.getElementById('statusInvalid').textContent = `${rowsWithErrors.size} with errors`
-
-        // Show database contents
-        const dbHtml = fakeDb.rows.length > 0
-            ? `Database: ${fakeDb.rows.map(r => `#${r.id} ${r.name}`).join(', ')}`
-            : 'Database: (empty)'
-        document.getElementById('dbContents').textContent = dbHtml
-    }
-
-    // Save button handler
-    document.getElementById('saveButton').addEventListener('click', async () => {
-        const saveBtn = document.getElementById('saveButton')
-        const saveStatus = document.getElementById('saveStatus')
-
-        // Get unsaved rows (no ID or non-numeric ID)
-        const items = gridEmptyRow.items
-        const unsavedRows = items.filter(row => !row.id || typeof row.id !== 'number')
-
-        if (unsavedRows.length === 0) {
-            saveStatus.textContent = 'Nothing to save'
-            saveStatus.style.color = 'var(--kmwc-text-color-3)'
-            setTimeout(() => { saveStatus.textContent = '' }, 2000)
-            return
-        }
-
-        // Check for invalid cells
-        const invalidCells = gridEmptyRow.invalidCells
-        if (invalidCells.length > 0) {
-            saveStatus.textContent = `Cannot save: ${invalidCells.length} cell(s) have validation errors`
-            saveStatus.style.color = 'var(--kmwc-danger-color)'
-            setTimeout(() => { saveStatus.textContent = '' }, 3000)
-            return
-        }
-
-        // Save each unsaved row
-        saveBtn.disabled = true
-        saveBtn.textContent = '⏳ Saving...'
-        saveStatus.textContent = ''
-
-        let savedCount = 0
-        let errorCount = 0
-
-        for (const row of unsavedRows) {
-            try {
-                const savedRow = await fakeApi.saveRow(row)
-                // Update the row in items with the assigned ID
-                row.id = savedRow.id
-                savedCount++
-                saveStatus.textContent = `Saving... ${savedCount}/${unsavedRows.length}`
-                saveStatus.style.color = 'var(--kmwc-info-color)'
-            } catch (err) {
-                console.error('[Save] Error saving row:', row, err)
-                errorCount++
-            }
-        }
-
-        // Refresh grid to show updated IDs
-        gridEmptyRow.items = [...items]
-
-        saveBtn.disabled = false
-        saveBtn.textContent = '💾 Save to "Database"'
-
-        if (errorCount > 0) {
-            saveStatus.textContent = `Saved ${savedCount}, failed ${errorCount}`
-            saveStatus.style.color = 'var(--kmwc-warning-color)'
-        } else {
-            saveStatus.textContent = `✓ Saved ${savedCount} row(s)`
-            saveStatus.style.color = 'var(--kmwc-success-color)'
-        }
-
-        updateStatusPanel()
-        setTimeout(() => { saveStatus.textContent = '' }, 3000)
-    })
-
-    // Update status when grid changes
-    gridEmptyRow.addEventListener('row-change', updateStatusPanel)
-    gridEmptyRow.addEventListener('cell-paste', updateStatusPanel)
-
-    // Initial status update
-    setTimeout(updateStatusPanel, 100)
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples'
+    attachControlsPersistence('edit-trigger')
 </script>
