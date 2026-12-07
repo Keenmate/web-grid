@@ -8,20 +8,72 @@
             The grid calculates which rows to display based on scroll position.
         </p>
 
-        <div class="controls" id="rowControls">
-            <button type="button" data-count="1000" class="btn-outline">1,000 rows</button>
-            <button type="button" data-count="10000">10,000 rows</button>
-            <button type="button" data-count="100000" class="btn-outline">100,000 rows</button>
-        </div>
+        <p>
+            The grid has <code>enable-virtual-scroll</code>, <code>virtual-scroll-item-height</code> and
+            <code>virtual-scroll-overscan</code> (rows rendered above / below the viewport); hover a row for its toolbar.
+        </p>
 
-        <web-grid id="grid1" isStriped isHoverable style="max-height: 400px;"></web-grid>
+        <kmwc-demo>
+            <div class="controls">
+                <label><input type="radio" name="vs01-count" id="vs01-count-1000" value="1000"> 1,000 rows</label>
+                <label><input type="radio" name="vs01-count" id="vs01-count-10000" value="10000" checked> 10,000 rows</label>
+                <label><input type="radio" name="vs01-count" id="vs01-count-100000" value="100000"> 100,000 rows</label>
+                <label title="Rows rendered above and below the viewport"><code>virtual-scroll-overscan</code>
+                    <select id="vs01-overscan" data-kmwc-attribute="vs01-grid:virtual-scroll-overscan">
+                        <option value="0">0</option>
+                        <option value="5">5</option>
+                        <option value="10" selected>10</option>
+                        <option value="30">30</option>
+                    </select>
+                </label>
+            </div>
+            <web-grid id="vs01-grid" enable-virtual-scroll virtual-scroll-item-height="38" virtual-scroll-overscan="10"
+                sort-mode="multiple" enable-editing edit-trigger="navigate" show-row-toolbar toolbar-trigger="hover"
+                style="max-height: 400px;"></web-grid>
+            <div class="controls">
+                <span class="pill pill--muted">Total rows: <span id="vs01-total">—</span></span>
+                <span class="pill pill--muted">Rendered rows: <span id="vs01-rendered">—</span></span>
+            </div>
+            <script type="module" data-kmwc-show>
+                import { generateEmployees, employeeColumns } from './examples-data/virtual-scroll.js'
 
-        <div class="controls mt-1">
-            <span class="pill pill--muted">Total rows: <span id="totalRows">10,000</span></span>
-            <span class="pill pill--muted">Rendered rows: <span id="renderedRows">~25</span></span>
-            <span class="pill pill--muted">Row height: 38px</span>
-            <span class="pill pill--muted">Buffer: 10 rows</span>
-        </div>
+                const grid = document.getElementById('vs01-grid')
+                grid.columns = employeeColumns
+                grid.rowToolbar = [
+                    { id: 'edit', icon: '✏️', text: 'Edit row', onClick: ({ row, rowIndex }) => alert(`Edit row ${rowIndex + 1}: ${row.name}`) },
+                    // Built-ins do the work: `duplicate` inserts createDuplicateRowCallback's copy,
+                    // `delete` removes the row (after beforeActionCallback allows it).
+                    { action: 'duplicate', icon: '📋', text: 'Duplicate row' },
+                    { action: 'delete', icon: '🗑️', text: 'Delete row' },
+                ]
+                grid.createDuplicateRowCallback = ({ row }) => ({
+                    ...row,
+                    id: Math.max(...grid.items.map(item => item.id)) + 1,
+                    name: `${row.name} (copy)`,
+                })
+                grid.beforeActionCallback = ({ action, row }) => {
+                    if (action === 'delete') return confirm(`Delete ${row.name}?`)
+                }
+
+                // The read-outs: all rows vs. the rows actually in the DOM (they change as you scroll)
+                const showCounts = () => requestAnimationFrame(() => {
+                    document.getElementById('vs01-total').textContent = grid.items.length.toLocaleString()
+                    document.getElementById('vs01-rendered').textContent = grid.shadowRoot.querySelectorAll('tbody tr').length
+                })
+                customElements.whenDefined('web-grid').then(() => {
+                    grid.shadowRoot.addEventListener('scroll', showCounts, { capture: true, passive: true })
+                })
+
+                const loadRows = (count) => {
+                    grid.items = generateEmployees(count)
+                    showCounts()
+                }
+                document.querySelectorAll('input[name="vs01-count"]').forEach(radio =>
+                    radio.addEventListener('change', () => loadRows(Number(radio.value))))
+                document.getElementById('vs01-overscan').addEventListener('change', showCounts)
+                loadRows(Number(document.querySelector('input[name="vs01-count"]:checked').value))
+            </script>
+        </kmwc-demo>
     </div>
 
     <div class="card">
@@ -31,15 +83,71 @@
             Combined with virtual scroll for optimal performance.
         </p>
 
-        <web-grid id="grid2" isStriped isHoverable style="max-height: 400px;"></web-grid>
-        <p id="loadingIndicator" class="muted mt-1" hidden>Loading 1,000 more items...</p>
+        <kmwc-demo>
+            <web-grid id="vs02-grid" enable-virtual-scroll virtual-scroll-item-height="38" enable-infinite-scroll
+                infinite-scroll-threshold="100" sort-mode="multiple" show-row-toolbar toolbar-trigger="hover"
+                style="max-height: 400px;"></web-grid>
+            <p id="vs02-loading" class="muted" hidden>Loading 1,000 more items...</p>
+            <div class="controls">
+                <span class="pill pill--muted">Loaded items: <span id="vs02-loaded">—</span></span>
+                <span class="pill pill--muted">Has more: <span id="vs02-has-more">—</span></span>
+                <span class="pill pill--muted">Batch size: 1,000</span>
+                <span class="pill pill--muted">Max items: 10,000</span>
+            </div>
+            <script type="module" data-kmwc-show>
+                import { generateEmployees, employeeColumns } from './examples-data/virtual-scroll.js'
 
-        <div class="controls mt-1">
-            <span class="pill pill--muted">Loaded items: <span id="loadedItems">1,000</span></span>
-            <span class="pill pill--muted">Has more: <span id="hasMore">Yes</span></span>
-            <span class="pill pill--muted">Batch size: 1,000</span>
-            <span class="pill pill--muted">Max items: 10,000</span>
-        </div>
+                const BATCH_SIZE = 1000
+                const MAX_ITEMS = 10000
+
+                const grid = document.getElementById('vs02-grid')
+                const loading = document.getElementById('vs02-loading')
+
+                const showStats = () => {
+                    document.getElementById('vs02-loaded').textContent = grid.items.length.toLocaleString()
+                    document.getElementById('vs02-has-more').textContent =
+                        grid.hasMoreItems ? 'Yes' : `No (reached ${MAX_ITEMS.toLocaleString()} limit)`
+                }
+
+                grid.columns = employeeColumns
+                grid.rowToolbar = [
+                    { id: 'view', icon: '👁️', text: 'View details', onClick: ({ row, rowIndex }) => alert(`Row ${rowIndex + 1}:\n${JSON.stringify(row, null, 2)}`) },
+                    {
+                        // A custom item (no built-in `action`): the page removes the row itself
+                        // so it can refresh the stats right after.
+                        id: 'remove',
+                        icon: '🗑️',
+                        text: 'Delete row',
+                        isDanger: true,
+                        onClick: ({ row }) => {
+                            if (confirm(`Delete ${row.name}?`)) {
+                                grid.items = grid.items.filter(item => item !== row)
+                                showStats()
+                            }
+                        },
+                    },
+                ]
+                grid.items = generateEmployees(BATCH_SIZE)
+                grid.hasMoreItems = true
+                showStats()
+
+                // A simulated server: 300 ms per batch, nothing past MAX_ITEMS
+                const fetchMoreData = async (skip, take) => {
+                    await new Promise(resolve => setTimeout(resolve, 300))
+                    return skip >= MAX_ITEMS ? [] : generateEmployees(Math.min(take, MAX_ITEMS - skip), skip + 1)
+                }
+
+                grid.onDataRequest = async (detail) => {
+                    if (detail.trigger !== 'load-more') return
+                    loading.hidden = false
+                    const moreData = await fetchMoreData(detail.skip, BATCH_SIZE)
+                    if (moreData.length > 0) grid.items = [...grid.items, ...moreData]
+                    grid.hasMoreItems = moreData.length === BATCH_SIZE && grid.items.length < MAX_ITEMS
+                    loading.hidden = true
+                    showStats()
+                }
+            </script>
+        </kmwc-demo>
     </div>
 
     <div class="grid-2">
@@ -117,211 +225,6 @@ grid.onDataRequest = (detail) => {
     </div>
 
 <script type="module">
-    // =============================================================
-    // Generate sample data
-    // =============================================================
-    const departments = ['Engineering', 'Marketing', 'Sales', 'HR', 'Finance', 'Legal', 'Operations', 'Support']
-    const statuses = ['Active', 'Inactive', 'On Leave', 'Remote']
-    const locations = ['New York', 'Los Angeles', 'Chicago', 'Miami', 'Seattle', 'Boston', 'Denver', 'Austin']
-
-    function generateData(count) {
-        const data = []
-        for (let i = 1; i <= count; i++) {
-            data.push({
-                id: i,
-                name: `Employee ${i}`,
-                department: departments[i % departments.length],
-                salary: 50000 + Math.floor(Math.random() * 100000),
-                status: statuses[i % statuses.length],
-                location: locations[i % locations.length],
-                startDate: `202${Math.floor(Math.random() * 4)}-${String(Math.floor(Math.random() * 12) + 1).padStart(2, '0')}-${String(Math.floor(Math.random() * 28) + 1).padStart(2, '0')}`
-            })
-        }
-        return data
-    }
-
-    const columns = [
-        { field: 'id', title: 'ID', width: '70px', horizontalAlign: 'center' },
-        { field: 'name', title: 'Name', width: '150px', isEditable: true },
-        { field: 'department', title: 'Department', width: '120px', isEditable: true },
-        { field: 'salary', title: 'Salary', width: '100px', horizontalAlign: 'right', isEditable: true, getDisplayValueCallback: ({ value: v }) => `$${v.toLocaleString()}` },
-        { field: 'status', title: 'Status', width: '100px', isEditable: true },
-        { field: 'location', title: 'Location', width: '120px', isEditable: true },
-        { field: 'startDate', title: 'Start Date', width: '110px' }
-    ]
-
-    // =============================================================
-    // Grid 1: Virtual Scroll Demo
-    // =============================================================
-    const grid1 = document.getElementById('grid1')
-    const totalRowsEl = document.getElementById('totalRows')
-    const renderedRowsEl = document.getElementById('renderedRows')
-
-    grid1.columns = columns
-    grid1.sortMode = 'multiple'
-    grid1.isEditingEnabled = true  // Enable editing to test with virtual scroll
-    grid1.editTrigger = 'navigate'  // Enable focus visual on click
-
-    // Enable virtual scroll
-    grid1.isVirtualScrollEnabled = true
-    grid1.virtualScrollItemHeight = 38
-    grid1.virtualScrollOverscan = 10
-
-    // Row toolbar
-    grid1.isRowToolbarShown = true
-    grid1.toolbarTrigger = 'hover'
-    grid1.rowToolbar = [
-        {
-            id: 'edit',
-            icon: '✏️',
-            text: 'Edit row',
-            onClick: ({ row, rowIndex }) => {
-                alert(`Edit row ${rowIndex + 1}: ${row.name}`)
-            }
-        },
-        // Built-ins do the work: `duplicate` inserts createDuplicateRowCallback's copy,
-        // `delete` removes the row (after beforeActionCallback allows it).
-        { action: 'duplicate', icon: '📋', text: 'Duplicate row' },
-        { action: 'delete', icon: '🗑️', text: 'Delete row' }
-    ]
-    grid1.createDuplicateRowCallback = ({ row }) => ({
-        ...row,
-        id: Math.max(...grid1.items.map(r => r.id)) + 1,
-        name: `${row.name} (copy)`
-    })
-    grid1.beforeActionCallback = ({ action, row }) => {
-        if (action === 'delete') return confirm(`Delete ${row.name}?`)
-    }
-
-    function loadData(count) {
-        // Update button states (the active one is the filled button)
-        document.querySelectorAll('#rowControls button').forEach(btn => {
-            btn.classList.toggle('btn-outline', parseInt(btn.dataset.count, 10) !== count)
-        })
-
-        grid1.items = generateData(count)
-        totalRowsEl.textContent = count.toLocaleString()
-
-        // Calculate approximate rendered rows
-        const viewportHeight = 400
-        const rowHeight = grid1.virtualScrollItemHeight
-        const buffer = grid1.virtualScrollOverscan
-        const visibleRows = Math.ceil(viewportHeight / rowHeight) + buffer * 2
-        renderedRowsEl.textContent = `~${visibleRows}`
-    }
-
-    // Attach event listeners to row count buttons
-    document.getElementById('rowControls').addEventListener('click', (e) => {
-        const btn = e.target.closest('button')
-        if (btn && btn.dataset.count) {
-            loadData(parseInt(btn.dataset.count, 10))
-        }
-    })
-
-    // Initial load
-    loadData(10000)
-
-    // =============================================================
-    // Grid 2: Infinite Scroll Demo
-    // =============================================================
-    const grid2 = document.getElementById('grid2')
-    const loadingIndicator = document.getElementById('loadingIndicator')
-    const loadedItemsEl = document.getElementById('loadedItems')
-    const hasMoreEl = document.getElementById('hasMore')
-
-    grid2.columns = columns
-    grid2.sortMode = 'multiple'
-
-    // Enable both virtual scroll and infinite scroll
-    grid2.isVirtualScrollEnabled = true
-    grid2.virtualScrollItemHeight = 38
-    grid2.isInfiniteScrollEnabled = true
-    grid2.infiniteScrollThreshold = 100
-
-    // Row toolbar
-    grid2.isRowToolbarShown = true
-    grid2.toolbarTrigger = 'hover'
-    grid2.rowToolbar = [
-        {
-            id: 'view',
-            icon: '👁️',
-            text: 'View details',
-            onClick: ({ row, rowIndex }) => {
-                alert(`Row ${rowIndex + 1}:\n${JSON.stringify(row, null, 2)}`)
-            }
-        },
-        {
-            // A custom item (no built-in `action`): the page removes the row itself
-            // so it can refresh the stats right after.
-            id: 'remove',
-            icon: '🗑️',
-            text: 'Delete row',
-            isDanger: true,
-            onClick: ({ row }) => {
-                if (confirm(`Delete ${row.name}?`)) {
-                    grid2.items = grid2.items.filter(r => r !== row)
-                    updateStats()
-                }
-            }
-        }
-    ]
-
-    // Configuration
-    const BATCH_SIZE = 1000
-    const MAX_ITEMS = 10000
-
-    // Initial data
-    grid2.items = generateData(BATCH_SIZE)
-    grid2.hasMoreItems = true
-
-    function updateStats() {
-        loadedItemsEl.textContent = grid2.items.length.toLocaleString()
-        hasMoreEl.textContent = grid2.hasMoreItems ? 'Yes' : `No (reached ${MAX_ITEMS.toLocaleString()} limit)`
-    }
-
-    updateStats()
-
-    // Simulated server fetch
-    async function fetchMoreData(skip, take = BATCH_SIZE) {
-        // Simulate network delay
-        await new Promise(resolve => setTimeout(resolve, 300))
-
-        // Generate more data (limit to MAX_ITEMS for demo)
-        if (skip >= MAX_ITEMS) {
-            return []
-        }
-
-        const data = []
-        for (let i = skip + 1; i <= Math.min(skip + take, MAX_ITEMS); i++) {
-            data.push({
-                id: i,
-                name: `Employee ${i}`,
-                department: departments[i % departments.length],
-                salary: 50000 + Math.floor(Math.random() * 100000),
-                status: statuses[i % statuses.length],
-                location: locations[i % locations.length],
-                startDate: `202${Math.floor(Math.random() * 4)}-${String(Math.floor(Math.random() * 12) + 1).padStart(2, '0')}-${String(Math.floor(Math.random() * 28) + 1).padStart(2, '0')}`
-            })
-        }
-        return data
-    }
-
-    // Handle data requests
-    grid2.onDataRequest = async (detail) => {
-        if (detail.trigger === 'load-more') {
-            loadingIndicator.hidden = false
-
-            const moreData = await fetchMoreData(detail.skip, BATCH_SIZE)
-
-            if (moreData.length > 0) {
-                grid2.items = [...grid2.items, ...moreData]
-            }
-
-            // Check if we've reached the limit
-            grid2.hasMoreItems = moreData.length === BATCH_SIZE && grid2.items.length < MAX_ITEMS
-
-            loadingIndicator.hidden = true
-            updateStats()
-        }
-    }
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples'
+    attachControlsPersistence('virtual-scroll')
 </script>
