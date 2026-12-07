@@ -272,6 +272,7 @@ import {
 	toFloat,
 	toText,
 	toEnum,
+	OPEN_TRIGGERS,
 	toCustom,
 	toObject,
 	toFunction,
@@ -299,7 +300,7 @@ import {
 import { createMenuPresentationInputs, getMenuPresentationOptions } from '@keenmate/web-components-core/menu'
 import type { MenuDrawerSide, MenuHandle, MenuPresentation } from '@keenmate/web-components-core/menu'
 import { createLayer, type Layer, type LayerOptions } from '@keenmate/web-components-core/positioning'
-import type { ParseNumberCallback, TranslateCallback } from '@keenmate/web-components-core/locale'
+import { isLabels, type ParseNumberCallback, type TranslateCallback } from '@keenmate/web-components-core/locale'
 
 // Enum member lists for the input table (hoisted `as const` so the CEM
 // extractor and toEnum both read the same literal source of truth).
@@ -309,7 +310,6 @@ const EDIT_START_SELECTIONS = ['mouse-position', 'select-all', 'cursor-at-start'
 const GRID_PRESETS_LIST = ['read-only', 'excel', 'input-matrix'] as const
 const CELL_SELECTION_MODES = ['none', 'click', 'shift'] as const
 const TOGGLE_VISIBILITIES = ['always', 'on-focus'] as const
-const OPEN_TRIGGERS = ['focus', 'typing', 'manual'] as const
 const TOOLBAR_VERTICAL_ALIGNS = ['top', 'center', 'bottom'] as const
 const TOOLBAR_HORIZONTAL_ALIGNS = ['start', 'center', 'end', 'cursor'] as const
 const TOOLBAR_TRIGGERS = ['hover', 'click', 'button'] as const
@@ -1003,7 +1003,7 @@ export class GridElement<T = unknown> extends BlissElement<GridEventMap<T>, Grid
 - \`all\` — also fills across columns` },
 		// UI strings (i18n): a partial object (also a JSON attribute) merged per key over the
 		// English defaults — flat `<elementType>.<name>` keys: `messages.noData`, `buttons.nextPage`, `menuItems.*`, … (see labels.ts)
-		{ configKey: 'labels', attribute: 'labels', converter: toObject(), on: 'update', type: 'GridLabelsInput', description: 'UI strings (i18n) — a partial object (JSON attribute `labels`) of flat `<elementType>.<name>` keys (`messages.noData`, `buttons.nextPage`, `menuItems.deleteRow`, …; or full `web-grid.*` keys) merged per key over the page-wide `window.components.locale.labels` and the English defaults; a dynamic label reads the context of its spot: `{ctx.count}`, `{ctx.currentPage}`, … Reads back what was assigned.' },
+		{ configKey: 'labels', attribute: 'labels', converter: toObject({ validate: isLabels }), on: 'update', type: 'GridLabelsInput', description: 'UI strings (i18n) — a partial object (JSON attribute `labels`) of flat `<elementType>.<name>` keys (`messages.noData`, `buttons.nextPage`, `menuItems.deleteRow`, …; or full `web-grid.*` keys) merged per key over the page-wide `window.components.locale.labels` and the English defaults; a dynamic label reads the context of its spot: `{ctx.count}`, `{ctx.currentPage}`, … Reads back what was assigned.' },
 		{ configKey: 'locale', attribute: 'locale', converter: toText({ isNullable: true }), on: 'update', description: "BCP-47 locale for the numbers in labels (`{ctx.count}` items, page info, number-range errors), `editor: 'number'` columns (display, editor text, typed / pasted parse, copy) the date picker's month / weekday names and the text sort order (`cs` puts `ch` after `h`), or unset (the page-wide `window.components.locale`, else the browser language). UI strings are `labels`." },
 		{ configKey: 'parseNumberCallback', converter: toFunction<ParseNumberCallback>(), default: null, on: 'update', type: 'ParseNumberCallback | null', description: "This grid's own number reader for `editor: 'number'` columns (typed + pasted text): `({ text, locale, decimalSeparator, thousandsSeparator, parseDefault }) => number | null | undefined`; `null` = not a number (the cell turns invalid), `undefined` = not mine (the page-wide `window.components.locale.parseNumberCallback`, then core's strict parse — `'1.5'` in `de` is invalid)." },
 		// Custom CSS for the shadow root (core createCustomStyles(), rulebook C-CA-15): applied after the

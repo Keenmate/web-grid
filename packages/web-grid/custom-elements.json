@@ -563,7 +563,16 @@
       "kind": "javascript-module",
       "path": "src/types.ts",
       "declarations": [],
-      "exports": []
+      "exports": [
+        {
+          "kind": "js",
+          "name": "OpenTrigger",
+          "declaration": {
+            "name": "OpenTrigger",
+            "module": "src/types.ts"
+          }
+        }
+      ]
     },
     {
       "kind": "javascript-module",

@@ -51,8 +51,9 @@ export type GridPreset = "read-only" | "excel" | "input-matrix"
 // When to show dropdown toggle (▼)
 export type ToggleVisibility = "always" | "on-focus"
 
-// What opens a dropdown cell's list (the same name / values as web-multiselect / web-daterangepicker)
-export type OpenTrigger = "focus" | "typing" | "manual"
+// What opens a dropdown cell's list (core's value list — the same name / values as web-multiselect / web-daterangepicker)
+import type { OpenTrigger } from '@keenmate/web-components-core'
+export type { OpenTrigger }
 
 // Date output format options
 export type DateOutputFormat = "date" | "iso" | "timestamp"
