@@ -97,10 +97,225 @@
             Type to filter, use <kbd>↑</kbd>/<kbd>↓</kbd> to navigate, <kbd>Enter</kbd> to select, <kbd>Esc</kbd> to cancel.
         </p>
 
-        <web-grid id="grid" style="max-height: 420px;"></web-grid>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-panel__footer">
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="ps01-log">Clear log</button>
+                    </div>
+                </div>
+            </div>
+            <web-grid id="ps01-grid" enable-editing edit-trigger="navigate" style="max-height: 420px;"></web-grid>
+            <div class="log-panel" id="ps01-log" data-empty="Edit the Product column to open the search dialog."></div>
+            <script type="module" data-kmwc-show>
+                import { appendLogLine } from '@keenmate/web-components-devkit/examples'
+                import { catalog } from './examples-data/product-search.js'
 
-        <p class="mt-1"><strong>Event Log:</strong></p>
-        <div id="eventLog" class="log-panel"></div>
+                const grid = document.getElementById('ps01-grid')
+                const log = document.getElementById('ps01-log')
+                const logEvent = (name, detail, variant = 'success') => appendLogLine(log, { name, detail, variant })
+
+                const productById = new Map(catalog.map(p => [p.id, p]))
+                const lookupProduct = (id) => (id != null ? productById.get(id) : null)
+
+                // The row stores only the productId; every other product field is derived at render time
+                const rows = [
+                    { line: 1, productId: 103, qty: 1 },
+                    { line: 2, productId: 102, qty: 2 },
+                    { line: 3, productId: null, qty: 1 },
+                    { line: 4, productId: 109, qty: 1 },
+                    { line: 5, productId: 115, qty: 1 },
+                    { line: 6, productId: null, qty: 1 },
+                ]
+
+                grid.items = rows
+                grid.columns = [
+                    { field: 'line', title: '#', width: '50px', horizontalAlign: 'center', isEditable: false },
+                    {
+                        field: 'productId',
+                        title: 'Product',
+                        width: '240px',
+                        editor: 'custom',
+                        getDisplayValueCallback: ({ value: id }) => lookupProduct(id)?.name ?? '— click to search —',
+                        renderEditorCallback: (context) => openProductSearch(context),
+                    },
+                    { field: 'sku', title: 'SKU', width: '120px', isEditable: false,
+                        getDisplayValueCallback: ({ row }) => lookupProduct(row.productId)?.sku ?? '' },
+                    { field: 'category', title: 'Category', width: '130px', isEditable: false,
+                        getDisplayValueCallback: ({ row }) => lookupProduct(row.productId)?.category ?? '' },
+                    {
+                        field: 'unitPrice', title: 'Unit Price', width: '110px', horizontalAlign: 'right', isEditable: false,
+                        getDisplayValueCallback: ({ row }) => {
+                            const p = lookupProduct(row.productId)
+                            return p ? '$' + p.price.toFixed(2) : ''
+                        },
+                    },
+                    { field: 'qty', title: 'Qty', width: '80px', horizontalAlign: 'right', editor: 'number' },
+                    {
+                        field: 'total', title: 'Total', width: '110px', horizontalAlign: 'right', isEditable: false,
+                        getDisplayValueCallback: ({ row }) => {
+                            const p = lookupProduct(row.productId)
+                            return p ? '$' + (p.price * (row.qty || 0)).toFixed(2) : ''
+                        },
+                    },
+                ]
+
+                grid.onRowChange = (detail) => {
+                    if (!detail.isValid) return
+                    rows[detail.rowIndex] = { ...detail.draftRow }
+                    if (detail.field === 'productId') {
+                        const p = lookupProduct(detail.newValue)
+                        logEvent('Product selected', p ? `row ${detail.rowIndex + 1} → ${p.name} (${p.sku})` : `row ${detail.rowIndex + 1} cleared`)
+                    } else {
+                        logEvent('Cell changed', `row ${detail.rowIndex + 1}, ${detail.field} = ${detail.newValue}`)
+                    }
+                    // SKU / Category / Unit Price / Total derive their display from other fields; the grid
+                    // re-renders only the edited cell, so reassign items to refresh the dependent cells.
+                    grid.items = [...rows]
+                }
+
+                // ---- The custom editor: a modal search dialog --------------------------
+                function openProductSearch(context) {
+                    logEvent('Dialog opened', `row ${context.rowIndex + 1}`, 'info')
+
+                    const overlay = document.createElement('div')
+                    overlay.className = 'ps-overlay'
+
+                    const dialog = document.createElement('div')
+                    dialog.className = 'ps-dialog'
+                    dialog.innerHTML = `
+                        <div class="ps-header">
+                            <strong>Find product</strong>
+                            <input type="text" class="ps-input" placeholder="Search name, SKU or category…" />
+                        </div>
+                        <div class="ps-results"></div>
+                        <div class="ps-footer">
+                            <span class="muted"><kbd>↑</kbd><kbd>↓</kbd> navigate · <kbd>Enter</kbd> select · <kbd>Esc</kbd> cancel</span>
+                            <span class="ps-count muted"></span>
+                        </div>
+                    `
+
+                    const input = dialog.querySelector('.ps-input')
+                    const resultsEl = dialog.querySelector('.ps-results')
+                    const countEl = dialog.querySelector('.ps-count')
+
+                    let filtered = catalog.slice()
+                    let activeIndex = 0
+
+                    // Pre-select the currently assigned product, if any
+                    if (context.value != null) {
+                        const index = filtered.findIndex(p => p.id === context.value)
+                        if (index >= 0) activeIndex = index
+                    }
+
+                    const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({
+                        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+                    }[c]))
+
+                    const highlight = (text, query) => {
+                        const i = query ? text.toLowerCase().indexOf(query.toLowerCase()) : -1
+                        if (i < 0) return escapeHtml(text)
+                        return escapeHtml(text.slice(0, i))
+                            + '<mark>' + escapeHtml(text.slice(i, i + query.length)) + '</mark>'
+                            + escapeHtml(text.slice(i + query.length))
+                    }
+
+                    const render = () => {
+                        const query = input.value.trim()
+                        const q = query.toLowerCase()
+                        filtered = q
+                            ? catalog.filter(p =>
+                                p.name.toLowerCase().includes(q) ||
+                                p.sku.toLowerCase().includes(q) ||
+                                p.category.toLowerCase().includes(q))
+                            : catalog.slice()
+
+                        activeIndex = Math.max(0, Math.min(activeIndex, filtered.length - 1))
+                        countEl.textContent = filtered.length + (filtered.length === 1 ? ' match' : ' matches')
+
+                        if (filtered.length === 0) {
+                            resultsEl.innerHTML = '<div class="ps-empty muted">No products match your search.</div>'
+                            return
+                        }
+
+                        resultsEl.innerHTML = filtered.map((p, i) => `
+                            <div class="ps-row${i === activeIndex ? ' active' : ''}" data-index="${i}">
+                                <span class="mono muted">${escapeHtml(p.sku)}</span>
+                                <span>
+                                    <strong>${highlight(p.name, query)}</strong>
+                                    <span class="ps-category">${highlight(p.category, query)}</span>
+                                </span>
+                                <span class="ps-price">$${p.price.toFixed(2)}</span>
+                            </div>
+                        `).join('')
+
+                        resultsEl.querySelector('.ps-row.active')?.scrollIntoView({ block: 'nearest' })
+                    }
+
+                    const close = () => {
+                        document.removeEventListener('keydown', handleKeydown, true)
+                        overlay.remove()
+                    }
+
+                    const select = (product) => {
+                        if (!product) return
+                        close()
+                        context.commit(product.id)
+                    }
+
+                    const cancel = () => {
+                        close()
+                        context.cancel()
+                        logEvent('Dialog cancelled', `row ${context.rowIndex + 1}`, 'warning')
+                    }
+
+                    const handleKeydown = (e) => {
+                        const isHandled = ['Escape', 'ArrowDown', 'ArrowUp', 'Enter'].includes(e.key)
+                        if (!isHandled) return
+                        e.preventDefault()
+                        e.stopPropagation()
+                        if (e.key === 'Escape') cancel()
+                        else if (e.key === 'Enter') select(filtered[activeIndex])
+                        else if (filtered.length > 0) {
+                            const step = e.key === 'ArrowDown' ? 1 : -1
+                            activeIndex = (activeIndex + step + filtered.length) % filtered.length
+                            render()
+                        }
+                    }
+
+                    input.addEventListener('input', () => {
+                        activeIndex = 0
+                        render()
+                    })
+
+                    resultsEl.addEventListener('click', (e) => {
+                        const row = e.target.closest('.ps-row')
+                        if (row) select(filtered[Number(row.dataset.index)])
+                    })
+
+                    resultsEl.addEventListener('mousemove', (e) => {
+                        const row = e.target.closest('.ps-row')
+                        if (!row) return
+                        const index = Number(row.dataset.index)
+                        if (index !== activeIndex) {
+                            activeIndex = index
+                            render()
+                        }
+                    })
+
+                    overlay.addEventListener('click', (e) => {
+                        if (e.target === overlay) cancel()
+                    })
+
+                    document.addEventListener('keydown', handleKeydown, true)
+
+                    overlay.appendChild(dialog)
+                    document.body.appendChild(overlay)
+                    render()
+                    input.focus()
+                }
+            </script>
+        </kmwc-demo>
     </div>
 
     <div class="grid-2">
@@ -151,289 +366,3 @@
             </li>
         </ul>
     </div>
-
-<script type="module">
-    import { appendLogLine } from '@keenmate/web-components-devkit/examples'
-
-    // ---- Catalog ----------------------------------------------------------
-    const catalog = [
-        { id: 101, sku: 'KB-MX-BLK', name: 'Mechanical Keyboard',      category: 'Peripherals', price: 129.00 },
-        { id: 102, sku: 'MS-WL-ERG', name: 'Ergonomic Wireless Mouse',  category: 'Peripherals', price:  49.90 },
-        { id: 103, sku: 'MON-27-4K', name: '27" 4K Monitor',            category: 'Displays',    price: 399.00 },
-        { id: 104, sku: 'MON-32-UW', name: '32" Ultrawide Monitor',     category: 'Displays',    price: 549.00 },
-        { id: 105, sku: 'HS-BT-ANC', name: 'Bluetooth Headset (ANC)',   category: 'Audio',       price: 179.00 },
-        { id: 106, sku: 'SPK-DESK',  name: 'Desk Speakers',             category: 'Audio',       price:  89.00 },
-        { id: 107, sku: 'WEB-1080',  name: 'HD Webcam 1080p',           category: 'Video',       price:  69.00 },
-        { id: 108, sku: 'WEB-4K',    name: '4K Studio Webcam',          category: 'Video',       price: 199.00 },
-        { id: 109, sku: 'DOCK-USBC', name: 'USB-C Docking Station',     category: 'Accessories', price: 159.00 },
-        { id: 110, sku: 'HUB-USB3',  name: 'USB 3.0 Hub (7-port)',      category: 'Accessories', price:  29.90 },
-        { id: 111, sku: 'CBL-HDMI',  name: 'HDMI 2.1 Cable (2m)',       category: 'Accessories', price:  12.50 },
-        { id: 112, sku: 'CBL-USBC',  name: 'USB-C Cable (1m)',          category: 'Accessories', price:   8.90 },
-        { id: 113, sku: 'STAND-LT',  name: 'Laptop Stand',              category: 'Ergonomics',  price:  39.00 },
-        { id: 114, sku: 'STAND-MON', name: 'Monitor Arm (dual)',        category: 'Ergonomics',  price:  99.00 },
-        { id: 115, sku: 'CHAIR-ERG', name: 'Ergonomic Office Chair',    category: 'Furniture',   price: 459.00 },
-        { id: 116, sku: 'DESK-SIT',  name: 'Sit/Stand Desk',            category: 'Furniture',   price: 399.00 },
-        { id: 117, sku: 'LIGHT-BAR', name: 'Monitor Light Bar',         category: 'Lighting',    price:  79.00 },
-        { id: 118, sku: 'LIGHT-KEY', name: 'Key Light',                 category: 'Lighting',    price: 149.00 },
-        { id: 119, sku: 'SSD-2TB',   name: 'Portable SSD 2TB',          category: 'Storage',     price: 189.00 },
-        { id: 120, sku: 'HDD-EXT-4', name: 'External HDD 4TB',          category: 'Storage',     price: 109.00 }
-    ]
-
-    const productById = new Map(catalog.map(p => [p.id, p]))
-
-    // ---- Rows -------------------------------------------------------------
-    const rows = [
-        { line: 1, productId: 103, qty: 1 },
-        { line: 2, productId: 102, qty: 2 },
-        { line: 3, productId: null, qty: 1 },
-        { line: 4, productId: 109, qty: 1 },
-        { line: 5, productId: 115, qty: 1 },
-        { line: 6, productId: null, qty: 1 }
-    ]
-
-    // ---- Event log --------------------------------------------------------
-    function logEvent(action, detail, variant = 'success') {
-        const log = document.getElementById('eventLog')
-        appendLogLine(log, { name: action, detail, variant })
-        while (log.children.length > 30) log.removeChild(log.firstChild)
-    }
-    logEvent('Ready', 'Edit the Product column to open the search dialog.', 'info')
-
-    // ---- Grid -------------------------------------------------------------
-    const lookupProduct = (id) => (id != null ? productById.get(id) : null)
-
-    const columns = [
-        { field: 'line', title: '#', width: '50px', horizontalAlign: 'center', isEditable: false },
-        {
-            field: 'productId',
-            title: 'Product',
-            width: '240px',
-            editor: 'custom',
-            getDisplayValueCallback: ({ value: id }) => {
-                const p = lookupProduct(id)
-                return p ? p.name : '— click to search —'
-            },
-            renderEditorCallback: (context) => openProductSearch(context)
-        },
-        {
-            field: 'sku',
-            title: 'SKU',
-            width: '120px',
-            isEditable: false,
-            getDisplayValueCallback: ({ row }) => lookupProduct(row.productId)?.sku ?? ''
-        },
-        {
-            field: 'category',
-            title: 'Category',
-            width: '130px',
-            isEditable: false,
-            getDisplayValueCallback: ({ row }) => lookupProduct(row.productId)?.category ?? ''
-        },
-        {
-            field: 'unitPrice',
-            title: 'Unit Price',
-            width: '110px',
-            horizontalAlign: 'right',
-            isEditable: false,
-            getDisplayValueCallback: ({ row }) => {
-                const p = lookupProduct(row.productId)
-                return p ? '$' + p.price.toFixed(2) : ''
-            }
-        },
-        { field: 'qty', title: 'Qty', width: '80px', horizontalAlign: 'right', editor: 'number' },
-        {
-            field: 'total',
-            title: 'Total',
-            width: '110px',
-            horizontalAlign: 'right',
-            isEditable: false,
-            getDisplayValueCallback: ({ row }) => {
-                const p = lookupProduct(row.productId)
-                if (!p) return ''
-                return '$' + (p.price * (row.qty || 0)).toFixed(2)
-            }
-        }
-    ]
-
-    const grid = document.getElementById('grid')
-    grid.items = rows
-    grid.columns = columns
-    grid.isEditingEnabled = true
-    grid.editTrigger = 'navigate'
-    grid.isHoverable = true
-
-    grid.onRowChange = (detail) => {
-        if (!detail.isValid) return
-        rows[detail.rowIndex] = { ...detail.draftRow }
-        if (detail.field === 'productId') {
-            const p = lookupProduct(detail.newValue)
-            logEvent('Product selected', p ? `row ${detail.rowIndex + 1} → ${p.name} (${p.sku})` : `row ${detail.rowIndex + 1} cleared`)
-        } else {
-            logEvent('Cell changed', `row ${detail.rowIndex + 1}, ${detail.field} = ${detail.newValue}`)
-        }
-        // SKU / Category / Unit Price / Total all derive their display from
-        // other fields via getDisplayValueCallback (productId → catalog lookup; Total
-        // also depends on qty). The grid only re-renders the cell that was
-        // edited, so we reassign items to force a full re-render and refresh
-        // the dependent cells.
-        grid.items = [...rows]
-    }
-
-    // ---- Product search dialog -------------------------------------------
-    function openProductSearch(context) {
-        logEvent('Dialog opened', `row ${context.rowIndex + 1}`)
-
-        const overlay = document.createElement('div')
-        overlay.className = 'ps-overlay'
-
-        const dialog = document.createElement('div')
-        dialog.className = 'ps-dialog'
-        dialog.innerHTML = `
-            <div class="ps-header">
-                <strong>Find product</strong>
-                <input type="text" class="ps-input" placeholder="Search name, SKU or category…" />
-            </div>
-            <div class="ps-results"></div>
-            <div class="ps-footer">
-                <span class="muted"><kbd>↑</kbd><kbd>↓</kbd> navigate · <kbd>Enter</kbd> select · <kbd>Esc</kbd> cancel</span>
-                <span id="psCount" class="muted"></span>
-            </div>
-        `
-
-        const input = dialog.querySelector('.ps-input')
-        const resultsEl = dialog.querySelector('.ps-results')
-        const countEl = dialog.querySelector('#psCount')
-
-        let filtered = catalog.slice()
-        let activeIndex = 0
-
-        // Pre-select the currently-assigned product if any
-        if (context.value != null) {
-            const idx = filtered.findIndex(p => p.id === context.value)
-            if (idx >= 0) activeIndex = idx
-        }
-
-        const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({
-            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-        }[c]))
-
-        const highlight = (text, query) => {
-            if (!query) return escapeHtml(text)
-            const q = query.toLowerCase()
-            const lower = text.toLowerCase()
-            const i = lower.indexOf(q)
-            if (i < 0) return escapeHtml(text)
-            return (
-                escapeHtml(text.slice(0, i)) +
-                '<mark>' + escapeHtml(text.slice(i, i + q.length)) + '</mark>' +
-                escapeHtml(text.slice(i + q.length))
-            )
-        }
-
-        const render = () => {
-            const query = input.value.trim()
-            const q = query.toLowerCase()
-            filtered = q
-                ? catalog.filter(p =>
-                    p.name.toLowerCase().includes(q) ||
-                    p.sku.toLowerCase().includes(q) ||
-                    p.category.toLowerCase().includes(q))
-                : catalog.slice()
-
-            if (activeIndex >= filtered.length) activeIndex = filtered.length - 1
-            if (activeIndex < 0) activeIndex = 0
-
-            countEl.textContent = filtered.length + (filtered.length === 1 ? ' match' : ' matches')
-
-            if (filtered.length === 0) {
-                resultsEl.innerHTML = '<div class="ps-empty muted">No products match your search.</div>'
-                return
-            }
-
-            resultsEl.innerHTML = filtered.map((p, i) => `
-                <div class="ps-row${i === activeIndex ? ' active' : ''}" data-index="${i}">
-                    <span class="mono muted">${escapeHtml(p.sku)}</span>
-                    <span>
-                        <strong>${highlight(p.name, query)}</strong>
-                        <span class="ps-category">${highlight(p.category, query)}</span>
-                    </span>
-                    <span class="ps-price">$${p.price.toFixed(2)}</span>
-                </div>
-            `).join('')
-
-            // Keep active row visible
-            const activeEl = resultsEl.querySelector('.ps-row.active')
-            if (activeEl) activeEl.scrollIntoView({ block: 'nearest' })
-        }
-
-        const select = (product) => {
-            if (!product) return
-            cleanup()
-            context.commit(product.id)
-        }
-
-        const doCancel = () => {
-            cleanup()
-            context.cancel()
-            logEvent('Dialog cancelled', `row ${context.rowIndex + 1}`, 'warning')
-        }
-
-        const cleanup = () => {
-            document.removeEventListener('keydown', onKey, true)
-            overlay.remove()
-        }
-
-        const onKey = (e) => {
-            if (e.key === 'Escape') {
-                e.preventDefault(); e.stopPropagation()
-                doCancel()
-            } else if (e.key === 'ArrowDown') {
-                e.preventDefault(); e.stopPropagation()
-                if (filtered.length === 0) return
-                activeIndex = (activeIndex + 1) % filtered.length
-                render()
-            } else if (e.key === 'ArrowUp') {
-                e.preventDefault(); e.stopPropagation()
-                if (filtered.length === 0) return
-                activeIndex = (activeIndex - 1 + filtered.length) % filtered.length
-                render()
-            } else if (e.key === 'Enter') {
-                e.preventDefault(); e.stopPropagation()
-                select(filtered[activeIndex])
-            }
-        }
-
-        input.addEventListener('input', () => {
-            activeIndex = 0
-            render()
-        })
-
-        resultsEl.addEventListener('click', (e) => {
-            const row = e.target.closest('.ps-row')
-            if (!row) return
-            const idx = Number(row.dataset.index)
-            select(filtered[idx])
-        })
-
-        resultsEl.addEventListener('mousemove', (e) => {
-            const row = e.target.closest('.ps-row')
-            if (!row) return
-            const idx = Number(row.dataset.index)
-            if (idx !== activeIndex) {
-                activeIndex = idx
-                render()
-            }
-        })
-
-        overlay.addEventListener('click', (e) => {
-            if (e.target === overlay) doCancel()
-        })
-
-        document.addEventListener('keydown', onKey, true)
-
-        overlay.appendChild(dialog)
-        document.body.appendChild(overlay)
-        render()
-        input.focus()
-    }
-</script>

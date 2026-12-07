@@ -1,0 +1,23 @@
+// Demo data for examples-product-search.html — the product catalog the custom editor searches.
+export const catalog = [
+    { id: 101, sku: 'KB-MX-BLK', name: 'Mechanical Keyboard',      category: 'Peripherals', price: 129.00 },
+    { id: 102, sku: 'MS-WL-ERG', name: 'Ergonomic Wireless Mouse',  category: 'Peripherals', price:  49.90 },
+    { id: 103, sku: 'MON-27-4K', name: '27" 4K Monitor',            category: 'Displays',    price: 399.00 },
+    { id: 104, sku: 'MON-32-UW', name: '32" Ultrawide Monitor',     category: 'Displays',    price: 549.00 },
+    { id: 105, sku: 'HS-BT-ANC', name: 'Bluetooth Headset (ANC)',   category: 'Audio',       price: 179.00 },
+    { id: 106, sku: 'SPK-DESK',  name: 'Desk Speakers',             category: 'Audio',       price:  89.00 },
+    { id: 107, sku: 'WEB-1080',  name: 'HD Webcam 1080p',           category: 'Video',       price:  69.00 },
+    { id: 108, sku: 'WEB-4K',    name: '4K Studio Webcam',          category: 'Video',       price: 199.00 },
+    { id: 109, sku: 'DOCK-USBC', name: 'USB-C Docking Station',     category: 'Accessories', price: 159.00 },
+    { id: 110, sku: 'HUB-USB3',  name: 'USB 3.0 Hub (7-port)',      category: 'Accessories', price:  29.90 },
+    { id: 111, sku: 'CBL-HDMI',  name: 'HDMI 2.1 Cable (2m)',       category: 'Accessories', price:  12.50 },
+    { id: 112, sku: 'CBL-USBC',  name: 'USB-C Cable (1m)',          category: 'Accessories', price:   8.90 },
+    { id: 113, sku: 'STAND-LT',  name: 'Laptop Stand',              category: 'Ergonomics',  price:  39.00 },
+    { id: 114, sku: 'STAND-MON', name: 'Monitor Arm (dual)',        category: 'Ergonomics',  price:  99.00 },
+    { id: 115, sku: 'CHAIR-ERG', name: 'Ergonomic Office Chair',    category: 'Furniture',   price: 459.00 },
+    { id: 116, sku: 'DESK-SIT',  name: 'Sit/Stand Desk',            category: 'Furniture',   price: 399.00 },
+    { id: 117, sku: 'LIGHT-BAR', name: 'Monitor Light Bar',         category: 'Lighting',    price:  79.00 },
+    { id: 118, sku: 'LIGHT-KEY', name: 'Key Light',                 category: 'Lighting',    price: 149.00 },
+    { id: 119, sku: 'SSD-2TB',   name: 'Portable SSD 2TB',          category: 'Storage',     price: 189.00 },
+    { id: 120, sku: 'HDD-EXT-4', name: 'External HDD 4TB',          category: 'Storage',     price: 109.00 },
+]
