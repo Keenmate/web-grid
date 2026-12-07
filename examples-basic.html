@@ -5,49 +5,238 @@
         <h2>BU01 · Employee Grid</h2>
         <p>A comprehensive example showing text, number, date, select, combobox, and autocomplete editors with keyboard navigation.
             Hover a <strong>Name</strong> or <strong>Salary</strong> cell: the <code>getTooltipCallback</code> tooltip is built from the cell context when it opens —
-            select a row (click its #) or edit a salary and hover again to see the chip follow the row state.</p>
+            select a row (click its #) or edit a salary and hover again to see the chip follow the row state.
+            <kbd>Ctrl/⌘+Delete</kbd> deletes the focused row after a confirm.</p>
 
-        <div class="controls">
-            <label>
-                <input type="checkbox" id="isStriped" checked> Striped
-            </label>
-            <label>
-                <input type="checkbox" id="isHoverable" checked> Hoverable
-            </label>
-            <label>
-                <input type="checkbox" id="sortable" checked> Sortable
-            </label>
-            <label>
-                <input type="checkbox" id="isPagingEnabled"> Pageable
-            </label>
-            <label>
-                <input type="checkbox" id="isEditable" checked> Editable
-            </label>
-            <label>
-                <input type="checkbox" id="navigate" checked> Navigate Mode
-            </label>
-            <label>
-                <input type="checkbox" id="isDirtyIndicatorShown" checked> Dirty Indicator
-            </label>
-        </div>
+        <kmwc-demo>
+            <div class="control-panel">
+                <div class="control-panel__header">
+                    <h3 class="control-panel__title">Grid settings</h3>
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-reset>Reset</button>
+                    </div>
+                </div>
+                <div class="control-row">
+                    <fieldset class="control-group">
+                        <legend>Look</legend>
+                        <label title="Alternate row shading"><input type="checkbox" id="bu01-striped" value="true" data-kmwc-unchecked="false" checked
+                            data-kmwc-attribute="bu01-grid:striped"> <code>striped</code></label>
+                        <label title="Highlight the row under the pointer"><input type="checkbox" id="bu01-hoverable" value="true" data-kmwc-unchecked="false" checked
+                            data-kmwc-attribute="bu01-grid:hoverable"> <code>hoverable</code></label>
+                    </fieldset>
+                    <fieldset class="control-group">
+                        <legend>Data</legend>
+                        <label title="Click a header to sort, Ctrl/⌘+Click to add columns"><input type="checkbox" id="bu01-sortable" value="multiple" data-kmwc-unchecked="none" checked
+                            data-kmwc-attribute="bu01-grid:sort-mode"> Sortable (<code>sort-mode="multiple"</code>)</label>
+                        <label title="Pages of page-size rows"><input type="checkbox" id="bu01-paging"
+                            data-kmwc-attribute="bu01-grid:enable-paging"> <code>enable-paging</code></label>
+                    </fieldset>
+                    <fieldset class="control-group">
+                        <legend>Editing</legend>
+                        <label title="Cells with an editor can be edited"><input type="checkbox" id="bu01-editing" checked
+                            data-kmwc-attribute="bu01-grid:enable-editing"> <code>enable-editing</code></label>
+                        <label title="Excel-like keyboard navigation; off = double-click to edit"><input type="checkbox" id="bu01-navigate" value="navigate" data-kmwc-unchecked="dblclick" checked
+                            data-kmwc-attribute="bu01-grid:edit-trigger"> Navigate mode (<code>edit-trigger="navigate"</code>)</label>
+                        <label title="Mark edited cells"><input type="checkbox" id="bu01-dirty" value="true" data-kmwc-unchecked="false" checked
+                            data-kmwc-attribute="bu01-grid:show-dirty-indicator"> <code>show-dirty-indicator</code></label>
+                    </fieldset>
+                </div>
+                <div class="control-panel__footer">
+                    <div class="control-actions">
+                        <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="bu01-log">Clear log</button>
+                    </div>
+                </div>
+            </div>
 
-        <web-grid id="grid" style="max-height: 400px;"></web-grid>
+            <web-grid id="bu01-grid" sort-mode="multiple" page-size="5" enable-editing edit-trigger="navigate"
+                show-row-numbers tooltip-show-delay="0" style="max-height: 400px;"></web-grid>
 
-        <p class="mt-1">
-            <strong>Current Sort:</strong>
-            <span id="sortState" class="muted">No sorting applied</span><br>
-            <small class="muted">Click column header to sort. Ctrl/⌘+Click to add columns (cascading sort).</small>
-        </p>
+            <p class="mt-1">
+                <strong>Current Sort:</strong>
+                <span id="bu01-sort-state" class="muted">No sorting applied</span><br>
+                <small class="muted">Click column header to sort. Ctrl/⌘+Click to add columns (cascading sort).</small>
+            </p>
+            <p>
+                <strong>Focused Row:</strong>
+                <span id="bu01-focused-row" class="muted">None</span>
+            </p>
+            <div class="log-panel" id="bu01-log" data-empty="Delete a row (Ctrl/⌘+Delete) — the row-delete event logs here"
+                data-kmwc-event-log="bu01-grid: row-delete"></div>
 
-        <p>
-            <strong>Focused Row:</strong>
-            <span id="focusedRowState" class="muted">None</span>
-        </p>
+            <script type="module" data-kmwc-show="columns">
+                import { departmentOptions, statusOptions, locationOptions, managers } from './examples-data/basic.js'
+
+                // Escape row data for the HTML tooltips below
+                const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character])
+
+                document.getElementById('bu01-grid').columns = [
+                    { field: 'id', title: 'ID', width: '60px', horizontalAlign: 'center', isEditable: false },
+                    {
+                        field: 'name',
+                        title: 'Name',
+                        width: '150px',
+                        headerInfo: 'Full name of the employee',
+                        editor: 'text',
+                        // Rich tooltip built from the cell ctx, resolved each time it opens: bold name,
+                        // italic department / manager, and a chip from the row's live state (selected /
+                        // unsaved / locked). Row data is escaped (isTooltipHtml renders markup); no
+                        // interactive content — tooltips close when the pointer leaves the cell.
+                        isTooltipHtml: true,
+                        getTooltipCallback: ({ value, row, rowIndex, controller }) => {
+                            const [chipText, chipColor] = controller.isRowSelected(rowIndex) ? ['✓ selected row', '#16a34a']
+                                : controller.isRowDirty(rowIndex) ? ['✎ unsaved changes', '#d97706']
+                                : controller.isRowLocked(row) ? [`🔒 locked · ${row.status}`, '#6b7280']
+                                : ['click # to select', '#6366f1']
+                            return `<div style="display: grid; gap: .25rem;">`
+                                + `<strong style="font-size: 1.05em;">${escapeHtml(value)}</strong>`
+                                + `<em style="opacity: .8;">${escapeHtml(row.department)} · reports to ${escapeHtml(row.manager)}</em>`
+                                + `<span data-kmwc-fixed-colors style="justify-self: start; padding: 0 .45rem; border-radius: 999px; font-size: .85em; background: ${chipColor}; color: #fff;">${escapeHtml(chipText)}</span>`
+                                + `</div>`
+                        },
+                    },
+                    { field: 'email', title: 'Email', width: '180px', editor: 'text' },
+                    {
+                        field: 'department',
+                        title: 'Dept (select)',
+                        width: '160px',
+                        editor: 'select',
+                        editorOptions: {
+                            options: departmentOptions,
+                            showOnFocus: false,
+                            iconMember: 'icon',
+                            subtitleMember: 'subtitle',
+                            disabledMember: 'disabled',
+                        },
+                        dropdownToggleVisibility: 'on-focus',
+                    },
+                    {
+                        field: 'salary',
+                        title: 'Salary',
+                        width: '100px',
+                        horizontalAlign: 'right',
+                        editor: 'number',
+                        cellClass: 'salary-highlight',
+                        getCellClassCallback: ({ value }) => value >= 90000 ? 'salary-high' : null,
+                        getDisplayValueCallback: ({ value }) => value != null ? `$${value.toLocaleString()}` : '',
+                        // The draft value (ctx.value) while the row has unsaved edits — edit it and hover again
+                        isTooltipHtml: true,
+                        getTooltipCallback: ({ value, row, rowIndex, controller }) => {
+                            if (value == null) return null
+                            const isEdited = controller.isCellDirty(rowIndex, 'salary')
+                            return `<div style="display: grid; gap: .25rem;">`
+                                + `<strong style="font-size: 1.05em;">$${value.toLocaleString()} / year</strong>`
+                                + `<em style="opacity: .8;">${escapeHtml(row.name)} · ≈ $${Math.round(value / 12).toLocaleString()} / month</em>`
+                                + `<span data-kmwc-fixed-colors style="justify-self: start; padding: 0 .45rem; border-radius: 999px; font-size: .85em; color: #fff; background: ${isEdited ? '#d97706' : value >= 90000 ? '#059669' : '#6366f1'};">`
+                                + `${isEdited ? '✎ edited, not saved' : value >= 90000 ? '★ 90k+ band' : 'standard band'}</span>`
+                                + `</div>`
+                        },
+                    },
+                    {
+                        field: 'startDate',
+                        title: 'Start Date',
+                        width: '140px',
+                        editor: 'date',
+                        editorOptions: {
+                            dateFormat: 'DD.MM.YYYY',
+                            minDate: '2015-01-01',
+                            maxDate: '2030-12-31',
+                            outputFormat: 'iso',
+                            editStartSelection: 'select-all',
+                        },
+                        getDisplayValueCallback: ({ value }) => {
+                            if (!value) return ''
+                            const date = new Date(value)
+                            const day = String(date.getDate()).padStart(2, '0')
+                            const month = String(date.getMonth() + 1).padStart(2, '0')
+                            return `${day}.${month}.${date.getFullYear()}`
+                        },
+                    },
+                    {
+                        field: 'status',
+                        title: 'Status (select)',
+                        width: '140px',
+                        editor: 'select',
+                        editorOptions: {
+                            options: statusOptions,
+                            showOnFocus: false,
+                            iconMember: 'icon',
+                            disabledMember: 'disabled',
+                        },
+                        shouldOpenDropdownOnEnter: true,
+                        tooltipMember: 'statusTooltip',
+                    },
+                    {
+                        field: 'manager',
+                        title: 'Manager (auto)',
+                        width: '160px',
+                        editor: 'autocomplete',
+                        editorOptions: {
+                            editStartSelection: 'select-all',
+                            initialOptions: managers.slice(0, 2),
+                            placeholder: 'Search managers...',
+                            minSearchLength: 2,
+                            debounceMs: 300,
+                            showOnFocus: false,
+                            searchCallback: async ({ term }) => {
+                                await new Promise((resolve) => setTimeout(resolve, 500)) // a slow "server"
+                                return managers.filter((manager) => manager.label.toLowerCase().includes(term.toLowerCase()))
+                            },
+                        },
+                    },
+                    {
+                        field: 'location',
+                        title: 'Location (combo)',
+                        width: '150px',
+                        editor: 'combobox',
+                        editorOptions: { options: locationOptions, showOnFocus: false },
+                    },
+                    { field: 'phone', title: 'Phone', width: '100px', editor: 'text' },
+                ]
+            </script>
+
+            <script type="module" data-kmwc-show="grid">
+                import { employees } from './examples-data/basic.js'
+
+                const grid = document.getElementById('bu01-grid')
+                grid.items = employees
+
+                // Lock rows that are On Leave or Inactive, and grey them out
+                const isAway = (row) => row.status === 'On Leave' || row.status === 'Inactive'
+                grid.rowLocking = { getIsLockedCallback: ({ row }) => isAway(row) }
+                grid.getRowClassCallback = ({ row }) => isAway(row) ? 'row-inactive' : null
+
+                // CSS for the dynamic classes (the shadow DOM needs it injected)
+                grid.getCustomStylesCallback = () => `
+                    .salary-highlight { background-color: light-dark(#fef9c3, #713f12) !important; }
+                    .salary-high { background-color: light-dark(#d1fae5, #064e3b) !important; color: light-dark(#065f46, #a7f3d0); }
+                    .row-inactive { opacity: 0.6; background-color: light-dark(#f3f4f6, #374151) !important; }
+                `
+
+                // Ctrl/⌘+Delete runs the `delete` built-in: confirm first (veto), the grid removes the row
+                grid.beforeActionCallback = ({ action, row }) => action !== 'delete' || confirm(`Delete ${row.name}?`)
+
+                // The focused row and the sort state, as text under the grid
+                const focusedRow = document.getElementById('bu01-focused-row')
+                grid.onFocusChange = ({ rowIndex, row }) => {
+                    focusedRow.innerHTML = `Row ${rowIndex} — <strong>${row.name}</strong> (${row.department}, $${row.salary?.toLocaleString()})`
+                }
+                const sortState = document.getElementById('bu01-sort-state')
+                grid.onDataRequest = ({ sort }) => {
+                    if (!sort || sort.length === 0) {
+                        sortState.textContent = 'No sorting applied'
+                    } else {
+                        sortState.innerHTML = sort.map((sortColumn, index) =>
+                            `<span class="pill pill--info"><sup>${index + 1}</sup> ${sortColumn.column} ${sortColumn.direction === 'asc' ? '▲' : '▼'}</span>`
+                        ).join(' ')
+                    }
+                }
+            </script>
+        </kmwc-demo>
     </div>
 
     <div class="card">
         <h2>BU02 · Keyboard Navigation</h2>
-        <p>Navigate mode enables Excel-like keyboard navigation. Use the controls above to toggle it on/off.</p>
+        <p>Navigate mode enables Excel-like keyboard navigation. Use the BU01 controls to toggle it on/off.</p>
 
         <div class="grid-2">
             <div>
@@ -84,19 +273,35 @@
 
     <div class="card">
         <h2>BU03 · Disabled / Readonly States</h2>
-        <div class="grid">
-            <div class="form-group">
-                <label>Disabled Grid</label>
-                <web-grid id="grid-disabled" disabled></web-grid>
-                <small>No interaction, not focusable</small>
-            </div>
+        <p>Both grids have editable columns and <code>enable-editing</code>; <code>disabled</code> and <code>readonly</code> block the edits.</p>
+        <kmwc-demo>
+            <div class="grid">
+                <div class="form-group">
+                    <label for="bu03-grid-disabled">Disabled Grid</label>
+                    <web-grid id="bu03-grid-disabled" disabled enable-editing></web-grid>
+                    <small>No interaction, not focusable</small>
+                </div>
 
-            <div class="form-group">
-                <label>Readonly Grid</label>
-                <web-grid id="grid-readonly" readonly></web-grid>
-                <small>The value can't change; still focusable and copyable</small>
+                <div class="form-group">
+                    <label for="bu03-grid-readonly">Readonly Grid</label>
+                    <web-grid id="bu03-grid-readonly" readonly enable-editing></web-grid>
+                    <small>The value can't change; still focusable and copyable</small>
+                </div>
             </div>
-        </div>
+            <script type="module" data-kmwc-show>
+                import { employees } from './examples-data/basic.js'
+
+                for (const id of ['bu03-grid-disabled', 'bu03-grid-readonly']) {
+                    const grid = document.getElementById(id)
+                    grid.items = employees.slice(0, 4).map((row) => ({ ...row }))
+                    grid.columns = [
+                        { field: 'name', title: 'Name', editor: 'text' },
+                        { field: 'department', title: 'Department', editor: 'text' },
+                        { field: 'salary', title: 'Salary', horizontalAlign: 'right', editor: 'number' },
+                    ]
+                }
+            </script>
+        </kmwc-demo>
     </div>
 
     <div class="card">
@@ -109,7 +314,23 @@
             screen reader reads it after the cell. Floating-toolbar buttons behave the same.
         </p>
 
-        <web-grid id="gridFocusTips" edit-trigger="navigate" tooltip-show-delay="300" style="max-height: 300px;"></web-grid>
+        <kmwc-demo>
+            <web-grid id="bu04-grid" edit-trigger="navigate" tooltip-show-delay="300" style="max-height: 300px;"></web-grid>
+            <script type="module" data-kmwc-show>
+                const grid = document.getElementById('bu04-grid')
+                grid.columns = [
+                    { field: 'name', title: 'Name', width: '170px' },
+                    { field: 'status', title: 'Status', width: '120px', tooltipMember: 'statusTooltip' },
+                    { field: 'note', title: 'Note', getTooltipCallback: ({ row }) => `${row.name}: ${row.note}` },
+                ]
+                grid.items = [
+                    { id: 1, name: 'Alice Johnson', status: 'Active', statusTooltip: 'Working on site', note: 'Team lead since 2021' },
+                    { id: 2, name: 'Bob Smith', status: 'Remote', statusTooltip: 'Works from Lisbon this quarter', note: 'Prefers async reviews' },
+                    { id: 3, name: 'Carol Williams', status: 'On Leave', statusTooltip: 'Back on 3 March', note: 'Hand-over to Alice' },
+                    { id: 4, name: 'David Brown', status: 'Active', statusTooltip: 'Working on site', note: 'New starter, buddy: Bob' },
+                ]
+            </script>
+        </kmwc-demo>
 
         <table class="reference-table table-compact mt-1">
             <thead><tr><th>Input</th><th>Effect</th></tr></thead>
@@ -131,9 +352,43 @@
             in <code>edit-trigger="navigate"</code>).
         </p>
 
-        <web-grid id="gridAria" enable-virtual-scroll edit-trigger="navigate" sort-mode="single" show-row-numbers style="max-height: 300px;"></web-grid>
+        <kmwc-demo>
+            <web-grid id="bu05-grid" enable-virtual-scroll edit-trigger="navigate" sort-mode="single" show-row-numbers style="max-height: 300px;"></web-grid>
+            <p class="mt-1"><strong>Focused cell exposes:</strong> <code id="bu05-aria-state" class="muted">click a cell, then use the arrows</code></p>
+            <script type="module" data-kmwc-show>
+                const departments = ['Engineering', 'Marketing', 'Sales', 'HR']
+                const grid = document.getElementById('bu05-grid')
+                grid.columns = [
+                    { field: 'id', title: 'ID', width: '80px', horizontalAlign: 'right' },
+                    { field: 'name', title: 'Name', width: '160px' },
+                    { field: 'dept', title: 'Department', width: '140px' },
+                    { field: 'salary', title: 'Salary', width: '110px', horizontalAlign: 'right' },
+                ]
+                // 1000 rows, virtually scrolled
+                grid.items = Array.from({ length: 1000 }, (_, index) => ({
+                    id: index + 1,
+                    name: `Employee ${index + 1}`,
+                    dept: departments[index % departments.length],
+                    salary: 50000 + ((index * 7919) % 50000),
+                }))
 
-        <p class="mt-1"><strong>Focused cell exposes:</strong> <code id="ariaState" class="muted">click a cell, then use the arrows</code></p>
+                // What the focused cell exposes (read from the grid's shadow DOM, for the demo only)
+                const ariaState = document.getElementById('bu05-aria-state')
+                function showAria() {
+                    requestAnimationFrame(() => {
+                        const root = grid.shadowRoot
+                        const table = root?.querySelector('table')
+                        const cell = root?.activeElement?.closest?.('[aria-colindex]')
+                        const row = cell?.closest('[aria-rowindex]')
+                        if (!table || !cell || !row) return
+                        const header = root.querySelector(`thead [aria-colindex="${cell.getAttribute('aria-colindex')}"]`)
+                        ariaState.textContent = `${table.getAttribute('role')} (${table.getAttribute('aria-rowcount')} rows, ${table.getAttribute('aria-colcount')} columns) · row ${row.getAttribute('aria-rowindex')} · column ${cell.getAttribute('aria-colindex')} "${header?.querySelector('.wg__header-title')?.textContent.trim() ?? ''}" · ${cell.getAttribute('role')}`
+                    })
+                }
+                grid.addEventListener('focusin', showAria)
+                grid.addEventListener('keyup', showAria)
+            </script>
+        </kmwc-demo>
 
         <table class="reference-table table-compact mt-1">
             <thead><tr><th>Where</th><th>ARIA</th><th>What a screen reader gets</th></tr></thead>
@@ -158,346 +413,6 @@
     </div>
 
 <script type="module">
-    // Sample employee data
-    const sampleData = [
-        { id: 1847, name: 'Alice Johnson', email: 'alice@example.com', department: 'Engineering', salary: 85000, startDate: '2020-03-15', status: 'Active', statusTooltip: 'Employee is currently working', manager: 'John Doe', location: 'New York', phone: '555-0101' },
-        { id: 2391, name: 'Bob Smith', email: 'bob@example.com', department: 'Marketing', salary: 72000, startDate: '2019-07-22', status: 'Active', statusTooltip: 'Employee is currently working', manager: 'Jane Smith', location: 'Los Angeles', phone: '555-0102' },
-        { id: 1052, name: 'Carol Williams', email: 'carol@example.com', department: 'Engineering', salary: 92000, startDate: '2018-11-01', status: 'Active', statusTooltip: 'Employee is currently working', manager: 'John Doe', location: 'New York', phone: '555-0103' },
-        { id: 3764, name: 'David Brown', email: 'david@example.com', department: 'Sales', salary: 68000, startDate: '2021-01-10', status: 'Active', statusTooltip: 'Employee is currently working', manager: 'Mike Johnson', location: 'Chicago', phone: '555-0104' },
-        { id: 2908, name: 'Eva Martinez', email: 'eva@example.com', department: 'HR', salary: 65000, startDate: '2020-06-20', status: 'Active', statusTooltip: 'Employee is currently working', manager: 'Sarah Lee', location: 'Miami', phone: '555-0105' },
-        { id: 1523, name: 'Frank Lee', email: 'frank@example.com', department: 'Engineering', salary: 88000, startDate: '2019-02-14', status: 'Active', statusTooltip: 'Employee is currently working', manager: 'John Doe', location: 'New York', phone: '555-0106' },
-        { id: 4281, name: 'Grace Kim', email: 'grace@example.com', department: 'Marketing', salary: 75000, startDate: '2020-09-05', status: 'On Leave', statusTooltip: 'On parental leave until March 2025', manager: 'Jane Smith', location: 'Los Angeles', phone: '555-0107' },
-        { id: 3156, name: 'Henry Chen', email: 'henry@example.com', department: 'Sales', salary: 71000, startDate: '2021-04-18', status: 'Active', statusTooltip: 'Employee is currently working', manager: 'Mike Johnson', location: 'Chicago', phone: '555-0108' },
-        { id: 1739, name: 'Ivy Wang', email: 'ivy@example.com', department: 'Engineering', salary: 95000, startDate: '2017-08-30', status: 'Active', statusTooltip: 'Employee is currently working', manager: 'John Doe', location: 'Seattle', phone: '555-0109' },
-        { id: 4592, name: 'Jack Davis', email: 'jack@example.com', department: 'HR', salary: 62000, startDate: '2022-02-01', status: 'Active', statusTooltip: 'Employee is currently working', manager: 'Sarah Lee', location: 'Miami', phone: '555-0110' },
-        { id: 2847, name: 'Karen Wilson', email: 'karen@example.com', department: 'Engineering', salary: 89000, startDate: '2019-05-12', status: 'Active', statusTooltip: 'Employee is currently working', manager: 'John Doe', location: 'New York', phone: '555-0111' },
-        { id: 3620, name: 'Leo Garcia', email: 'leo@example.com', department: 'Marketing', salary: 73000, startDate: '2020-11-25', status: 'Active', statusTooltip: 'Employee is currently working', manager: 'Jane Smith', location: 'Los Angeles', phone: '555-0112' },
-    ]
-
-    // Options for select editors
-    const departmentOptions = [
-        { value: 'Engineering', label: 'Engineering', icon: '⚙️', subtitle: 'Product & Development' },
-        { value: 'Marketing', label: 'Marketing', icon: '📢', subtitle: 'Brand & Communications' },
-        { value: 'Sales', label: 'Sales', icon: '💼', subtitle: 'Revenue & Growth' },
-        { value: 'HR', label: 'HR', icon: '👥', subtitle: 'People & Culture' },
-        { value: 'Finance', label: 'Finance', icon: '💰', subtitle: 'Accounting & Budget' },
-        { value: 'Legal', label: 'Legal', icon: '⚖️', subtitle: 'Compliance', disabled: true },
-        { value: 'Operations', label: 'Operations', icon: '🔧', subtitle: 'Infrastructure & Support' },
-        { value: 'Research', label: 'Research', icon: '🔬', subtitle: 'R&D & Innovation' },
-        { value: 'Design', label: 'Design', icon: '🎨', subtitle: 'UX & Visual Design' },
-        { value: 'Quality', label: 'Quality Assurance', icon: '✅', subtitle: 'Testing & QA' },
-        { value: 'Security', label: 'Security', icon: '🔒', subtitle: 'InfoSec & Compliance' },
-        { value: 'Data', label: 'Data Science', icon: '📊', subtitle: 'Analytics & ML' },
-        { value: 'DevOps', label: 'DevOps', icon: '🚀', subtitle: 'CI/CD & Automation' },
-        { value: 'Support', label: 'Customer Support', icon: '🎧', subtitle: 'Help & Service' },
-        { value: 'Training', label: 'Training', icon: '📚', subtitle: 'Learning & Development' },
-        { value: 'Procurement', label: 'Procurement', icon: '📦', subtitle: 'Purchasing & Vendors' },
-        { value: 'Facilities', label: 'Facilities', icon: '🏢', subtitle: 'Office & Maintenance' },
-        { value: 'Communications', label: 'Communications', icon: '📣', subtitle: 'Internal & External Comms' },
-        { value: 'Strategy', label: 'Strategy', icon: '🎯', subtitle: 'Planning & Analysis' },
-        { value: 'Partnerships', label: 'Partnerships', icon: '🤝', subtitle: 'Business Development' },
-        { value: 'Compliance', label: 'Compliance', icon: '📋', subtitle: 'Regulatory Affairs' },
-        { value: 'IT', label: 'IT Services', icon: '💻', subtitle: 'Tech Support & Systems' },
-        { value: 'Product', label: 'Product Management', icon: '📱', subtitle: 'Roadmap & Features' },
-        { value: 'Executive', label: 'Executive', icon: '👔', subtitle: 'C-Suite & Leadership' }
-    ]
-
-    const statusOptions = [
-        { value: 'Active', label: 'Active', icon: '✅' },
-        { value: 'Inactive', label: 'Inactive', icon: '⏸️' },
-        { value: 'On Leave', label: 'On Leave', icon: '🏖️' },
-        { value: 'Terminated', label: 'Terminated', icon: '❌', disabled: true }
-    ]
-
-    const locationOptions = [
-        { value: 'New York', label: 'New York' },
-        { value: 'Los Angeles', label: 'Los Angeles' },
-        { value: 'Chicago', label: 'Chicago' },
-        { value: 'Miami', label: 'Miami' },
-        { value: 'Seattle', label: 'Seattle' },
-        { value: 'Boston', label: 'Boston' }
-    ]
-
-    // Escape row data for the HTML tooltip below
-    const esc = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
-
-    // Column definitions
-    const columns = [
-        { field: 'id', title: 'ID', width: '60px', horizontalAlign: 'center', isEditable: false },
-        {
-            field: 'name',
-            title: 'Name',
-            width: '150px',
-            headerInfo: 'Full name of the employee',
-            editor: 'text',
-            // Rich tooltip built from the cell ctx, resolved each time it opens: bold name,
-            // italic department / manager, and a chip from the row's live state (selected /
-            // unsaved / locked) — select a row (click its #) or edit it, then hover again.
-            // Row data is escaped (isTooltipHtml renders markup); no interactive content —
-            // tooltips are pointer-events: none and close when the pointer leaves the cell.
-            isTooltipHtml: true,
-            getTooltipCallback: ({ value: val, row, rowIndex, controller }) => {
-                const [chipText, chipColor] = controller.isRowSelected(rowIndex) ? ['✓ selected row', '#16a34a']
-                    : controller.isRowDirty(rowIndex) ? ['✎ unsaved changes', '#d97706']
-                    : controller.isRowLocked(row) ? [`🔒 locked · ${row.status}`, '#6b7280']
-                    : ['click # to select', '#6366f1']
-                return `<div style="display: grid; gap: .25rem;">`
-                    + `<strong style="font-size: 1.05em;">${esc(val)}</strong>`
-                    + `<em style="opacity: .8;">${esc(row.department)} · reports to ${esc(row.manager)}</em>`
-                    + `<span data-kmwc-fixed-colors style="justify-self: start; padding: 0 .45rem; border-radius: 999px; font-size: .85em; background: ${chipColor}; color: #fff;">${esc(chipText)}</span>`
-                    + `</div>`
-            }
-        },
-        { field: 'email', title: 'Email', width: '180px', editor: 'text' },
-        {
-            field: 'department',
-            title: 'Dept (select)',
-            width: '160px',
-            editor: 'select',
-            editorOptions: {
-                options: departmentOptions,
-                showOnFocus: false,
-                iconMember: 'icon',
-                subtitleMember: 'subtitle',
-                disabledMember: 'disabled'
-            },
-            dropdownToggleVisibility: 'on-focus'
-        },
-        {
-            field: 'salary',
-            title: 'Salary',
-            width: '100px',
-            horizontalAlign: 'right',
-            editor: 'number',
-            cellClass: 'salary-highlight',
-            getCellClassCallback: ({ value: val, row }) => val >= 90000 ? 'salary-high' : null,
-            getDisplayValueCallback: ({ value: val }) => val != null ? `$${val.toLocaleString()}` : '',
-            // The draft value (ctx.value) while the row has unsaved edits — edit it and hover again
-            isTooltipHtml: true,
-            getTooltipCallback: ({ value: val, row, rowIndex, controller }) => {
-                if (val == null) return null
-                const isEdited = controller.isCellDirty(rowIndex, 'salary')
-                return `<div style="display: grid; gap: .25rem;">`
-                    + `<strong style="font-size: 1.05em;">$${val.toLocaleString()} / year</strong>`
-                    + `<em style="opacity: .8;">${esc(row.name)} · ≈ $${Math.round(val / 12).toLocaleString()} / month</em>`
-                    + `<span data-kmwc-fixed-colors style="justify-self: start; padding: 0 .45rem; border-radius: 999px; font-size: .85em; color: #fff; background: ${isEdited ? '#d97706' : val >= 90000 ? '#059669' : '#6366f1'};">`
-                    + `${isEdited ? '✎ edited, not saved' : val >= 90000 ? '★ 90k+ band' : 'standard band'}</span>`
-                    + `</div>`
-            }
-        },
-        {
-            field: 'startDate',
-            title: 'Start Date',
-            width: '140px',
-            editor: 'date',
-            editorOptions: {
-                dateFormat: 'DD.MM.YYYY',
-                minDate: '2015-01-01',
-                maxDate: '2030-12-31',
-                outputFormat: 'iso',
-                editStartSelection: 'select-all'
-            },
-            getDisplayValueCallback: ({ value: val }) => {
-                if (!val) return ''
-                const date = new Date(val)
-                const day = String(date.getDate()).padStart(2, '0')
-                const month = String(date.getMonth() + 1).padStart(2, '0')
-                const year = date.getFullYear()
-                return `${day}.${month}.${year}`
-            }
-        },
-        {
-            field: 'status',
-            title: 'Status (select)',
-            width: '140px',
-            editor: 'select',
-            editorOptions: {
-                options: statusOptions,
-                showOnFocus: false,
-                iconMember: 'icon',
-                disabledMember: 'disabled'
-            },
-            shouldOpenDropdownOnEnter: true,
-            tooltipMember: 'statusTooltip'
-        },
-        {
-            field: 'manager',
-            title: 'Manager (auto)',
-            width: '160px',
-            editor: 'autocomplete',
-            editorOptions: {
-                editStartSelection: 'select-all',
-                initialOptions: [
-                    { value: 'John Doe', label: 'John Doe' },
-                    { value: 'Jane Smith', label: 'Jane Smith' }
-                ],
-                placeholder: 'Search managers...',
-                minSearchLength: 2,
-                debounceMs: 300,
-                showOnFocus: false,
-                searchCallback: async ({ term: query, row, signal }) => {
-                    await new Promise(resolve => setTimeout(resolve, 500))
-                    const allManagers = [
-                        { value: 'John Doe', label: 'John Doe' },
-                        { value: 'Jane Smith', label: 'Jane Smith' },
-                        { value: 'Mike Johnson', label: 'Mike Johnson' },
-                        { value: 'Sarah Lee', label: 'Sarah Lee' },
-                        { value: 'Robert Williams', label: 'Robert Williams' },
-                        { value: 'Emily Brown', label: 'Emily Brown' }
-                    ]
-                    return allManagers.filter(m =>
-                        m.label.toLowerCase().includes(query.toLowerCase())
-                    )
-                }
-            }
-        },
-        {
-            field: 'location',
-            title: 'Location (combo)',
-            width: '150px',
-            editor: 'combobox',
-            editorOptions: { options: locationOptions, showOnFocus: false }
-        },
-        { field: 'phone', title: 'Phone', width: '100px', editor: 'text' }
-    ]
-
-    // Initialize grid
-    const grid = document.getElementById('grid')
-    grid.items = sampleData
-    grid.columns = columns
-    grid.pageSize = 5
-    grid.isEditingEnabled = true
-    grid.editTrigger = 'navigate'
-    grid.isRowNumbersShown = true
-    grid.sortMode = 'multiple'
-    grid.tooltipShowDelay = 0
-    grid.tooltipHideDelay = 100
-
-    // Lock rows that are On Leave or Inactive
-    grid.rowLocking = {
-        getIsLockedCallback: ({ row }) => row.status === 'On Leave' || row.status === 'Inactive'
-    }
-
-    // Inject custom styles for dynamic classes (Shadow DOM requires this)
-    grid.getCustomStylesCallback = () => `
-        .salary-highlight { background-color: light-dark(#fef9c3, #713f12) !important; }
-        .salary-high { background-color: light-dark(#d1fae5, #064e3b) !important; color: light-dark(#065f46, #a7f3d0); }
-        .row-inactive { opacity: 0.6; background-color: light-dark(#f3f4f6, #374151) !important; }
-    `
-
-    // Dynamic row styling based on status
-    grid.getRowClassCallback = ({ row, rowIndex: index }) => {
-        if (row.status === 'On Leave' || row.status === 'Inactive') return 'row-inactive'
-        return null
-    }
-
-    // Ctrl/⌘+Delete runs the `delete` built-in: confirm first (veto), the grid removes the row
-    grid.beforeActionCallback = ({ action, row }) => action !== 'delete' || confirm(`Delete ${row.name}?`)
-    grid.onRowDelete = ({ rows }) => console.log('deleted', rows.map(r => r.name))
-
-    // Display focused row
-    const focusedRowEl = document.getElementById('focusedRowState')
-    grid.onFocusChange = ({ rowIndex, row }) => {
-        focusedRowEl.innerHTML = `Row ${rowIndex} — <strong>${row.name}</strong> (${row.department}, $${row.salary?.toLocaleString()})`
-    }
-
-    // Display current sort state (cascading sort)
-    const sortStateEl = document.getElementById('sortState')
-    grid.onDataRequest = ({ sort }) => {
-        if (!sort || sort.length === 0) {
-            sortStateEl.textContent = 'No sorting applied'
-        } else {
-            sortStateEl.innerHTML = sort.map((s, i) =>
-                `<span class="pill pill--info"><sup>${i + 1}</sup> ${s.column} ${s.direction === 'asc' ? '▲' : '▼'}</span>`
-            ).join(' ')
-        }
-    }
-
-    // Disabled / Readonly States — a few editable rows (the attribute blocks the edits)
-    for (const id of ['grid-disabled', 'grid-readonly']) {
-        const stateGrid = document.getElementById(id)
-        stateGrid.items = sampleData.slice(0, 4).map(row => ({ ...row }))
-        stateGrid.columns = [
-            { field: 'name', title: 'Name', editor: 'text' },
-            { field: 'department', title: 'Department', editor: 'text' },
-            { field: 'salary', title: 'Salary', horizontalAlign: 'right', editor: 'number' },
-        ]
-        stateGrid.isEditingEnabled = true
-    }
-
-    // Wire up controls
-    document.getElementById('isStriped').addEventListener('change', (e) => {
-        grid.isStriped = e.target.checked
-    })
-
-    document.getElementById('isHoverable').addEventListener('change', (e) => {
-        grid.isHoverable = e.target.checked
-    })
-
-    document.getElementById('sortable').addEventListener('change', (e) => {
-        grid.sortMode = e.target.checked ? 'multiple' : 'none'
-    })
-
-    document.getElementById('isPagingEnabled').addEventListener('change', (e) => {
-        grid.isPagingEnabled = e.target.checked
-    })
-
-    document.getElementById('isEditable').addEventListener('change', (e) => {
-        grid.isEditingEnabled = e.target.checked
-    })
-
-    document.getElementById('navigate').addEventListener('change', (e) => {
-        grid.editTrigger = e.target.checked ? 'navigate' : 'dblclick'
-    })
-
-    document.getElementById('isDirtyIndicatorShown').addEventListener('change', (e) => {
-        grid.isDirtyIndicatorShown = e.target.checked
-    })
-</script>
-
-<script type="module">
-    // =============================================================
-    // BU04 — tooltips on keyboard focus
-    // =============================================================
-    const gridFocusTips = document.getElementById('gridFocusTips')
-    gridFocusTips.columns = [
-        { field: 'name', title: 'Name', width: '170px' },
-        { field: 'status', title: 'Status', width: '120px', tooltipMember: 'statusTooltip' },
-        { field: 'note', title: 'Note', getTooltipCallback: ({ row }) => `${row.name}: ${row.note}` }
-    ]
-    gridFocusTips.items = [
-        { id: 1, name: 'Alice Johnson', status: 'Active', statusTooltip: 'Working on site', note: 'Team lead since 2021' },
-        { id: 2, name: 'Bob Smith', status: 'Remote', statusTooltip: 'Works from Lisbon this quarter', note: 'Prefers async reviews' },
-        { id: 3, name: 'Carol Williams', status: 'On Leave', statusTooltip: 'Back on 3 March', note: 'Hand-over to Alice' },
-        { id: 4, name: 'David Brown', status: 'Active', statusTooltip: 'Working on site', note: 'New starter, buddy: Bob' }
-    ]
-
-    // =============================================================
-    // BU05 — ARIA grid (1000 virtual rows)
-    // =============================================================
-    const gridAria = document.getElementById('gridAria')
-    const depts = ['Engineering', 'Marketing', 'Sales', 'HR']
-    gridAria.columns = [
-        { field: 'id', title: 'ID', width: '80px', horizontalAlign: 'right' },
-        { field: 'name', title: 'Name', width: '160px' },
-        { field: 'dept', title: 'Department', width: '140px' },
-        { field: 'salary', title: 'Salary', width: '110px', horizontalAlign: 'right' }
-    ]
-    gridAria.items = Array.from({ length: 1000 }, (_, i) => ({ id: i + 1, name: `Employee ${i + 1}`, dept: depts[i % depts.length], salary: 50000 + ((i * 7919) % 50000) }))
-
-    // What the focused cell exposes (read from the grid's shadow DOM, for the demo only)
-    const ariaState = document.getElementById('ariaState')
-    const showAria = () => {
-        requestAnimationFrame(() => {
-            const root = gridAria.shadowRoot
-            const table = root?.querySelector('table')
-            const cell = root?.activeElement?.closest?.('[aria-colindex]')
-            const row = cell?.closest('[aria-rowindex]')
-            if (!table || !cell || !row) return
-            const header = root.querySelector(`thead [aria-colindex="${cell.getAttribute('aria-colindex')}"]`)
-            ariaState.textContent = `${table.getAttribute('role')} (${table.getAttribute('aria-rowcount')} rows, ${table.getAttribute('aria-colcount')} columns) · row ${row.getAttribute('aria-rowindex')} · column ${cell.getAttribute('aria-colindex')} "${header?.querySelector('.wg__header-title')?.textContent.trim() ?? ''}" · ${cell.getAttribute('role')}`
-        })
-    }
-    gridAria.addEventListener('focusin', showAria)
-    gridAria.addEventListener('keyup', showAria)
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples'
+    attachControlsPersistence('basic')
 </script>
